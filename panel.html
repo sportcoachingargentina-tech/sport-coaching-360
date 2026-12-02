@@ -20308,7 +20308,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='02/12/2026 · 2';
+const SC360_VERSION='02/12/2026 · 3';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
@@ -22456,7 +22456,7 @@ function renderTableroPJ(){
       tile('Disponibilidad',D||'—','<b style="color:'+colD(D)+'">'+est+'</b>'+(r.fecha?'<br><span style="color:'+(testDias>56?'#fbbf24':'#7c8fae')+'">test del '+mptFecha(r.fecha)+(testDias>56?' · re-evaluar':'')+'</span>'+(testDias<=56?(function(){ const f0=new Date(String(r.fecha).slice(0,10)+'T12:00:00'), fm=n=>{ const d=new Date(f0); d.setDate(d.getDate()+n); return d.toLocaleDateString('es-AR',{day:'numeric',month:'numeric'}); }; return '<br><span title="El cambio mental se consolida entre las 8 y 12 semanas de trabajo" style="color:#7fd8ff">🔁 próximo test: '+fm(56)+' al '+fm(84)+'</span>'; })():''):''),colD(D))+
       tile('IDC',idc==null?(PJ_TAB.idc?'—':cargando):idc,idcCob==null?'índice competitivo':(idcCob<=1?'<span style="color:#fbbf24">solo con el test (1 de 6 módulos)</span>':'índice competitivo · '+idcCob+' de 6 módulos'),idc==null?'#94a3b8':colD(idc))+
       tile('Evolución',evol==null?(st?'—':cargando):(evol>0?'▲ +':evol<0?'▼ ':'')+evol,(evol==null?'necesita 2 evaluaciones':'vs. evaluación anterior')+'<div id="pj-ev-acc">'+pjEvAccion(r,evol,testDias)+'</div>',evol==null?'#94a3b8':evol>0?'#22c55e':evol<0?'#ef4444':'#e8eff8')+
-      tile('En partidos',mentalPP==null?(st?'—':cargando):mentalPP,mentalPP==null?'sin Post Partido':'estado mental · últimos '+ult3.length,mentalPP==null?'#94a3b8':colD(mentalPP))+
+      tile('En partidos',mentalPP==null?(st?'—':cargando):mentalPP,(mentalPP==null?'sin Post Partido':'estado mental · últimos '+ult3.length)+pjObjAccion(r,serie.length,st),mentalPP==null?'#94a3b8':colD(mentalPP))+
     '</div>'+
     '<div id="pj-ent-box"></div>'+
     pjK15Html(r)+
@@ -23038,7 +23038,7 @@ function pjEvAccion(r,evol,testDias){
   const nom=String(r.jugador_nombre||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
   const lnk=(t,on,c)=>'<a class="pj-print-hide" onclick="'+on+'" style="display:inline-block;margin-top:6px;font-size:11.5px;font-weight:800;color:'+(c||'#00c2ff')+';cursor:pointer">'+t+'</a>';
   let h='';
-  h+='<button class="pj-print-hide" onclick="pjGenerarEvolucion(\''+nom+'\')" style="margin-top:7px;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#7c3aed,#00c2ff);color:#fff;border:none">✦ Generar evolución</button>';
+  if(evol!=null) h+=lnk('Ver evolución →',"irAEvolucionDesdePerfil('"+nom+"')");
   if(!pjPuedeGestionar()) return h;
   if(r.nueva_eval_habilitada){
     h+=(h?'<br>':'')+'<span style="display:inline-block;margin-top:6px;font-size:11px;color:#f59e0b;font-weight:700">✓ Nueva evaluación habilitada</span><br>'+lnk('📲 Enviar link del test',"pjEnviarTest('"+r.id+"')",'#22c55e');
@@ -23048,6 +23048,13 @@ function pjEvAccion(r,evol,testDias){
   if(evol==null||testDias>=56) h+=(h?'<br>':'')+'<button class="pj-print-hide" onclick="pjHabilitarEval(\''+r.id+'\')" style="margin-top:7px;padding:6px 10px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;background:#f59e0b20;color:#f59e0b;border:1px solid #f59e0b66">🔄 Habilitar '+(evol==null?'2.ª ':'nueva ')+'evaluación</button>'+
     (ideal?'<div style="font-size:10px;color:#7c8fae;margin-top:4px">Ideal desde el '+ideal+' (8 semanas)</div>':'');
   return h;
+}
+// Botón "Generar objetivos" en el cuadro En partidos: los objetivos de realización salen del Post Partido
+function pjObjAccion(r,nPP,listo){
+  if(!r||!listo) return '';
+  if(!nPP) return '<div style="font-size:10.5px;color:#7c8fae;margin-top:6px;line-height:1.35">🏁 Los objetivos de realización se generan cuando cargue su Post Partido.</div>';
+  const nom=String(r.jugador_nombre||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+  return '<button class="pj-print-hide" onclick="pjGenerarEvolucion(\''+nom+'\')" style="margin-top:7px;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;border:none">🏁 Generar objetivos</button>';
 }
 // Botón del perfil: abre Evolución con el jugador y genera sus objetivos de realización
 async function pjGenerarEvolucion(nombre){
