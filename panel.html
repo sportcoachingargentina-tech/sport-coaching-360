@@ -20305,7 +20305,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='27/11/2026 · 7';
+const SC360_VERSION='02/12/2026 · 1';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
@@ -22446,19 +22446,22 @@ function renderTableroPJ(){
       '<text x="'+X(sv.length-1).toFixed(1)+'" y="'+(Y(u)-9).toFixed(1)+'" fill="#fff" font-size="12" font-weight="800" text-anchor="end">'+u+'</text></svg>'+
       '<div style="display:flex;justify-content:space-between;font-size:9.5px;color:#4a5a78"><span>hace '+(sv.length-1)+' partidos</span><span>último</span></div>';
   } else linea='<div style="font-size:12px;color:#7c8fae;padding:12px 0">'+(st?'Aparece cuando cargue el Post Partido de al menos 2 partidos'+(serie.length?' (tiene 1).':'.'):'Cargando partidos…')+'</div>';
+  try{ pjEntRescatar(); }catch(e){}
   box.innerHTML='<div class="pj-tab">'+
     '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 2px 8px"><div style="font-size:16px;font-weight:900;color:#fff">¿Cómo está '+nom+'?</div><div style="font-size:10px;color:#7c8fae;letter-spacing:0.08em">'+(r.jugador_pos||'').toUpperCase()+'</div></div>'+
     '<div class="dsh-tiles">'+
       tile('Disponibilidad',D||'—','<b style="color:'+colD(D)+'">'+est+'</b>'+(r.fecha?'<br><span style="color:'+(testDias>56?'#fbbf24':'#7c8fae')+'">test del '+mptFecha(r.fecha)+(testDias>56?' · re-evaluar':'')+'</span>'+(testDias<=56?(function(){ const f0=new Date(String(r.fecha).slice(0,10)+'T12:00:00'), fm=n=>{ const d=new Date(f0); d.setDate(d.getDate()+n); return d.toLocaleDateString('es-AR',{day:'numeric',month:'numeric'}); }; return '<br><span title="El cambio mental se consolida entre las 8 y 12 semanas de trabajo" style="color:#7fd8ff">🔁 próximo test: '+fm(56)+' al '+fm(84)+'</span>'; })():''):''),colD(D))+
       tile('IDC',idc==null?(PJ_TAB.idc?'—':cargando):idc,idcCob==null?'índice competitivo':(idcCob<=1?'<span style="color:#fbbf24">solo con el test (1 de 6 módulos)</span>':'índice competitivo · '+idcCob+' de 6 módulos'),idc==null?'#94a3b8':colD(idc))+
-      tile('Evolución',evol==null?(st?'—':cargando):(evol>0?'▲ +':evol<0?'▼ ':'')+evol,evol==null?'necesita 2 evaluaciones':'vs. evaluación anterior',evol==null?'#94a3b8':evol>0?'#22c55e':evol<0?'#ef4444':'#e8eff8')+
+      tile('Evolución',evol==null?(st?'—':cargando):(evol>0?'▲ +':evol<0?'▼ ':'')+evol,(evol==null?'necesita 2 evaluaciones':'vs. evaluación anterior')+'<div id="pj-ev-acc">'+pjEvAccion(r,evol,testDias)+'</div>',evol==null?'#94a3b8':evol>0?'#22c55e':evol<0?'#ef4444':'#e8eff8')+
       tile('En partidos',mentalPP==null?(st?'—':cargando):mentalPP,mentalPP==null?'sin Post Partido':'estado mental · últimos '+ult3.length,mentalPP==null?'#94a3b8':colD(mentalPP))+
     '</div>'+
     pjK15Html(r)+
+    '<div id="pj-ent-box"></div>'+
     '<div class="pj-tab-cards" style="display:none">'+
       '<div class="dsh-card"><div class="dsh-card-t">⚠️ Capas MDC</div><div style="flex:1;display:flex;flex-direction:column;justify-content:space-evenly;max-height:300px">'+barras+'</div>'+(baja?'<div class="dsh-card-p">Su principal interferencia está en <b style="color:#f59e0b">'+baja.c.nombre+'</b>.</div>':'')+'</div>'+
       '<div class="dsh-card"><div class="dsh-card-t">📈 Estado mental por partido</div>'+linea+'<div class="dsh-card-p">Post Partido del jugador. La línea punteada marca 80 (nivel óptimo).</div></div>'+
     '</div></div>';
+  try{ pjEntBox(); }catch(e){}
   const slot=document.getElementById('pj-patron-slot');
   if(slot){ try{ slot.innerHTML=patronesHtmlPJ(r,st)||''; }catch(e){ console.warn('Patrones:',e); slot.innerHTML=''; } pjBalancear(); }
   // Perfil compacto: capas y gráfico de partidos van dentro de sus desplegables
@@ -23023,13 +23026,80 @@ const ENTORNO_OPCIONES={
   situacion_estudios:[['','Sin datos'],['al_dia','Al día'],['con_dificultades','Con dificultades'],['repitiendo','Repitiendo'],['no_escolarizado','No escolarizado']],
 };
 
+// ── Perfil: Entorno y nueva evaluación en la parte principal (02/12/2026) ──
+// Evolución: si falta la 2.ª evaluación, se habilita desde acá y se manda el
+// link del test. Antes de las 8 semanas se puede igual, con el aviso.
+function pjPuedeGestionar(){ return !!(USUARIO_ACTUAL&&(USUARIO_ACTUAL.rol==='admin'||USUARIO_ACTUAL.rol==='coordinador')); }
+function pjEvAccion(r,evol,testDias){
+  if(!r||!r.id) return '';
+  const nom=String(r.jugador_nombre||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+  const lnk=(t,on,c)=>'<a class="pj-print-hide" onclick="'+on+'" style="display:inline-block;margin-top:6px;font-size:11.5px;font-weight:800;color:'+(c||'#00c2ff')+';cursor:pointer">'+t+'</a>';
+  let h='';
+  if(evol!=null) h+=lnk('Ver evolución →',"irAEvolucionDesdePerfil('"+nom+"')");
+  if(!pjPuedeGestionar()) return h;
+  if(r.nueva_eval_habilitada){
+    h+=(h?'<br>':'')+'<span style="display:inline-block;margin-top:6px;font-size:11px;color:#f59e0b;font-weight:700">✓ Nueva evaluación habilitada</span><br>'+lnk('📲 Enviar link del test',"pjEnviarTest('"+r.id+"')",'#22c55e');
+    return h;
+  }
+  const ideal=testDias<56&&r.fecha?(function(){ const d=new Date(String(r.fecha).slice(0,10)+'T12:00:00'); d.setDate(d.getDate()+56); return d.toLocaleDateString('es-AR',{day:'numeric',month:'numeric'}); })():null;
+  if(evol==null||testDias>=56) h+=(h?'<br>':'')+'<button class="pj-print-hide" onclick="pjHabilitarEval(\''+r.id+'\')" style="margin-top:7px;padding:6px 10px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;background:#f59e0b20;color:#f59e0b;border:1px solid #f59e0b66">🔄 Habilitar '+(evol==null?'2.ª ':'nueva ')+'evaluación</button>'+
+    (ideal?'<div style="font-size:10px;color:#7c8fae;margin-top:4px">Ideal desde el '+ideal+' (8 semanas)</div>':'');
+  return h;
+}
+function pjResPorId(id){ return (typeof PJ_RESULTADOS!=='undefined'&&PJ_RESULTADOS||[]).concat(PJ_ACTUAL?[PJ_ACTUAL]:[]).find(x=>String(x.id)===String(id))||null; }
+async function pjHabilitarEval(id){
+  const r=pjResPorId(id); if(!r) return;
+  const dias=r.fecha?Math.floor((Date.now()-fechaD(r.fecha).getTime())/86400000):999;
+  const aviso=dias<56?'\n\nTodavía no pasaron 8 semanas desde su último test: el cambio mental suele consolidarse entre las 8 y 12 semanas.':'';
+  if(!confirm('¿Habilitar una nueva evaluación para '+r.jugador_nombre+'?\nCuando la complete, el test anterior queda como historial y se arma su evolución.'+aviso)) return;
+  const res=await q('resultados?id=eq.'+r.id,{m:'PATCH',b:{nueva_eval_habilitada:true},h:{'Prefer':'return=minimal'}});
+  if(!(res===null||Array.isArray(res))){ alert('No se pudo habilitar. Probá de nuevo.'); return; }
+  r.nueva_eval_habilitada=true; if(PJ_ACTUAL&&String(PJ_ACTUAL.id)===String(r.id)) PJ_ACTUAL.nueva_eval_habilitada=true;
+  const box=document.getElementById('pj-ev-acc'); if(box) box.innerHTML=pjEvAccion(r,null,dias);
+  if(confirm('✓ Nueva evaluación habilitada.\n\n¿Le mandás ahora el link del test a '+r.jugador_nombre+'?')) pjEnviarTest(r.id);
+}
+function pjEnviarTest(id){
+  const r=pjResPorId(id); if(!r) return;
+  const cod=r.grupo_codigo||((AG||[]).find(g=>g.id===r.grupo_id)||{}).codigo;
+  if(!cod){ alert('No encontré la división del jugador para armar el link.'); return; }
+  enviarLinkGrupo(TU+'?grupo='+cod, r.jugador_nombre);
+}
+// Entorno: tarjeta en la parte principal (solo coordinación y administración)
+let PJ_ENT=null;
+// Devuelve la ficha de Entorno a su lugar fijo antes de redibujar la tarjeta o el tablero
+function pjEntRescatar(){ const card=document.getElementById('pj-entorno-card'), home=document.getElementById('pj-consent-card');
+  if(card&&home&&card.parentElement!==home.parentElement) home.parentElement.insertBefore(card,home.nextSibling); }
+function pjEntBox(){
+  pjEntRescatar();
+  const box=document.getElementById('pj-ent-box'); if(!box) return;
+  if(!pjPuedeGestionar()||!PJ_ENT||!PJ_ACTUAL||PJ_ENT.nombre!==PJ_ACTUAL.jugador_nombre){ box.innerHTML=''; return; }
+  const d=PJ_ENT.dato, ok=!!d, col=ok?'#22c55e':'#f59e0b';
+  const obj=ok&&d.objetivo_principal?String(d.objetivo_principal).trim():'';
+  box.innerHTML='<div class="pjx-box" style="margin:0 0 10px;border-color:'+col+'55;background:'+col+'0d;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">'+
+    '<div style="min-width:0;flex:1 1 260px"><div class="pjx-k" style="color:'+col+'">🌱 ENTORNO'+(ok?' · actualizado el '+new Date(d.actualizado_en).toLocaleDateString('es-AR'):' · SIN CARGAR')+'</div>'+
+      '<div style="font-size:12.5px;color:#e8eff8;margin-top:4px;line-height:1.45">'+(ok?(obj?'<b>Su objetivo:</b> «'+decEsc(obj.length>140?obj.slice(0,140)+'…':obj)+'»':'Ficha cargada: convivencia, escuela, vínculos y lo que necesita.')
+        :'Convivencia, escuela, vínculo con el grupo y su objetivo. Ayuda a entender qué hay detrás de su interferencia.')+'</div>'+
+      '<div style="font-size:10px;color:#7c8fae;margin-top:3px">Solo lo ven coordinación y administración del club.</div></div>'+
+    '<button class="pj-print-hide" onclick="pjEntAbrir()" style="flex:none;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;background:transparent;color:'+col+';border:1px solid '+col+'77">'+(ok?'Ver / editar':'Cargar entorno')+'</button></div>'+
+    '<div id="pj-ent-slot"></div>';
+}
+function pjEntAbrir(){
+  const card=document.getElementById('pj-entorno-card'), slot=document.getElementById('pj-ent-slot'); if(!card||!slot) return;
+  if(card.parentElement!==slot) slot.appendChild(card);
+  const cont=document.getElementById('pj-entorno');
+  const abierto=cont&&cont.style.display!=='none';
+  if(abierto){ toggleEntornoCard(); return; }
+  toggleEntornoCard(); card.scrollIntoView({behavior:'smooth',block:'start'});
+}
 async function cargarEntornoPerfilJugador(r){
   const card=document.getElementById('pj-entorno-card');
   const btn=document.getElementById('pj-entorno-btn');
   if(!card||!btn) return;
   const puedeVer=USUARIO_ACTUAL&&(USUARIO_ACTUAL.rol==='admin'||USUARIO_ACTUAL.rol==='coordinador');
-  if(!puedeVer){ card.style.display='none'; btn.style.display='none'; return; }
-  btn.style.display='inline-flex';
+  if(!puedeVer){ card.style.display='none'; btn.style.display='none'; PJ_ENT=null; try{ pjEntBox(); }catch(e){} return; }
+  btn.style.display='none'; // 02/12/2026: el Entorno se muestra en la parte principal (pjEntBox)
+  // la ficha vuelve a su lugar original hasta que se abra desde la tarjeta
+  pjEntRescatar();
 
   // Se pliega de nuevo cada vez que se entra a un jugador distinto,
   // para no arrastrar el estado abierto/cerrado del jugador anterior.
@@ -23053,6 +23123,7 @@ async function cargarEntornoPerfilJugador(r){
       ? '· '+new Date(rows[0].actualizado_en).toLocaleDateString('es-AR')
       : '· sin cargar';
   }
+  PJ_ENT={nombre:r.jugador_nombre, dato:rows[0]||null}; try{ pjEntBox(); }catch(e){}
   renderFormEntorno(cont, rows[0]||null, r.jugador_nombre);
 }
 
@@ -23122,6 +23193,7 @@ async function guardarEntornoPerfilJugador(jugadorNombre){
     alert('✓ Ficha de entorno guardada.');
     const estadoEl=document.getElementById('pj-entorno-estado');
     if(estadoEl) estadoEl.textContent='· cargado el '+new Date().toLocaleDateString('es-AR')+' — solo coordinación';
+    if(PJ_ENT&&PJ_ENT.nombre===jugadorNombre){ PJ_ENT.dato=body; pjEntBox(); const card=document.getElementById('pj-entorno-card'), s2=document.getElementById('pj-ent-slot'); if(card&&s2) s2.appendChild(card); }
   } else {
     alert('No se pudo guardar. Revisá la consola (F12) — puede que falte correr la migración de entorno_jugador.');
     console.error('Error guardando entorno_jugador:',res);
