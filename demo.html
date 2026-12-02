@@ -998,6 +998,9 @@ body.es-admin .solo-admin{display:inline!important}
 @media(max-width:600px){.fe-fila{grid-template-columns:repeat(3,minmax(0,1fr))!important}.fe-fila>:first-child{grid-column:1/-1}}
 .pjx-k15{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .pjx-box{background:#0a1024;border:1px solid #1a3a6e;border-radius:12px;padding:10px 12px;min-width:0}
+.pjent-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:4px 14px;margin-top:6px}
+.pjent-f{display:flex;gap:6px;font-size:12px;line-height:1.4;min-width:0}.pjent-f span{color:#7c8fae;flex:none}.pjent-f b{font-weight:700;overflow-wrap:anywhere}
+.pjent-t{font-size:12px;color:#e8eff8;line-height:1.45;margin-top:5px}.pjent-t span{display:block;font-size:10px;font-weight:800;letter-spacing:.04em;color:#7c8fae;text-transform:uppercase}
 .pjx-acc{grid-column:1/-1;background:#06b6d414;border-color:#06b6d455}
 .pjx-k{font-size:9.5px;font-weight:800;color:#7c8fae;letter-spacing:.06em}
 .pjx-n{font-size:15px;font-weight:800;color:#fff;margin-top:3px}
@@ -23349,8 +23352,8 @@ function renderTableroPJ(){
       tile('Evolución',evol==null?(st?'—':cargando):(evol>0?'▲ +':evol<0?'▼ ':'')+evol,(evol==null?'necesita 2 evaluaciones':'vs. evaluación anterior')+'<div id="pj-ev-acc">'+pjEvAccion(r,evol,testDias)+'</div>',evol==null?'#94a3b8':evol>0?'#22c55e':evol<0?'#ef4444':'#e8eff8')+
       tile('En partidos',mentalPP==null?(st?'—':cargando):mentalPP,mentalPP==null?'sin Post Partido':'estado mental · últimos '+ult3.length,mentalPP==null?'#94a3b8':colD(mentalPP))+
     '</div>'+
-    pjK15Html(r)+
     '<div id="pj-ent-box"></div>'+
+    pjK15Html(r)+
     '<div class="pj-tab-cards" style="display:none">'+
       '<div class="dsh-card"><div class="dsh-card-t">⚠️ Capas MDC</div><div style="flex:1;display:flex;flex-direction:column;justify-content:space-evenly;max-height:300px">'+barras+'</div>'+(baja?'<div class="dsh-card-p">Su principal interferencia está en <b style="color:#f59e0b">'+baja.c.nombre+'</b>.</div>':'')+'</div>'+
       '<div class="dsh-card"><div class="dsh-card-t">📈 Estado mental por partido</div>'+linea+'<div class="dsh-card-p">Post Partido del jugador. La línea punteada marca 80 (nivel óptimo).</div></div>'+
@@ -23929,7 +23932,7 @@ function pjEvAccion(r,evol,testDias){
   const nom=String(r.jugador_nombre||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
   const lnk=(t,on,c)=>'<a class="pj-print-hide" onclick="'+on+'" style="display:inline-block;margin-top:6px;font-size:11.5px;font-weight:800;color:'+(c||'#00c2ff')+';cursor:pointer">'+t+'</a>';
   let h='';
-  if(evol!=null) h+=lnk('Ver evolución →',"irAEvolucionDesdePerfil('"+nom+"')");
+  h+='<button class="pj-print-hide" onclick="pjGenerarEvolucion(\''+nom+'\')" style="margin-top:7px;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;background:linear-gradient(135deg,#7c3aed,#00c2ff);color:#fff;border:none">✦ Generar evolución</button>';
   if(!pjPuedeGestionar()) return h;
   if(r.nueva_eval_habilitada){
     h+=(h?'<br>':'')+'<span style="display:inline-block;margin-top:6px;font-size:11px;color:#f59e0b;font-weight:700">✓ Nueva evaluación habilitada</span><br>'+lnk('📲 Enviar link del test',"pjEnviarTest('"+r.id+"')",'#22c55e');
@@ -23939,6 +23942,25 @@ function pjEvAccion(r,evol,testDias){
   if(evol==null||testDias>=56) h+=(h?'<br>':'')+'<button class="pj-print-hide" onclick="pjHabilitarEval(\''+r.id+'\')" style="margin-top:7px;padding:6px 10px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;background:#f59e0b20;color:#f59e0b;border:1px solid #f59e0b66">🔄 Habilitar '+(evol==null?'2.ª ':'nueva ')+'evaluación</button>'+
     (ideal?'<div style="font-size:10px;color:#7c8fae;margin-top:4px">Ideal desde el '+ideal+' (8 semanas)</div>':'');
   return h;
+}
+// Botón del perfil: abre Evolución con el jugador y arma el análisis si hay partidos
+async function pjGenerarEvolucion(nombre){
+  go('evolucion');
+  try{ await loadEvolucion(); }catch(e){}
+  const sel=document.getElementById('ev-jugador'); if(!sel) return;
+  // se filtra por la división del jugador (la lista queda más corta y lo encuentra seguro)
+  const r=PJ_ACTUAL&&PJ_ACTUAL.jugador_nombre===nombre?PJ_ACTUAL:null;
+  const cod=r&&(r.grupo_codigo||((AG||[]).find(g=>g.id===r.grupo_id)||{}).codigo);
+  const gs=document.getElementById('ev-grupo');
+  if(cod&&gs&&[...gs.options].some(o=>o.value===cod)){ gs.value=cod; try{ await evCambioGrupo(); }catch(e){} }
+  const op=[...sel.options].find(o=>o.value&&o.value.trim().toLowerCase()===String(nombre||'').trim().toLowerCase());
+  if(!op){ const em=document.getElementById('ev-empty'); if(em){ em.textContent=nombre+' todavía no tiene partidos con Post Partido. La evolución se arma a partir de sus respuestas después de cada partido.'; em.style.display='block'; } return; }
+  sel.value=op.value;
+  try{ await evCargar(); }catch(e){}
+  if(typeof EV_DATA!=='undefined'&&EV_DATA&&EV_DATA.length){
+    try{ await generarAnalisisEvolucionIA(); }catch(e){}
+    const b=document.getElementById('ev-ia-box'); if(b) b.scrollIntoView({behavior:'smooth',block:'start'});
+  }
 }
 function pjResPorId(id){ return (typeof PJ_RESULTADOS!=='undefined'&&PJ_RESULTADOS||[]).concat(PJ_ACTUAL?[PJ_ACTUAL]:[]).find(x=>String(x.id)===String(id))||null; }
 async function pjHabilitarEval(id){
@@ -23963,18 +23985,36 @@ let PJ_ENT=null;
 // Devuelve la ficha de Entorno a su lugar fijo antes de redibujar la tarjeta o el tablero
 function pjEntRescatar(){ const card=document.getElementById('pj-entorno-card'), home=document.getElementById('pj-consent-card');
   if(card&&home&&card.parentElement!==home.parentElement) home.parentElement.insertBefore(card,home.nextSibling); }
+function pjEntLbl(campo,v){ const o=(ENTORNO_OPCIONES[campo]||[]).find(x=>x[0]===v); return v?(o?o[1]:String(v)):''; }
 function pjEntBox(){
   pjEntRescatar();
   const box=document.getElementById('pj-ent-box'); if(!box) return;
   if(!pjPuedeGestionar()||!PJ_ENT||!PJ_ACTUAL||PJ_ENT.nombre!==PJ_ACTUAL.jugador_nombre){ box.innerHTML=''; return; }
-  const d=PJ_ENT.dato, ok=!!d, col=ok?'#22c55e':'#f59e0b';
-  const obj=ok&&d.objetivo_principal?String(d.objetivo_principal).trim():'';
-  box.innerHTML='<div class="pjx-box" style="margin:0 0 10px;border-color:'+col+'55;background:'+col+'0d;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">'+
-    '<div style="min-width:0;flex:1 1 260px"><div class="pjx-k" style="color:'+col+'">🌱 ENTORNO'+(ok?' · actualizado el '+new Date(d.actualizado_en).toLocaleDateString('es-AR'):' · SIN CARGAR')+'</div>'+
-      '<div style="font-size:12.5px;color:#e8eff8;margin-top:4px;line-height:1.45">'+(ok?(obj?'<b>Su objetivo:</b> «'+decEsc(obj.length>140?obj.slice(0,140)+'…':obj)+'»':'Ficha cargada: convivencia, escuela, vínculos y lo que necesita.')
-        :'Convivencia, escuela, vínculo con el grupo y su objetivo. Ayuda a entender qué hay detrás de su interferencia.')+'</div>'+
-      '<div style="font-size:10px;color:#7c8fae;margin-top:3px">Solo lo ven coordinación y administración del club.</div></div>'+
-    '<button class="pj-print-hide" onclick="pjEntAbrir()" style="flex:none;padding:7px 12px;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer;background:transparent;color:'+col+';border:1px solid '+col+'77">'+(ok?'Ver / editar':'Cargar entorno')+'</button></div>'+
+  const d=PJ_ENT.dato||{}, campos=['convive_con','referente_adulto','con_quienes_detalle','relacion_familiar','vinculo_grupo_pares','situacion_economica','situacion_estudios','institucion_educativa','objetivo_principal','que_necesita','nota_social'];
+  const ok=campos.some(c=>d[c]&&String(d[c]).trim()), col=ok?'#22c55e':'#f59e0b';
+  const t=v=>decEsc(String(v||'').trim()), cut=(v,n)=>{ v=String(v||'').trim(); return t(v.length>n?v.slice(0,n)+'…':v); };
+  // color suave por estado: verde bien, ámbar regular, rojo difícil (sin etiquetas clínicas)
+  const tono=v=>/dificult|critic|repit|no_escol/.test(v||'')?'#f87171':/regular|ajustad|con_dif/.test(v||'')?'#f59e0b':'#e8eff8';
+  const fila=(k,v,c)=>v?'<div class="pjent-f"><span>'+k+'</span><b style="color:'+(c||'#e8eff8')+'">'+v+'</b></div>':'';
+  let cuerpo='';
+  if(ok){
+    const conv=[pjEntLbl('convive_con',d.convive_con), d.referente_adulto?'referente: '+t(d.referente_adulto):''].filter(Boolean).join(' · ');
+    const esc=[pjEntLbl('situacion_estudios',d.situacion_estudios), d.institucion_educativa?t(d.institucion_educativa):''].filter(Boolean).join(' · ');
+    cuerpo='<div class="pjent-g">'+
+      fila('Convive con',conv)+
+      fila('Familia',pjEntLbl('relacion_familiar',d.relacion_familiar),tono(d.relacion_familiar))+
+      fila('Con el grupo',pjEntLbl('vinculo_grupo_pares',d.vinculo_grupo_pares),tono(d.vinculo_grupo_pares))+
+      fila('Escuela',esc,tono(d.situacion_estudios))+
+      fila('Hogar',pjEntLbl('situacion_economica',d.situacion_economica),tono(d.situacion_economica))+
+    '</div>'+
+    (d.objetivo_principal?'<div class="pjent-t"><span>🎯 Su objetivo</span>«'+cut(d.objetivo_principal,160)+'»</div>':'')+
+    (d.que_necesita?'<div class="pjent-t"><span>Qué necesita</span>'+cut(d.que_necesita,160)+'</div>':'')+
+    (d.nota_social?'<div class="pjent-t"><span>Nota</span>'+cut(d.nota_social,140)+'</div>':'');
+  } else cuerpo='<div style="font-size:12px;color:#b4c2d4;margin-top:4px;line-height:1.45">Convivencia, escuela, vínculo con el grupo y su objetivo. Ayuda a entender qué hay detrás de su interferencia.</div>';
+  box.innerHTML='<div class="pjx-box pj-print-hide" style="margin:8px 0 0;border-color:'+col+'55;background:'+col+'0d">'+
+    '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><div class="pjx-k" style="color:'+col+'">🌱 ENTORNO'+(ok&&d.actualizado_en?' · '+new Date(d.actualizado_en).toLocaleDateString('es-AR'):(ok?'':' · SIN CARGAR'))+'</div>'+
+    '<button onclick="pjEntAbrir()" style="flex:none;padding:5px 10px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;background:transparent;color:'+col+';border:1px solid '+col+'77">'+(ok?'✎ Editar':'+ Cargar entorno')+'</button></div>'+
+    cuerpo+'<div style="font-size:10px;color:#7c8fae;margin-top:6px">Solo lo ven coordinación y administración del club. No sale en el PDF.</div></div>'+
     '<div id="pj-ent-slot"></div>';
 }
 function pjEntAbrir(){
