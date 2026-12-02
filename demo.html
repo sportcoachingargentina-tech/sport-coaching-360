@@ -21202,7 +21202,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='02/12/2026 · 1';
+const SC360_VERSION='02/12/2026 · 2';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
@@ -23943,7 +23943,7 @@ function pjEvAccion(r,evol,testDias){
     (ideal?'<div style="font-size:10px;color:#7c8fae;margin-top:4px">Ideal desde el '+ideal+' (8 semanas)</div>':'');
   return h;
 }
-// Botón del perfil: abre Evolución con el jugador y arma el análisis si hay partidos
+// Botón del perfil: abre Evolución con el jugador y genera sus objetivos de realización
 async function pjGenerarEvolucion(nombre){
   go('evolucion');
   try{ await loadEvolucion(); }catch(e){}
@@ -23958,8 +23958,11 @@ async function pjGenerarEvolucion(nombre){
   sel.value=op.value;
   try{ await evCargar(); }catch(e){}
   if(typeof EV_DATA!=='undefined'&&EV_DATA&&EV_DATA.length){
-    try{ await generarAnalisisEvolucionIA(); }catch(e){}
-    const b=document.getElementById('ev-ia-box'); if(b) b.scrollIntoView({behavior:'smooth',block:'start'});
+    // Objetivos de realización: si ya hay vigentes se muestran; si no, se generan y se guardan
+    await new Promise(res=>setTimeout(res,600)); // evCargar trae los objetivos existentes en segundo plano
+    const bo=document.getElementById('ev-btn-obj');
+    if(bo&&bo.style.display!=='none'){ try{ await generarObjetivosPartido(); }catch(e){} }
+    const b=document.getElementById('ev-obj-box'); if(b) b.scrollIntoView({behavior:'smooth',block:'start'});
   }
 }
 function pjResPorId(id){ return (typeof PJ_RESULTADOS!=='undefined'&&PJ_RESULTADOS||[]).concat(PJ_ACTUAL?[PJ_ACTUAL]:[]).find(x=>String(x.id)===String(id))||null; }
