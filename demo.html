@@ -998,6 +998,12 @@ body.es-admin .solo-admin{display:inline!important}
 @media(max-width:600px){.fe-fila{grid-template-columns:repeat(3,minmax(0,1fr))!important}.fe-fila>:first-child{grid-column:1/-1}}
 .pjx-k15{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .pjx-box{background:#0a1024;border:1px solid #1a3a6e;border-radius:12px;padding:10px 12px;min-width:0}
+.pjent-c{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:7px}
+.pjent-c>div{border:1px solid;border-radius:9px;padding:6px 4px 7px;text-align:center;background:rgba(255,255,255,0.03);min-width:0}
+.pjent-c b{display:block;font-size:19px;font-weight:900;line-height:1}.pjent-c span{display:block;font-size:10px;color:#e8eff8;font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pjent-c i{display:block;height:4px;background:#0a1024;border-radius:3px;margin-top:6px;overflow:hidden}.pjent-c em{display:block;height:100%}
+@media (max-width:700px){.pjent-c{grid-template-columns:repeat(3,1fr)}}
+@media screen{.pj-dup-screen{display:none!important}}
 .pjent-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:4px 14px;margin-top:6px}
 .pjent-f{display:flex;gap:6px;font-size:12px;line-height:1.4;min-width:0}.pjent-f span{color:#7c8fae;flex:none}.pjent-f b{font-weight:700;overflow-wrap:anywhere}
 .pjent-t{font-size:12px;color:#e8eff8;line-height:1.45;margin-top:5px}.pjent-t span{display:block;font-size:10px;font-weight:800;letter-spacing:.04em;color:#7c8fae;text-transform:uppercase}
@@ -21202,7 +21208,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='02/12/2026 · 3';
+const SC360_VERSION='03/12/2026 · 1';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
@@ -23999,33 +24005,28 @@ function pjEntLbl(campo,v){ const o=(ENTORNO_OPCIONES[campo]||[]).find(x=>x[0]==
 function pjEntBox(){
   pjEntRescatar();
   const box=document.getElementById('pj-ent-box'); if(!box) return;
-  if(!pjPuedeGestionar()||!PJ_ENT||!PJ_ACTUAL||PJ_ENT.nombre!==PJ_ACTUAL.jugador_nombre){ box.innerHTML=''; return; }
-  const d=PJ_ENT.dato||{}, campos=['convive_con','referente_adulto','con_quienes_detalle','relacion_familiar','vinculo_grupo_pares','situacion_economica','situacion_estudios','institucion_educativa','objetivo_principal','que_necesita','nota_social'];
-  const ok=campos.some(c=>d[c]&&String(d[c]).trim()), col=ok?'#22c55e':'#f59e0b';
-  const t=v=>decEsc(String(v||'').trim()), cut=(v,n)=>{ v=String(v||'').trim(); return t(v.length>n?v.slice(0,n)+'…':v); };
-  // color suave por estado: verde bien, ámbar regular, rojo difícil (sin etiquetas clínicas)
-  const tono=v=>/dificult|critic|repit|no_escol/.test(v||'')?'#f87171':/regular|ajustad|con_dif/.test(v||'')?'#f59e0b':'#e8eff8';
-  const fila=(k,v,c)=>v?'<div class="pjent-f"><span>'+k+'</span><b style="color:'+(c||'#e8eff8')+'">'+v+'</b></div>':'';
-  let cuerpo='';
-  if(ok){
-    const conv=[pjEntLbl('convive_con',d.convive_con), d.referente_adulto?'referente: '+t(d.referente_adulto):''].filter(Boolean).join(' · ');
-    const esc=[pjEntLbl('situacion_estudios',d.situacion_estudios), d.institucion_educativa?t(d.institucion_educativa):''].filter(Boolean).join(' · ');
-    cuerpo='<div class="pjent-g">'+
-      fila('Convive con',conv)+
-      fila('Familia',pjEntLbl('relacion_familiar',d.relacion_familiar),tono(d.relacion_familiar))+
-      fila('Con el grupo',pjEntLbl('vinculo_grupo_pares',d.vinculo_grupo_pares),tono(d.vinculo_grupo_pares))+
-      fila('Escuela',esc,tono(d.situacion_estudios))+
-      fila('Hogar',pjEntLbl('situacion_economica',d.situacion_economica),tono(d.situacion_economica))+
-    '</div>'+
-    (d.objetivo_principal?'<div class="pjent-t"><span>🎯 Su objetivo</span>«'+cut(d.objetivo_principal,160)+'»</div>':'')+
-    (d.que_necesita?'<div class="pjent-t"><span>Qué necesita</span>'+cut(d.que_necesita,160)+'</div>':'')+
-    (d.nota_social?'<div class="pjent-t"><span>Nota</span>'+cut(d.nota_social,140)+'</div>':'');
-  } else cuerpo='<div style="font-size:12px;color:#b4c2d4;margin-top:4px;line-height:1.45">Convivencia, escuela, vínculo con el grupo y su objetivo. Ayuda a entender qué hay detrás de su interferencia.</div>';
-  box.innerHTML='<div class="pjx-box pj-print-hide" style="margin:8px 0 0;border-color:'+col+'55;background:'+col+'0d">'+
-    '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><div class="pjx-k" style="color:'+col+'">🌱 ENTORNO'+(ok&&d.actualizado_en?' · '+new Date(d.actualizado_en).toLocaleDateString('es-AR'):(ok?'':' · SIN CARGAR'))+'</div>'+
-    '<button onclick="pjEntAbrir()" style="flex:none;padding:5px 10px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;background:transparent;color:'+col+';border:1px solid '+col+'77">'+(ok?'✎ Editar':'+ Cargar entorno')+'</button></div>'+
-    cuerpo+'<div style="font-size:10px;color:#7c8fae;margin-top:6px">Solo lo ven coordinación y administración del club. No sale en el PDF.</div></div>'+
-    '<div id="pj-ent-slot"></div>';
+  const r=PJ_ACTUAL; if(!r){ box.innerHTML=''; return; }
+  // 1) Lo que respondió el jugador en su test (Motivación y entorno, 1 a 10) — lectura simple, arriba
+  const ctx=[['ctx_familiar','Familiar'],['ctx_academico','Escuela/Trabajo'],['ctx_social','Social'],['ctx_apoyo','Apoyo'],['ctx_economico','Económico'],['ctx_bienestar','Bienestar']].filter(c=>r[c[0]]!=null);
+  const modo=r.modo_motivacional?(r.modo_motivacional==='promocion'?'<span style="color:#22c55e">🚀 Modo Promoción</span>':'<span style="color:#a78bfa">🛡 Modo Prevención</span>'):'';
+  const chips=ctx.length?'<div class="pjent-c">'+ctx.map(c=>{ const v=r[c[0]], col=v>=8?'#22c55e':v>=6?'#f59e0b':'#ef4444';
+      return '<div style="border-color:'+col+'44"><b style="color:'+col+'">'+v+'</b><span>'+c[1]+'</span><i><em style="width:'+Math.round(v*10)+'%;background:'+col+'"></em></i></div>'; }).join('')+'</div>'
+    :'<div style="font-size:12px;color:#7c8fae;margin-top:4px">Sin datos de entorno en su test.</div>';
+  // 2) Ficha del club (solo coordinación/administración): una línea, se abre con el botón
+  let ficha='';
+  if(pjPuedeGestionar()&&PJ_ENT&&PJ_ENT.nombre===r.jugador_nombre){
+    const d=PJ_ENT.dato||{}, ok=['convive_con','referente_adulto','relacion_familiar','vinculo_grupo_pares','situacion_estudios','objetivo_principal','que_necesita','nota_social'].some(c=>d[c]&&String(d[c]).trim());
+    const obj=ok&&d.objetivo_principal?String(d.objetivo_principal).trim():'';
+    ficha='<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:9px;padding-top:8px;border-top:1px solid #ffffff12;flex-wrap:wrap">'+
+      '<div style="font-size:11.5px;color:#b4c2d4;min-width:0;flex:1 1 200px">📝 <b style="color:'+(ok?'#22c55e':'#f59e0b')+'">Ficha del club'+(ok?'':' · sin cargar')+'</b>'+
+        (obj?' · <span style="color:#e8eff8">Objetivo: «'+decEsc(obj.length>90?obj.slice(0,90)+'…':obj)+'»</span>':'')+'</div>'+
+      '<button class="pj-print-hide" onclick="pjEntAbrir()" style="flex:none;padding:5px 10px;border-radius:8px;font-size:11.5px;font-weight:800;cursor:pointer;background:transparent;color:'+(ok?'#22c55e':'#f59e0b')+';border:1px solid '+(ok?'#22c55e77':'#f59e0b77')+'">'+(ok?'Ver / editar':'+ Cargar')+'</button></div>';
+  }
+  box.innerHTML='<div class="pjx-box" style="margin:8px 0 0">'+
+    '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div class="pjx-k">🌱 MOTIVACIÓN Y ENTORNO <span style="font-weight:600;color:#7c8fae;letter-spacing:0">· lo que respondió en su test</span></div><div style="font-size:10.5px;font-weight:700">'+modo+'</div></div>'+
+    chips+ficha+'</div><div id="pj-ent-slot"></div>';
+  // el bloque de abajo repetía lo mismo: en pantalla se oculta (sigue en impresión)
+  const w=document.getElementById('pj-motiv-wrap'); if(w) w.classList.add('pj-dup-screen');
 }
 function pjEntAbrir(){
   const card=document.getElementById('pj-entorno-card'), slot=document.getElementById('pj-ent-slot'); if(!card||!slot) return;
