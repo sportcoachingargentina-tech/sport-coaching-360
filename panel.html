@@ -20415,7 +20415,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='09/12/2026 · 1';
+const SC360_VERSION='09/12/2026 · 2';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
@@ -23005,6 +23005,17 @@ async function cargarAsistenciaPerfilJugador(r){
   }
 }
 
+// Sesión dudosa (09/12/2026): resultados que no reflejan la capacidad (toque anticipado,
+// distracción o abandono). No cuentan para la evolución ni para el % de mejora.
+function cogDudosa(row){
+  const d=row&&row.detalle||{};
+  if(!row) return true;
+  if(row.tipo==='reaccion_simple') return row.promedio_ms==null||row.promedio_ms<120||row.promedio_ms>1000;
+  if(row.tipo==='go_nogo') return d.precision_go_pct==null||d.precision_go_pct<50;
+  if(row.tipo==='stroop') return d.precision_pct==null||d.precision_pct<40;
+  if(row.tipo==='memoria_trabajo') return d.nivel_alcanzado==null||d.nivel_alcanzado<=2;
+  return false;
+}
 const COG_EJERCICIOS_INFO = [
   { tipo:'reaccion_simple', label:'Tiempo de reacción', icon:'⚡', mejorEsMenor:true,
     valor:function(row){ return row.promedio_ms!=null?Math.round(row.promedio_ms):null; }, unidad:'ms' },
@@ -23064,7 +23075,9 @@ async function cargarCognitivoPerfilJugador(r){
     }
 
     const html=COG_EJERCICIOS_INFO.map(function(info){
-      const ultimoPropio=propios.find(function(p){return p.tipo===info.tipo;});
+      const ultimoReal=propios.find(function(p){return p.tipo===info.tipo;});
+      // se muestra el último intento válido; si el último fue dudoso se avisa abajo
+      const ultimoPropio=propios.find(function(p){return p.tipo===info.tipo&&!cogDudosa(p);})||ultimoReal;
       if(!ultimoPropio){
         return '<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0d1b3e;border-radius:10px;margin-bottom:8px;opacity:0.5">'+
           '<span style="font-size:18px">'+info.icon+'</span>'+
@@ -23072,7 +23085,7 @@ async function cargarCognitivoPerfilJugador(r){
         '</div>';
       }
       const valorPropio=info.valor(ultimoPropio);
-      const valoresGrupo=grupoResultados.filter(function(g){return g.tipo===info.tipo;}).map(info.valor).filter(function(v){return v!=null;});
+      const valoresGrupo=grupoResultados.filter(function(g){return g.tipo===info.tipo&&!cogDudosa(g);}).map(info.valor).filter(function(v){return v!=null;});
       const promedioGrupo=valoresGrupo.length?valoresGrupo.reduce(function(a,b){return a+b;},0)/valoresGrupo.length:null;
 
       let comparacionHtml='';
@@ -23085,20 +23098,29 @@ async function cargarCognitivoPerfilJugador(r){
         comparacionHtml='<span style="color:#94a3b8">Sin suficientes datos del grupo para comparar</span>';
       }
 
-      // Evolución propia: primer intento vs. último, spanning todas sus
-      // evaluaciones (no solo la actual) — esto es lo que faltaba mostrar.
+      // Evolución propia (09/12/2026): promedio de los primeros intentos vs. los últimos
+      // (hasta 3 y 3), sin sesiones dudosas. Un intento suelto engaña: el primero sale
+      // peor por aprendizaje del ejercicio y uno malo al final muestra una caída falsa.
       let evolucionHtml='';
-      const propiosDelTipo=propios.filter(function(p){return p.tipo===info.tipo;}).sort(function(a,b){return new Date(a.creado_en)-new Date(b.creado_en);});
-      if(propiosDelTipo.length>=2){
-        const primero=info.valor(propiosDelTipo[0]);
-        const ultimo=info.valor(propiosDelTipo[propiosDelTipo.length-1]);
-        if(primero!=null&&ultimo!=null&&primero!==0){
+      const delTipo=propios.filter(function(p){return p.tipo===info.tipo;}).sort(function(a,b){return new Date(a.creado_en)-new Date(b.creado_en);});
+      const validos=delTipo.filter(function(p){return !cogDudosa(p)&&info.valor(p)!=null;});
+      const descart=delTipo.length-validos.length;
+      if(validos.length>=2){
+        const k=validos.length>=4?Math.min(3,Math.floor(validos.length/2)):1;
+        const avg=function(a){ return a.reduce(function(s,p){return s+info.valor(p);},0)/a.length; };
+        const primero=avg(validos.slice(0,k)), ultimo=avg(validos.slice(-k));
+        if(primero){
           const diffPct2=Math.round(Math.abs(ultimo-primero)/Math.abs(primero)*100);
           const mejoro=info.mejorEsMenor?ultimo<primero:ultimo>primero;
-          evolucionHtml='<div style="font-size:10.5px;color:'+(mejoro?'#22c55e':'#b4c2d4')+';margin-top:2px">'+
-            (mejoro?'📈 Mejoró ':'— Cambió ')+diffPct2+'% desde su primer intento ('+propiosDelTipo.length+' en total)</div>';
+          const base=k>1?'promedio de los primeros '+k+' vs. los últimos '+k:'primer intento vs. último · con pocos intentos, tomalo con cautela';
+          evolucionHtml='<div style="font-size:10.5px;color:'+(mejoro&&diffPct2>0?'#22c55e':'#b4c2d4')+';margin-top:2px">'+
+            (diffPct2===0?'— Sin cambio ':mejoro?'📈 Mejoró ':'— Cambió ')+(diffPct2?diffPct2+'% ':'')+'('+base+')</div>'+
+            '<div style="font-size:10px;color:#7c8fae;margin-top:1px">'+validos.length+' intento'+(validos.length===1?'':'s')+' válido'+(validos.length===1?'':'s')+(descart?' · '+descart+' '+(descart===1?'sesión':'sesiones')+' dudosa'+(descart===1?'':'s')+' no cuenta'+(descart===1?'':'n'):'')+'</div>';
         }
+      } else if(descart){
+        evolucionHtml='<div style="font-size:10px;color:#7c8fae;margin-top:2px">'+descart+' '+(descart===1?'sesión':'sesiones')+' dudosa'+(descart===1?'':'s')+' (no cuenta'+(descart===1?'':'n')+' para la evolución)</div>';
       }
+      if(ultimoReal&&cogDudosa(ultimoReal)) evolucionHtml+='<div style="font-size:10px;color:#f59e0b;margin-top:1px">⚠ El último intento parece dudoso: conviene repetirlo.</div>';
 
       return '<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#0d1b3e;border-radius:10px;margin-bottom:8px">'+
         '<span style="font-size:18px">'+info.icon+'</span>'+
@@ -23108,7 +23130,7 @@ async function cargarCognitivoPerfilJugador(r){
           evolucionHtml+
         '</div>'+
         '<div style="text-align:right">'+
-          '<div style="font-size:15px;font-weight:800;color:#00c2ff">'+valorPropio+info.unidad+'</div>'+
+          '<div style="font-size:15px;font-weight:800;color:#00c2ff">'+(valorPropio==null?'—':valorPropio+info.unidad)+'</div>'+
           '<div style="font-size:9.5px;color:#94a3b8">'+new Date(ultimoPropio.creado_en).toLocaleDateString('es-AR')+'</div>'+
         '</div>'+
       '</div>';
