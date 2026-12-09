@@ -16,10 +16,14 @@
   // Pantallas donde un error puede hacer perder respuestas de jugadores o del DT
   var CRITICAS={index:1,postpartido:1,dtpf:1,entreno:1,nutricion:1,jugador:1,gimnasio:1};
   var enviados=0, vistos={}, mails=0;
+  // Errores que no son de SC360: los inyecta el navegador interno de WhatsApp, Instagram,
+  // Facebook, TikTok o una extensión. Se registran igual, pero sin mail de aviso.
+  var AJENOS=/WebViewJavascriptBridge|__gCrWeb|instantSearchSDKJSBridge|zaloJSV2|bytedance|__firefox__|ResizeObserver loop|^Script error\.?$|^Uncaught Script error/i;
   var of=window.fetch;
   function registrar(tipo,mensaje,detalle,critico){
     try{
       mensaje=String(mensaje||'Error').slice(0,500);
+      if(AJENOS.test(mensaje)) critico=false;
       var clave=tipo+'|'+mensaje; if(vistos[clave]||enviados>=10) return; vistos[clave]=1; enviados++;
       var body={pagina:PAGINA,tipo:tipo,mensaje:mensaje,detalle:detalle?String(detalle).slice(0,2000):null,
         url:(location.pathname+location.search).slice(0,200),dispositivo:(navigator.userAgent||'').slice(0,250),critico:!!critico};

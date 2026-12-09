@@ -782,7 +782,9 @@ function guardarYmostrar(dims,disc,scores,disp,sem,primary,discInfo,sorted,modoM
   };
 
   // Mostrar resultados inmediatamente sin esperar Supabase
-  enviarEmail(dims,disc,disp,sem,primary,discInfo,sorted);
+  // 09/12/2026: ya no se manda un mail por cada test (los resultados están en el panel y
+  // así las respuestas individuales no salen a un servicio externo).
+  // enviarEmail(dims,disc,disp,sem,primary,discInfo,sorted);
   // Antes: si fallaba el dibujo del resultado (por ejemplo, porque no cargó la
   // librería de gráficos en el celular), el test NUNCA se guardaba.
   // Ahora el guardado no depende de que la pantalla de resultados se dibuje bien.
