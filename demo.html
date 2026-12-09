@@ -21309,7 +21309,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='08/12/2026 · 1';
+const SC360_VERSION='09/12/2026 · 1';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
@@ -25162,6 +25162,21 @@ async function cartaParaRedes(){
 // lectura rápida + objetivos (pág. 2). Se guarda con "Guardar como PDF".
 // No incluye la Guía del cuerpo técnico ni el análisis con IA.
 // ═══════════════════════════════════════════════════════════════
+// Resumen de % de mejora para el PDF del perfil (una franja, para no pasar de una hoja)
+function pjMejoraPDF(){
+  const st=MPT_ST, r=PJ_ACTUAL; if(!st||!r||st.r!==r) return '';
+  const t=(st.tests||[]).filter(x=>x&&x.dims), mPP=mjPP((st.pp||[]).map(ppMental).filter(v=>v!=null));
+  const it=[];
+  if(t.length>=2){ const e0=t[0], e1=t[t.length-1], mD=mjCalc(e0.disponibilidad,e1.disponibilidad);
+    const dims=Object.keys(DIM_LABELS).map(k=>({n:DIM_LABELS[k],m:mjCalc(e0.dims[k]>0?e0.dims[k]*20:null,e1.dims[k]>0?e1.dims[k]*20:null)})).filter(x=>x.m);
+    const top=dims.filter(x=>x.m.real&&x.m.gan>0).sort((a,b)=>b.m.pts-a.m.pts).slice(0,3);
+    if(mD) it.push('<b>Disponibilidad</b> '+mD.a+' → '+mD.b+' <b style="color:'+mjCol(mD)+'">'+mjNum(mD)+'</b>');
+    it.push('<b style="color:#22c55e">'+dims.filter(x=>x.m.real&&x.m.gan>0).length+'</b> de '+dims.length+' dimensiones con mejora real'+(top.length?': '+top.map(x=>x.n+' '+mjNum(x.m)).join(' · '):''));
+    it.push('<span style="color:#94a3b8">Test del '+mptFecha(e0.fecha)+' al '+mptFecha(e1.fecha)+'</span>');
+  } else it.push('<span style="color:#94a3b8">% de mejora del test: se calcula con la 2.ª evaluación.</span>');
+  if(mPP) it.push('<b>En partidos</b> '+mPP.a+' → '+mPP.b+' <b style="color:'+mjCol(mPP)+'">'+mjNum(mPP)+'</b>');
+  return '<div class="pdf-tit" style="margin:4mm 0 2mm">% de mejora</div><div class="tw" style="margin:0;padding:3.5mm;background:rgba(255,255,255,0.03)"><div style="font-size:11.5px;line-height:1.6;color:#e8eff8">'+it.join('<br>')+'</div></div>';
+}
 function imprimirPerfilPDF(){
   const r=PJ_ACTUAL; if(!r){ alert('Elegí un jugador primero.'); return; }
   let box=document.getElementById('pj-pdf'); if(!box){ box=document.createElement('div'); box.id='pj-pdf'; document.body.appendChild(box); }
@@ -25190,7 +25205,7 @@ function imprimirPerfilPDF(){
       '</div>'+
       '<div class="pdf-tres"><div>'+H('pj-dti')+'</div>'+cardCapas+cardPP+'</div>'+
       '<div class="pdf-dos"><div><div class="pdf-tit" style="margin-bottom:2mm">Lectura rápida</div>'+H('pj-lectura')+'</div>'+
-        '<div><div class="pdf-tit" style="margin-bottom:2mm">Objetivos de realización</div><div class="tw" style="margin:0;padding:3.5mm;background:rgba(255,255,255,0.03)">'+(objetivos||'<div style="font-size:12px;color:#94a3b8">Se generan a partir de sus partidos.</div>')+'</div></div></div>'+
+        '<div><div class="pdf-tit" style="margin-bottom:2mm">Objetivos de realización</div><div class="tw" style="margin:0;padding:3.5mm;background:rgba(255,255,255,0.03)">'+(objetivos||'<div style="font-size:12px;color:#94a3b8">Se generan a partir de sus partidos.</div>')+'</div>'+(function(){ try{ return pjMejoraPDF(); }catch(e){ return ''; } })()+'</div></div>'+
       pie()+
     '</div>';
   const titulo=document.title; document.title=nom+' — Perfil SC360';
