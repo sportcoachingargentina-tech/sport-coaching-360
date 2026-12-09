@@ -104,7 +104,21 @@ body.es-admin .solo-admin{display:inline!important}
 @media(max-width:600px){.fe-fila{grid-template-columns:repeat(3,minmax(0,1fr))!important}.fe-fila>:first-child{grid-column:1/-1}}
 .pjx-k15{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .pjx-box{background:#0a1024;border:1px solid #1a3a6e;border-radius:12px;padding:10px 12px;min-width:0}
-.mj-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}@media (max-width:700px){.mj-cols{grid-template-columns:1fr}}
+.mj-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}@media (max-width:760px){.mj-cols{grid-template-columns:1fr}}
+.mj-row{display:grid;grid-template-columns:minmax(110px,160px) minmax(60px,1fr) 92px;align-items:center;gap:12px;padding:7px 0;border-top:1px solid #1a3a6e55}
+@media (max-width:760px){.mj-row{grid-template-columns:112px minmax(60px,1fr) 80px;gap:10px}}
+.mj-n{font-size:12.5px;font-weight:600;color:#e8eff8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mj-bar{position:relative;height:8px;background:#14244a;border-radius:6px}.mj-bar i{position:absolute;top:0;bottom:0;border-radius:6px;opacity:.55}
+.mj-bar em,.mj-bar b{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%}.mj-bar em{border:2px solid #94a3b8;background:#0a1024;box-sizing:border-box}
+.mj-d{text-align:right;line-height:1.1}.mj-d b{font-size:16px;font-weight:900}.mj-d small{display:block;font-size:10px;color:#7c8fae;margin-top:2px;white-space:nowrap}
+.mj-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:6px}@media (max-width:760px){.mj-kpis{grid-template-columns:1fr}}
+.mj-kpi{background:#0a1024;border:1px solid #1a3a6e;border-radius:12px;padding:10px 12px;min-width:0}
+.mj-kt{font-size:10px;font-weight:800;letter-spacing:.06em;color:#7c8fae;text-transform:uppercase}.mj-kv{font-size:30px;font-weight:900;color:#fff;line-height:1.1;margin-top:4px}
+.mj-kc{font-size:13px;font-weight:800;margin-top:2px}.mj-kp{font-size:11px;color:#94a3b8;margin-top:5px;line-height:1.4}
+.mj-rep{display:flex;height:8px;border-radius:6px;overflow:hidden;margin-top:8px;background:#14244a}.mj-rep i{display:block;height:100%}
+.mj-sec{font-size:10px;font-weight:800;color:#7c8fae;letter-spacing:.06em;margin:14px 0 2px}
+.mj-ley{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:10.5px;color:#7c8fae;margin-top:12px;align-items:center}.mj-ley em,.mj-ley b{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:-1px;margin-right:4px}.mj-ley em{border:2px solid #94a3b8;box-sizing:border-box}.mj-ley b{background:#22c55e}
+@media print{.mj-bar{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .pjent-c{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:7px}
 .pjent-c>div{border:1px solid;border-radius:9px;padding:6px 4px 7px;text-align:center;background:rgba(255,255,255,0.03);min-width:0}
 .pjent-c b{display:block;font-size:19px;font-weight:900;line-height:1}.pjent-c span{display:block;font-size:10px;color:#e8eff8;font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -19223,11 +19237,28 @@ function mjNum(m){ if(!m) return '—';
   return (m.pts>0?'+':m.pts<0?'−':'')+Math.abs(m.pts)+' pts'+pc.replace('(-','(−'); }
 function mjTag(m){ if(!m) return ''; return m.real?(m.gan>0?'<span style="color:#22c55e;font-weight:800">✓ mejora real</span>':'<span style="color:#ef4444;font-weight:800">baja</span>'):'<span style="color:#7c8fae">estable</span>'; }
 function mjFila(nombre,m){
-  return '<div style="display:flex;align-items:baseline;gap:8px;padding:6px 0;border-top:1px solid #1a3a6e55;font-size:12.5px;min-width:0">'+
-    '<span style="flex:1;min-width:0;color:#e8eff8;font-weight:600">'+nombre+'</span>'+
-    '<span style="color:#94a3b8;white-space:nowrap">'+m.a+' → '+m.b+'</span>'+
-    '<b style="color:'+mjCol(m)+';white-space:nowrap;min-width:118px;text-align:right">'+mjNum(m)+'</b></div>';
+  const c=mjCol(m), lo=Math.max(0,Math.min(m.a,m.b)), hi=Math.min(100,Math.max(m.a,m.b));
+  const pc=m.pct==null?'':(m.pct>0?'+':m.pct<0?'−':'')+String(Math.abs(m.pct)).replace('.',',')+' %';
+  return '<div class="mj-row">'+
+    '<span class="mj-n">'+nombre+'</span>'+
+    '<span class="mj-bar"><i style="left:'+lo+'%;width:'+Math.max(hi-lo,0.6)+'%;background:'+c+'"></i>'+
+      '<em style="left:'+Math.max(0,Math.min(100,m.a))+'%"></em><b style="left:'+Math.max(0,Math.min(100,m.b))+'%;background:'+c+'"></b></span>'+
+    '<span class="mj-d"><b style="color:'+c+'">'+(m.pts>0?'+':m.pts<0?'−':'')+Math.abs(m.pts)+'</b><small>'+m.a+' → '+m.b+(pc?' · '+pc:'')+'</small></span></div>';
 }
+// Tarjeta resumen (número grande + cambio)
+function mjKpi(titulo,valor,m,pie){
+  const c=mjCol(m);
+  return '<div class="mj-kpi"><div class="mj-kt">'+titulo+'</div><div class="mj-kv">'+valor+'</div>'+
+    (m?'<div class="mj-kc" style="color:'+c+'">'+(m.pts>0?'▲ +':m.pts<0?'▼ −':'= ')+Math.abs(m.pts)+' pts'+(m.pct!=null&&m.pts?' ('+(m.pct>0?'+':'−')+String(Math.abs(m.pct)).replace('.',',')+' %)':'')+'</div>':'')+
+    (pie?'<div class="mj-kp">'+pie+'</div>':'')+'</div>';
+}
+// Barra de reparto: mejoran / estables / bajan
+function mjReparto(sub,est,baj,unidad){
+  const t=Math.max(1,sub+est+baj), w=v=>Math.round(v/t*1000)/10;
+  return '<div class="mj-rep"><i style="width:'+w(sub)+'%;background:#22c55e"></i><i style="width:'+w(est)+'%;background:#3b4b66"></i><i style="width:'+w(baj)+'%;background:#ef4444"></i></div>'+
+    '<div class="mj-kp"><b style="color:#22c55e">'+sub+'</b> mejoran · <b style="color:#b4c2d4">'+est+'</b> estables · <b style="color:#ef4444">'+baj+'</b> bajan'+(unidad?' '+unidad:'')+'</div>';
+}
+function mjSec(t){ return '<div class="mj-sec">'+t+'</div>'; }
 function mjFE(e,fx){ if(!e) return null;
   if(fx.dim) return e.dims&&e.dims[fx.dim]>0?e.dims[fx.dim]*20:null;
   const f=e.funciones_ejecutivas&&e.funciones_ejecutivas[fx.k]; return f&&f.pct!=null?f.pct:null; }
@@ -19240,27 +19271,25 @@ function pjMejoraRender(){
   const st=MPT_ST, r=PJ_ACTUAL; if(!st||!r||st.r!==r){ box.innerHTML=''; return; }
   const t=(st.tests||[]).filter(x=>x&&x.dims), pp=(st.pp||[]).map(ppMental).filter(v=>v!=null);
   const mPP=mjPP(pp);
-  let cuerpo='';
+  let cuerpo='', kpis='';
   if(t.length>=2){
     const e0=t[0], e1=t[t.length-1];
-    const mD=mjCalc(e0.disponibilidad,e1.disponibilidad), mI=mjCalc(e0.interferencia,e1.interferencia,true);
-    const dims=Object.keys(DIM_LABELS).map(k=>({k,n:DIM_LABELS[k],m:mjCalc(e0.dims[k]>0?e0.dims[k]*20:null,e1.dims[k]>0?e1.dims[k]*20:null)})).filter(x=>x.m).sort((a,b)=>b.m.pts-a.m.pts);
-    const fes=FE_FUNCS.map(fx=>({n:fx.nombre,m:mjCalc(mjFE(e0,fx),mjFE(e1,fx))})).filter(x=>x.m);
-    const reales=dims.filter(x=>x.m.real&&x.m.gan>0).length;
-    cuerpo+='<div style="font-size:11px;color:#94a3b8;margin-bottom:8px">Test del '+mptFecha(e0.fecha)+' → '+mptFecha(e1.fecha)+' · '+t.length+' evaluaciones</div>'+
-      (mD?'<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;margin-bottom:4px"><span style="font-size:13px;font-weight:800;color:#fff">Disponibilidad</span><span style="color:#94a3b8;font-size:13px">'+mD.a+' → '+mD.b+'</span><span style="font-size:22px;font-weight:900;color:'+mjCol(mD)+'">'+mjNum(mD)+'</span>'+mjTag(mD)+'</div>':'')+
-      (mI?'<div style="font-size:12px;color:#b4c2d4;margin-bottom:8px">Interferencia '+mI.a+' → '+mI.b+' · <b style="color:'+mjCol(mI)+'">'+mjNum(mI)+'</b> '+(mI.real?(mI.gan>0?'<span style="color:#22c55e">(baja = mejora)</span>':'<span style="color:#ef4444">(sube)</span>'):'')+'</div>':'')+
-      '<div style="font-size:11.5px;color:#e8eff8;margin:6px 0 2px"><b style="color:#22c55e">'+reales+'</b> de '+dims.length+' dimensiones con mejora real</div>'+
-      '<div class="mj-cols">'+dims.map(x=>mjFila(x.n,x.m)).join('')+'</div>'+
-      (fes.length?'<div style="font-size:10px;font-weight:800;color:#7c8fae;letter-spacing:.06em;margin:12px 0 2px">FUNCIONES EJECUTIVAS</div><div class="mj-cols">'+fes.map(x=>mjFila(x.n,x.m)).join('')+'</div>':'');
+    const mD=mjCalc(e0.disponibilidad,e1.disponibilidad);
+    const dims=Object.keys(DIM_LABELS).map(k=>({n:DIM_LABELS[k],m:mjCalc(e0.dims[k]>0?e0.dims[k]*20:null,e1.dims[k]>0?e1.dims[k]*20:null)})).filter(x=>x.m).sort((a,b)=>b.m.pts-a.m.pts);
+    const fes=FE_FUNCS.map(fx=>({n:fx.nombre,m:mjCalc(mjFE(e0,fx),mjFE(e1,fx))})).filter(x=>x.m).sort((a,b)=>b.m.pts-a.m.pts);
+    const sub=dims.filter(x=>x.m.real&&x.m.gan>0).length, baj=dims.filter(x=>x.m.real&&x.m.gan<0).length;
+    kpis+=mjKpi('Disponibilidad',mD?mD.b:'—',mD,mD?'desde '+mD.a+' · '+mptFecha(e0.fecha)+' → '+mptFecha(e1.fecha):'');
+    kpis+='<div class="mj-kpi"><div class="mj-kt">Dimensiones</div><div class="mj-kv">'+sub+'<span style="font-size:15px;color:#7c8fae"> / '+dims.length+'</span></div>'+mjReparto(sub,dims.length-sub-baj,baj)+'</div>';
+    cuerpo+=mjSec('12 DIMENSIONES')+'<div class="mj-cols">'+dims.map(x=>mjFila(x.n,x.m)).join('')+'</div>'+
+      (fes.length?mjSec('FUNCIONES EJECUTIVAS')+'<div class="mj-cols">'+fes.map(x=>mjFila(x.n,x.m)).join('')+'</div>':'');
   } else {
-    cuerpo+='<div style="font-size:12px;color:#b4c2d4;line-height:1.5">El % de mejora del test se calcula con la <b>2.ª evaluación</b>'+(t.length===1&&t[0].fecha?' (ideal desde el '+new Date(fechaD(t[0].fecha).getTime()+56*86400000).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'})+')':'')+'.</div>';
+    kpis+='<div class="mj-kpi"><div class="mj-kt">Test</div><div class="mj-kp" style="font-size:12px;margin-top:6px">Se calcula con la <b>2.ª evaluación</b>'+(t.length===1&&t[0].fecha?' (ideal desde el '+new Date(fechaD(t[0].fecha).getTime()+56*86400000).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'})+')':'')+'.</div></div>';
   }
-  cuerpo+='<div style="font-size:10px;font-weight:800;color:#7c8fae;letter-spacing:.06em;margin:12px 0 2px">EN PARTIDOS</div>'+
-    (mPP?mjFila('Estado mental (primeros '+mPP.n+' vs. últimos '+mPP.n+' Post Partido)',mPP)
-        :'<div style="font-size:12px;color:#b4c2d4">Hacen falta 4 Post Partido (tiene '+pp.length+').</div>');
+  kpis+=mPP?mjKpi('En partidos',mPP.b,mPP,'estado mental · primeros '+mPP.n+' vs. últimos '+mPP.n+' Post Partido')
+    :'<div class="mj-kpi"><div class="mj-kt">En partidos</div><div class="mj-kp" style="font-size:12px;margin-top:6px">Hacen falta 4 Post Partido (tiene '+pp.length+').</div></div>';
+  cuerpo='<div class="mj-kpis">'+kpis+'</div>'+cuerpo;
   box.innerHTML='<div class="tw" style="margin:0"><div class="th">📈 % DE MEJORA</div><div style="padding:12px 14px 14px">'+cuerpo+
-    '<div style="font-size:10.5px;color:#5d7391;margin-top:10px;line-height:1.45">% = (final − inicial) ÷ inicial. Mejora real = '+MJ_UMBRAL+' puntos o más; menos que eso puede ser variación del día. Los ejercicios cognitivos muestran su propio % de mejora en su sección.</div></div></div>';
+    '<div class="mj-ley"><span><em></em> inicial</span><span><b></b> actual</span><span style="color:#22c55e">verde = mejora real (+'+MJ_UMBRAL+' o más)</span><span style="color:#ef4444">rojo = baja</span><span>gris = estable</span></div></div></div>';
 }
 // Equipo
 function igMejoraRender(f,ppAll){
@@ -19278,27 +19307,25 @@ function igMejoraRender(f,ppAll){
   });
   const conT=js.filter(j=>j.e0), conP=js.filter(j=>j.pp), N=f.length;
   const pr=a=>{ const v=a.filter(x=>x!=null); return v.length?feProm(v):null; };
-  let h='';
+  let h='', kpis='';
   if(conT.length){
     const mD=mjCalc(pr(conT.map(j=>j.e0.disponibilidad)),pr(conT.map(j=>j.e1.disponibilidad)));
     const ind=conT.map(j=>mjCalc(j.e0.disponibilidad,j.e1.disponibilidad)).filter(Boolean);
     const sub=ind.filter(m=>m.real&&m.gan>0).length, baj=ind.filter(m=>m.real&&m.gan<0).length;
     const dims=Object.keys(DIM_LABELS).map(k=>({n:DIM_LABELS[k],m:mjCalc(pr(conT.map(j=>j.e0.dims[k]>0?j.e0.dims[k]*20:null)),pr(conT.map(j=>j.e1.dims[k]>0?j.e1.dims[k]*20:null)))})).filter(x=>x.m).sort((a,b)=>b.m.pts-a.m.pts);
-    h+='<div style="font-size:11px;color:#94a3b8;margin-bottom:8px">Test: <b style="color:#e8eff8">'+conT.length+' de '+N+'</b> jugadores tienen 2 evaluaciones (primera vs. última).</div>'+
-      (mD?'<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:baseline"><span style="font-size:13px;font-weight:800;color:#fff">Disponibilidad promedio</span><span style="color:#94a3b8;font-size:13px">'+mD.a+' → '+mD.b+'</span><span style="font-size:22px;font-weight:900;color:'+mjCol(mD)+'">'+mjNum(mD)+'</span>'+mjTag(mD)+'</div>':'')+
-      '<div style="font-size:12px;color:#e8eff8;margin:6px 0 4px">Jugadores con mejora real en disponibilidad: <b style="color:#22c55e">'+sub+'</b> · estables: <b>'+(ind.length-sub-baj)+'</b> · bajan: <b style="color:#ef4444">'+baj+'</b></div>'+
-      '<div class="mj-cols">'+dims.map(x=>mjFila(x.n,x.m)).join('')+'</div>';
+    kpis+=mjKpi('Disponibilidad promedio',mD?mD.b:'—',mD,conT.length+' de '+N+' jugadores con 2 evaluaciones');
+    kpis+='<div class="mj-kpi"><div class="mj-kt">Jugadores · disponibilidad</div><div class="mj-kv">'+sub+'<span style="font-size:15px;color:#7c8fae"> / '+ind.length+'</span></div>'+mjReparto(sub,ind.length-sub-baj,baj)+'</div>';
+    h+=mjSec('12 DIMENSIONES · PROMEDIO DEL EQUIPO')+'<div class="mj-cols">'+dims.map(x=>mjFila(x.n,x.m)).join('')+'</div>';
   } else {
-    h+='<div style="font-size:12px;color:#b4c2d4;line-height:1.5">Todavía ningún jugador de este equipo tiene la <b>2.ª evaluación</b>. El % de mejora del test se calcula cuando se reevalúa (cada 8 a 12 semanas).</div>';
+    kpis+='<div class="mj-kpi"><div class="mj-kt">Test</div><div class="mj-kp" style="font-size:12px;margin-top:6px">Todavía nadie tiene la <b>2.ª evaluación</b>. Se calcula al reevaluar (cada 8 a 12 semanas).</div></div>';
   }
   if(conP.length){
     const mP=mjCalc(pr(conP.map(j=>j.pp.a)),pr(conP.map(j=>j.pp.b)));
     const sub=conP.filter(j=>j.pp.real&&j.pp.gan>0).length, baj=conP.filter(j=>j.pp.real&&j.pp.gan<0).length;
-    h+='<div style="font-size:10px;font-weight:800;color:#7c8fae;letter-spacing:.06em;margin:12px 0 2px">EN PARTIDOS · '+conP.length+' JUGADORES CON 4+ POST PARTIDO</div>'+
-      (mP?mjFila('Estado mental promedio (primeros partidos vs. últimos)',mP):'')+
-      '<div style="font-size:12px;color:#e8eff8;margin-top:4px">Jugadores con mejora real en partidos: <b style="color:#22c55e">'+sub+'</b> · estables: <b>'+(conP.length-sub-baj)+'</b> · bajan: <b style="color:#ef4444">'+baj+'</b></div>';
-  } else h+='<div style="font-size:12px;color:#b4c2d4;margin-top:10px">En partidos: hacen falta 4 Post Partido por jugador.</div>';
-  box.innerHTML=h+'<div style="font-size:10.5px;color:#5d7391;margin-top:10px;line-height:1.45">Promedio de los jugadores con datos. % = (final − inicial) ÷ inicial. Mejora real = '+MJ_UMBRAL+' puntos o más.</div>';
+    kpis+='<div class="mj-kpi"><div class="mj-kt">En partidos</div><div class="mj-kv">'+(mP?mP.b:'—')+'</div>'+(mP?'<div class="mj-kc" style="color:'+mjCol(mP)+'">'+(mP.pts>0?'▲ +':mP.pts<0?'▼ −':'= ')+Math.abs(mP.pts)+' pts</div>':'')+mjReparto(sub,conP.length-sub-baj,baj,'· '+conP.length+' con 4+ Post Partido')+'</div>';
+  } else kpis+='<div class="mj-kpi"><div class="mj-kt">En partidos</div><div class="mj-kp" style="font-size:12px;margin-top:6px">Hacen falta 4 Post Partido por jugador.</div></div>';
+  h='<div class="mj-kpis">'+kpis+'</div>'+h;
+  box.innerHTML=h+'<div class="mj-ley"><span><em></em> inicial</span><span><b></b> actual</span><span style="color:#22c55e">verde = mejora real (+'+MJ_UMBRAL+' o más)</span><span style="color:#ef4444">rojo = baja</span><span>gris = estable</span></div>';
 }
 let IG_CF=null;
 function igCFRender(){
@@ -20415,7 +20442,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='09/12/2026 · 2';
+const SC360_VERSION='09/12/2026 · 3';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
