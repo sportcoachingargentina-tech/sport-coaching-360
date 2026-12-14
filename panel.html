@@ -23063,7 +23063,7 @@ const COG_EJERCICIOS_INFO = [
   { tipo:'cambio_regla', label:'Cambio de regla', icon:'🔀', mejorEsMenor:true,
     valor:function(row){ return row.detalle&&row.detalle.costo_cambio_ms!=null?row.detalle.costo_cambio_ms:null; }, unidad:' ms' },
   { tipo:'seguimiento_multiple', label:'Radar de juego', icon:'👁️', mejorEsMenor:false,
-    valor:function(row){ return row.detalle&&row.detalle.nivel_max!=null?row.detalle.nivel_max:null; }, unidad:'' },
+    valor:function(row){ return row.detalle&&row.detalle.velocidad_umbral!=null?row.detalle.velocidad_umbral:null; }, unidad:' vel.' },
   { tipo:'memoria_trabajo', label:'Memoria de trabajo', icon:'🧩', mejorEsMenor:false,
     valor:function(row){ return row.detalle&&row.detalle.nivel_alcanzado!=null?row.detalle.nivel_alcanzado:null; }, unidad:' dígitos' },
   { tipo:'activacion_mental', label:'Activación Mental', icon:'🧘', mejorEsMenor:false,
