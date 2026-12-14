@@ -2583,6 +2583,16 @@ tr:hover td{background:#0d1b3e40}
             <div style="font-size:13.5px;font-weight:700;color:#fff">Memoria de trabajo</div>
             <div style="font-size:11px;color:#b4c2d4;margin-top:4px">Secuencia inversa · dificultad creciente</div>
           </div>
+          <div class="cog-card" onclick="cogIniciarTest('cambio_regla')" style="background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:16px;cursor:pointer">
+            <div style="font-size:24px;margin-bottom:6px">🔀</div>
+            <div style="font-size:13.5px;font-weight:700;color:#fff">Cambio de regla</div>
+            <div style="font-size:11px;color:#b4c2d4;margin-top:4px">24 estímulos · flexibilidad cognitiva</div>
+          </div>
+          <div class="cog-card" onclick="cogIniciarTest('seguimiento_multiple')" style="background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:16px;cursor:pointer">
+            <div style="font-size:24px;margin-bottom:6px">👁️</div>
+            <div style="font-size:13.5px;font-weight:700;color:#fff">Radar de juego</div>
+            <div style="font-size:11px;color:#b4c2d4;margin-top:4px">10 rondas · seguir varias pelotas a la vez</div>
+          </div>
         </div>
 
         <div style="margin-top:1.5rem">
@@ -8129,6 +8139,8 @@ function cogRenderTablaHistorial(rows){
 }
 
 const COG_INSTRUCCIONES = {
+  cambio_regla: { icono:'🔀', texto:'Vas a ver una figura y arriba la REGLA del momento.\n\n🎨 Si dice COLOR: respondé por el color (rojo o azul).\n🔷 Si dice FORMA: respondé por la forma (círculo o cuadrado).\n\nBotón izquierdo = ROJO o CÍRCULO · Botón derecho = AZUL o CUADRADO.\n\nLa regla cambia sin aviso: rápido, pero sin equivocarte.' },
+  seguimiento_multiple: { icono:'👁️', texto:'1 · Recordá las 4 pelotas que brillan.\n2 · Seguilas mientras todas se mueven y se cruzan.\n3 · Cuando se frenen, tocá las 4.\n\nMirá el punto verde del centro y seguí las pelotas con la vista. La velocidad se ajusta según cómo te va.' },
   reaccion_simple: {
     icono: '⚡',
     texto: 'Vas a ver 5 rondas. En cada una, esperá a que la pantalla se ponga VERDE y tocá lo más rápido posible.\n\nSi tocás antes de tiempo, esa ronda no cuenta y se repite.',
@@ -8178,6 +8190,8 @@ function cogArrancarEjercicio(tipo){
   else if(tipo==='go_nogo') cogGNGIniciar();
   else if(tipo==='stroop') cogStroopIniciar();
   else if(tipo==='memoria_trabajo') cogMemIniciar();
+  else if(tipo==='cambio_regla') cogCRIniciar();
+  else if(tipo==='seguimiento_multiple') cogSMIniciar();
 }
 
 function cogCancelar(){
@@ -8203,7 +8217,9 @@ async function cogMostrarResultado(opts){
       '<div class="stat"><div class="stat-v" style="color:#22c55e">'+opts.mejor_ms+' ms</div><div class="stat-l">Mejor</div></div>'+
       '<div class="stat"><div class="stat-v" style="color:#ef4444">'+opts.peor_ms+' ms</div><div class="stat-l">Peor</div></div>';
   } else if(opts.detalle && opts.detalle.nivel_alcanzado!=null){
-    statsHtml='<div class="stat"><div class="stat-v" style="color:#00c2ff">'+opts.detalle.nivel_alcanzado+'</div><div class="stat-l">Nivel alcanzado</div></div>';
+    statsHtml='<div class="stat"><div class="stat-v" style="color:#00c2ff">'+opts.detalle.nivel_alcanzado+'</div><div class="stat-l">Nivel alcanzado</div></div>';  } else if(opts.detalle && opts.detalle.velocidad_umbral!=null){
+    statsHtml='<div class="stat"><div class="stat-v" style="color:#00c2ff">'+String(opts.detalle.velocidad_umbral).replace('.',',')+'</div><div class="stat-l">Velocidad</div></div>'+
+      '<div class="stat"><div class="stat-v" style="color:#22c55e">'+opts.detalle.precision_pct+'%</div><div class="stat-l">Precisión</div></div>';
   }
   document.getElementById('cog-res-stats').innerHTML=statsHtml;
   document.getElementById('cog-res-detalle').textContent=opts.detalleTexto||'';
@@ -8230,6 +8246,176 @@ async function cogMostrarResultado(opts){
 function cogVolver(){
   document.getElementById('cog-resultado').style.display='none';
 }
+
+// Ejercicios nuevos (13/12/2026): mismo código que en jugador.html, para el Modo Evaluación.
+// ---------- Cambio de regla (flexibilidad cognitiva) · 13/12/2026 ----------
+// Tarea de alternancia clásica: la misma figura se responde por COLOR o por FORMA
+// según la regla del momento. Mide el "costo de cambio": cuánto más tarda (y cuánto
+// más se equivoca) cuando la regla acaba de cambiar.
+function cogCRIniciar(){
+  const N=24, trials=[]; let regla=Math.random()<0.5?'color':'forma', cambios=0;
+  for(let i=0;i<N;i++){
+    if(i>0 && Math.random()<0.4){ regla=regla==='color'?'forma':'color'; cambios++; }
+    trials.push({regla, color:Math.random()<0.5?'rojo':'azul', forma:Math.random()<0.5?'circulo':'cuadrado', cambio:i>0&&trials[i-1]&&trials[i-1].regla!==regla});
+  }
+  COG.trials=trials; COG.indice=-1; COG.aciertos=0; COG.tRep=[]; COG.tCam=[]; COG.okCam=0; COG.nCam=0; COG.tiempos=[];
+  cogCRSiguiente();
+}
+function cogCRSiguiente(){
+  COG.indice++;
+  if(COG.indice>=COG.trials.length){ cogCRFinalizar(); return; }
+  const t=COG.trials[COG.indice];
+  const col=t.color==='rojo'?'#ef4444':'#3b82f6';
+  const fig=t.forma==='circulo'?'border-radius:50%':'border-radius:10px';
+  const esColor=t.regla==='color';
+  cogMontarUI(
+    '<div style="max-width:340px;margin:0 auto;text-align:center">'+
+    '<div style="font-size:11px;color:#8fa3bf;font-weight:700;margin-bottom:10px">'+(COG.indice+1)+' DE '+COG.trials.length+'</div>'+
+    '<div style="display:inline-block;padding:8px 22px;border-radius:999px;font-size:18px;font-weight:900;letter-spacing:.08em;margin-bottom:22px;'+(esColor?'background:#f59e0b22;color:#fbbf24;border:2px solid #f59e0b':'background:#06b6d422;color:#22d3ee;border:2px solid #06b6d4')+'">'+(esColor?'🎨 COLOR':'🔷 FORMA')+'</div>'+
+    '<div style="width:110px;height:110px;margin:0 auto 26px;background:'+col+';'+fig+'"></div>'+
+    '<div style="display:flex;gap:10px">'+
+      '<button onclick="cogCRResp(\'izq\')" style="flex:1;height:76px;border-radius:12px;border:none;background:#14244a;color:#fff;font-weight:800;font-size:13px;cursor:pointer;line-height:1.5"><span style="color:#ef4444">● ROJO</span><br>o CÍRCULO</button>'+
+      '<button onclick="cogCRResp(\'der\')" style="flex:1;height:76px;border-radius:12px;border:none;background:#14244a;color:#fff;font-weight:800;font-size:13px;cursor:pointer;line-height:1.5"><span style="color:#3b82f6">■ AZUL</span><br>o CUADRADO</button>'+
+    '</div></div>'
+  );
+  COG.estado='activo'; COG.startTime=performance.now();
+  clearTimeout(COG.timeoutId);
+  COG.timeoutId=setTimeout(function(){ if(COG.estado==='activo') cogCRResp(null); },3000);
+}
+function cogCRResp(lado){
+  if(COG.estado!=='activo') return;
+  COG.estado='pausa'; clearTimeout(COG.timeoutId);
+  const t=COG.trials[COG.indice], tiempo=performance.now()-COG.startTime;
+  const correcto=t.regla==='color'?(t.color==='rojo'?'izq':'der'):(t.forma==='circulo'?'izq':'der');
+  const ok=lado===correcto;
+  if(t.cambio) COG.nCam++;
+  if(ok){ COG.aciertos++; COG.tiempos.push(tiempo); if(t.cambio){ COG.okCam++; COG.tCam.push(tiempo); } else if(COG.indice>0) COG.tRep.push(tiempo); }
+  setTimeout(cogCRSiguiente,220);
+}
+function cogCRFinalizar(){
+  const prom=function(a){ return a.length?Math.round(a.reduce(function(x,y){return x+y;},0)/a.length):null; };
+  const pRep=prom(COG.tRep), pCam=prom(COG.tCam);
+  const costo=pRep!=null&&pCam!=null?Math.max(0,pCam-pRep):null;
+  const precision=Math.round(COG.aciertos/COG.trials.length*100);
+  const precCam=COG.nCam?Math.round(COG.okCam/COG.nCam*100):null;
+  cogMostrarResultado({
+    tiempos_ms:COG.tiempos.map(function(t){return Math.round(t);}), promedio_ms:prom(COG.tiempos),
+    mejor_ms:COG.tiempos.length?Math.round(Math.min.apply(null,COG.tiempos)):null, peor_ms:COG.tiempos.length?Math.round(Math.max.apply(null,COG.tiempos)):null,
+    detalle:{aciertos:COG.aciertos,total:COG.trials.length,precision_pct:precision,cambios:COG.nCam,precision_cambio_pct:precCam,tiempo_repeticion_prom:pRep,tiempo_cambio_prom:pCam,costo_cambio_ms:costo,version:1},
+    detalleTexto:'Precisión '+precision+'%'+(costo!=null?' · cuando cambia la regla tardás '+costo+' ms más':''),
+  });
+}
+
+// ---------- Radar de juego (seguimiento múltiple) · 13/12/2026 ----------
+// Seguir 4 pelotas entre 8 iguales que se mueven en una sala con profundidad
+// (atención dividida, "leer el juego"). La velocidad se adapta en escalera:
+// ronda perfecta → +15 %, error → −15 %. Resultado: velocidad umbral (promedio
+// de las últimas 6 rondas) y velocidad máxima resuelta sin errores.
+function cogSMIniciar(){ COG.vel=0.40; COG.ronda=0; COG.rondas=10; COG.ok=0; COG.objTot=0; COG.perfectas=0; COG.vels=[]; COG.velMax=0; cogSMRonda(); }
+function cogSMRonda(){
+  if(COG.ronda>=COG.rondas){ cogSMFinalizar(); return; }
+  COG.ronda++;
+  const W=Math.min(360,window.innerWidth-24,Math.round((window.innerHeight-170)/1.25)), H=Math.round(W*1.25), N=8, K=4;
+  cogMontarUI(
+    '<div style="text-align:center">'+
+    '<div style="display:flex;justify-content:space-between;max-width:'+W+'px;margin:0 auto 6px;font-size:11px;font-weight:800;letter-spacing:.04em"><span style="color:#22c55e">VELOCIDAD '+COG.vel.toFixed(2).replace('.',',')+'</span><span style="color:#8fa3bf">RONDA '+COG.ronda+' DE '+COG.rondas+'</span></div>'+
+    '<canvas id="sm-cv" width="'+W*2+'" height="'+H*2+'" style="width:'+W+'px;height:'+H+'px;background:#0b0f17;border-radius:14px;touch-action:none"></canvas>'+
+    '<div id="sm-msg" style="font-size:14px;font-weight:800;color:#fbbf24;min-height:22px;margin-top:10px">Recordá las '+K+' pelotas que brillan</div></div>'
+  );
+  const cv=document.getElementById('sm-cv'), cx=cv.getContext('2d'); cx.scale(2,2);
+  const IN=0.58, RB=Math.round(W*0.062); // sala: cara del fondo al 58 %; radio base de la pelota
+  const proj=function(b){ const f=1-b.z*(1-IN), w=W*f, h=H*f, ox=(W-w)/2, oy=(H-h)/2; return {x:ox+b.x*w, y:oy+b.y*h, r:RB*(0.62+0.38*(1-b.z))}; };
+  const bolas=[];
+  for(let i=0;i<N;i++){
+    let b,n=0; do{ b={x:0.1+Math.random()*0.8,y:0.1+Math.random()*0.8,z:Math.random()}; n++; }while(n<200&&bolas.some(function(o){return Math.hypot(o.x-b.x,o.y-b.y,o.z-b.z)<0.28;}));
+    const th=Math.random()*Math.PI*2, ph=(Math.random()-0.5)*1.2;
+    b.vx=Math.cos(th)*Math.cos(ph); b.vy=Math.sin(th)*Math.cos(ph); b.vz=Math.sin(ph); b.obj=i<K; b.tocada=false; bolas.push(b);
+  }
+  COG.sm={bolas,K,fase:'muestra',elegidas:0,proj};
+  function sala(){
+    cx.clearRect(0,0,W,H); cx.strokeStyle='rgba(148,163,184,.22)'; cx.lineWidth=1.2;
+    const w=W*IN, h=H*IN, ox=(W-w)/2, oy=(H-h)/2;
+    cx.strokeRect(0.5,0.5,W-1,H-1); cx.strokeRect(ox,oy,w,h);
+    [[0,0,ox,oy],[W,0,ox+w,oy],[0,H,ox,oy+h],[W,H,ox+w,oy+h]].forEach(function(l){ cx.beginPath(); cx.moveTo(l[0],l[1]); cx.lineTo(l[2],l[3]); cx.stroke(); });
+    cx.fillStyle='#22c55e'; cx.beginPath(); cx.arc(W/2,H/2,2.5,0,Math.PI*2); cx.fill(); // punto de fijación
+  }
+  function pelota(b,estado){
+    const p=proj(b);
+    if(estado==='brilla'||estado==='elegida'){
+      const col=estado==='brilla'?'255,255,255':'0,194,255';
+      const h=cx.createRadialGradient(p.x,p.y,p.r*0.9,p.x,p.y,p.r*1.9); h.addColorStop(0,'rgba('+col+',.55)'); h.addColorStop(1,'rgba('+col+',0)');
+      cx.beginPath(); cx.arc(p.x,p.y,p.r*1.9,0,Math.PI*2); cx.fillStyle=h; cx.fill();
+    }
+    const base={normal:['#fef08a','#eab308','#a16207'],brilla:['#fefce8','#facc15','#ca8a04'],bien:['#bbf7d0','#22c55e','#15803d'],mal:['#fecaca','#ef4444','#b91c1c'],faltó:['#fef08a','#eab308','#a16207'],elegida:['#bae6fd','#00c2ff','#0369a1'],gris:['#64748b','#475569','#334155']}[estado]||['#fef08a','#eab308','#a16207'];
+    const g=cx.createRadialGradient(p.x-p.r*0.35,p.y-p.r*0.4,p.r*0.1,p.x,p.y,p.r);
+    g.addColorStop(0,base[0]); g.addColorStop(0.55,base[1]); g.addColorStop(1,base[2]);
+    cx.beginPath(); cx.arc(p.x,p.y,p.r,0,Math.PI*2); cx.fillStyle=g; cx.fill();
+    cx.strokeStyle='rgba(0,0,0,.35)'; cx.lineWidth=1; cx.beginPath(); cx.ellipse(p.x,p.y,p.r*0.32,p.r*0.98,0,0,Math.PI*2); cx.stroke(); cx.beginPath(); cx.moveTo(p.x-p.r,p.y); cx.lineTo(p.x+p.r,p.y); cx.stroke();
+    if(estado==='brilla'){ cx.strokeStyle='#ffffff'; cx.lineWidth=3; cx.beginPath(); cx.arc(p.x,p.y,p.r+3,0,Math.PI*2); cx.stroke(); }
+    if(estado==='faltó'){ cx.strokeStyle='#22c55e'; cx.lineWidth=3; cx.beginPath(); cx.arc(p.x,p.y,p.r+4,0,Math.PI*2); cx.stroke(); }
+  }
+  function dibujar(){
+    sala();
+    bolas.slice().sort(function(a,b){return b.z-a.z;}).forEach(function(b){
+      let e='normal';
+      if(COG.sm.fase==='muestra'&&b.obj) e='brilla';
+      else if(COG.sm.fase==='elige'&&b.tocada) e='elegida';
+      else if(COG.sm.fase==='feedback') e=b.obj?(b.tocada?'bien':'faltó'):(b.tocada?'mal':'gris');
+      pelota(b,e);
+    });
+  }
+  COG.sm.dibujar=dibujar; dibujar();
+  setTimeout(function(){
+    COG.sm.fase='mueve'; const m=document.getElementById('sm-msg'); m.textContent='Seguilas sin perderlas…'; m.style.color='#c0d0e8';
+    let ult=performance.now(); const fin=ult+8000, v=COG.vel;
+    function paso(t){
+      const dt=Math.min(0.05,(t-ult)/1000); ult=t;
+      bolas.forEach(function(b){
+        b.x+=b.vx*v*dt; b.y+=b.vy*v*dt; b.z+=b.vz*v*dt;
+        if(b.x<0.06){b.x=0.06;b.vx=Math.abs(b.vx);} if(b.x>0.94){b.x=0.94;b.vx=-Math.abs(b.vx);}
+        if(b.y<0.06){b.y=0.06;b.vy=Math.abs(b.vy);} if(b.y>0.94){b.y=0.94;b.vy=-Math.abs(b.vy);}
+        if(b.z<0){b.z=0;b.vz=Math.abs(b.vz);} if(b.z>1){b.z=1;b.vz=-Math.abs(b.vz);}
+      });
+      for(let i=0;i<bolas.length;i++) for(let j=i+1;j<bolas.length;j++){
+        const a=bolas[i], b=bolas[j], dx=b.x-a.x, dy=b.y-a.y, dz=b.z-a.z, d=Math.hypot(dx,dy,dz);
+        if(d>0&&d<0.16){ const nx=dx/d, ny=dy/d, nz=dz/d, va=a.vx*nx+a.vy*ny+a.vz*nz, vb=b.vx*nx+b.vy*ny+b.vz*nz;
+          if(va-vb>0){ a.vx+=(vb-va)*nx; a.vy+=(vb-va)*ny; a.vz+=(vb-va)*nz; b.vx+=(va-vb)*nx; b.vy+=(va-vb)*ny; b.vz+=(va-vb)*nz; } }
+      }
+      dibujar();
+      if(t<fin) requestAnimationFrame(paso);
+      else { COG.sm.fase='elige'; dibujar(); m.textContent='Tocá tus '+K+' pelotas (0 de '+K+')'; m.style.color='#00c2ff'; }
+    }
+    requestAnimationFrame(paso);
+  },2500);
+  cv.addEventListener('pointerdown',function(ev){
+    if(COG.sm.fase!=='elige') return;
+    const r=cv.getBoundingClientRect(), x=(ev.clientX-r.left)*W/r.width, y=(ev.clientY-r.top)*H/r.height;
+    let mejor=null, dm=1e9;
+    bolas.forEach(function(b){ if(b.tocada) return; const p=proj(b), d=Math.hypot(p.x-x,p.y-y)/p.r; if(d<dm){dm=d;mejor=b;} });
+    if(!mejor||dm>1.7) return;
+    mejor.tocada=true; COG.sm.elegidas++; dibujar();
+    document.getElementById('sm-msg').textContent='Tocá tus '+K+' pelotas ('+COG.sm.elegidas+' de '+K+')';
+    if(COG.sm.elegidas>=K) setTimeout(cogSMCerrarRonda,150);
+  });
+}
+function cogSMCerrarRonda(){
+  const sm=COG.sm; sm.fase='feedback'; sm.dibujar();
+  const ok=sm.bolas.filter(function(b){return b.obj&&b.tocada;}).length, perfecta=ok===sm.K;
+  COG.ok+=ok; COG.objTot+=sm.K; COG.vels.push(COG.vel);
+  if(perfecta){ COG.perfectas++; COG.velMax=Math.max(COG.velMax,COG.vel); }
+  const m=document.getElementById('sm-msg'); m.textContent=perfecta?'¡Perfecto! '+ok+' de '+sm.K+' · sube la velocidad':ok+' de '+sm.K+' · baja la velocidad'; m.style.color=perfecta?'#22c55e':'#f59e0b';
+  COG.vel=Math.max(0.15,Math.min(2.5,COG.vel*(perfecta?1.15:0.85)));
+  setTimeout(cogSMRonda,1500);
+}
+function cogSMFinalizar(){
+  const precision=COG.objTot?Math.round(COG.ok/COG.objTot*100):0;
+  const ult=COG.vels.slice(-6), umbral=ult.length?Math.round(ult.reduce(function(a,b){return a+b;},0)/ult.length*100)/100:null;
+  cogMostrarResultado({
+    detalle:{velocidad_umbral:umbral,velocidad_max:Math.round(COG.velMax*100)/100,rondas:COG.rondas,rondas_perfectas:COG.perfectas,aciertos:COG.ok,objetivos:COG.objTot,precision_pct:precision,version:2},
+    detalleTexto:COG.perfectas+' de '+COG.rondas+' rondas perfectas · precisión '+precision+'%',
+  });
+}
+
 
 // ---------- 1) Tiempo de reacción simple ----------
 function cogRSIniciar(){
@@ -20450,7 +20636,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='13/12/2026 · 1';
+const SC360_VERSION='13/12/2026 · 2';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
