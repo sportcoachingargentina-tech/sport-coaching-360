@@ -3407,10 +3407,12 @@ tr:hover td{background:#0d1b3e40}
           <select id="ent-grupo" onchange="entPoblarJugadores()" style="padding:7px 10px;border:1px solid #1a3a6e;border-radius:8px;font-size:13px;background:#141f3a;color:#e8eff8;min-width:180px"></select>
           <select id="ent-jugador" style="padding:7px 10px;border:1px solid #1a3a6e;border-radius:8px;font-size:13px;background:#141f3a;color:#e8eff8;min-width:200px"><option value="">Seleccioná un jugador</option></select>
           <select id="ent-tipo" style="padding:7px 10px;border:1px solid #1a3a6e;border-radius:8px;font-size:13px;background:#141f3a;color:#e8eff8">
-            <option value="todos">🎯 Los 6 ejercicios</option>
+            <option value="todos">🎯 Todos los ejercicios</option>
             <option value="reaccion_simple">⚡ Solo Tiempo de reacción</option>
             <option value="go_nogo">🚦 Solo Go / No-Go</option>
             <option value="stroop">🎨 Solo Stroop</option>
+            <option value="cambio_regla">🔀 Solo Cambio de regla</option>
+            <option value="seguimiento_multiple">👁️ Solo Radar de juego</option>
             <option value="memoria_trabajo">🧩 Solo Memoria de trabajo</option>
             <option value="apuesta_confianza">🎯 Solo Apuesta de Confianza</option>
             <option value="resistencia">🔥 Solo Resistencia</option>
@@ -8412,6 +8414,8 @@ const COG_LABELS = {
   reaccion_simple: 'Tiempo de reacción',
   go_nogo: 'Go / No-Go',
   stroop: 'Stroop (color-palabra)',
+  cambio_regla: 'Cambio de regla',
+  seguimiento_multiple: 'Radar de juego',
   memoria_trabajo: 'Memoria de trabajo',
   apuesta_confianza: 'Apuesta de Confianza',
   resistencia: 'Resistencia',
@@ -8481,7 +8485,7 @@ function entPoblarJugadores(){
     jugadores.map(j=>'<option value="'+j.id+'" data-nombre="'+j.jugador_nombre+'">'+j.jugador_nombre+'</option>').join('');
 }
 
-const COG_TIPOS_TODOS = ['reaccion_simple','go_nogo','stroop','memoria_trabajo','apuesta_confianza','resistencia'];
+const COG_TIPOS_TODOS = ['reaccion_simple','go_nogo','stroop','cambio_regla','memoria_trabajo','seguimiento_multiple','apuesta_confianza','resistencia'];
 
 async function habilitarEntrenamiento(){
   const jugadorSel=document.getElementById('ent-jugador');
@@ -19858,9 +19862,9 @@ async function loadPerfilJugador() {
 const CAPAS_DEF_PJ = [
   { key:'autoconocimiento', nombre:'Identidad', color:'#8b5cf6', dims:['autoconocimiento','confianza'], ejercicios:['apuesta_confianza'] },
   { key:'talento', nombre:'Talento Diferencial', color:'#0ea5e9', dims:['potencial','liderazgo'], ejercicios:[] },
-  { key:'regulacion', nombre:'Regulación y Lectura', color:'#06b6d4', dims:['regulacion','metacognicion','decision','atencion'], ejercicios:['go_nogo','stroop','memoria_trabajo'] },
+  { key:'regulacion', nombre:'Regulación y Lectura', color:'#06b6d4', dims:['regulacion','metacognicion','decision','atencion'], ejercicios:['go_nogo','stroop','cambio_regla','memoria_trabajo'] },
   { key:'energia', nombre:'Energía y Aspiración', color:'#f59e0b', dims:['motivacion','consistencia'], ejercicios:['resistencia'] },
-  { key:'destreza', nombre:'Destreza y Oportunidad', color:'#22c55e', dims:['competitividad','desempeno'], ejercicios:['reaccion_simple'] },
+  { key:'destreza', nombre:'Destreza y Oportunidad', color:'#22c55e', dims:['competitividad','desempeno'], ejercicios:['reaccion_simple','seguimiento_multiple'] },
 ];
 
 // ═══════════════════════════════════════════════════════════════
@@ -19881,7 +19885,7 @@ const FE_FUNCS=[
   {k:'atencion_selectiva', nombre:'Atención selectiva', que:'Elegir qué mirar y dejar afuera lo que no suma: tribuna, banco, el error anterior.', dim:'atencion', pp:['q3_pct'], ppTxt:'Concentración y foco', gym:'stroop', rel:['Control de zona']},
   {k:'control_inhibitorio', nombre:'Control inhibitorio', que:'Frenar el impulso a tiempo: no responder la provocación, no apurarse después del error.', pp:['q17_pct','q18_pct'], ppTxt:'Preguntas 17 y 18', gym:'go_nogo', rel:['Concentración y foco','Eje ante adversidad','Recuperación tras error']},
   {k:'memoria_trabajo', nombre:'Memoria de trabajo', que:'Sostener la información en la cabeza mientras juega: indicaciones, plan y posiciones.', pp:['q19_pct'], ppTxt:'Pregunta 19', gym:'memoria_trabajo', rel:['Confianza táctica','Control de zona']},
-  {k:'flexibilidad', nombre:'Flexibilidad cognitiva', que:'Cambiar de plan cuando cambia el partido y probar otra solución.', pp:['q20_pct'], ppTxt:'Pregunta 20', gym:null, rel:['Aceptación del error','Recuperación tras error']},
+  {k:'flexibilidad', nombre:'Flexibilidad cognitiva', que:'Cambiar de plan cuando cambia el partido y probar otra solución.', pp:['q20_pct'], ppTxt:'Pregunta 20', gym:'cambio_regla', rel:['Aceptación del error','Recuperación tras error']},
   {k:'regulacion_emocional', nombre:'Regulación emocional', que:'Sentir la emoción sin que maneje la jugada: bajar o subir la activación a tiempo.', dim:'regulacion', pp:['q5_pct','q13_pct'], ppTxt:'Fluidez y respiración · Eje ante adversidad', gym:null, rel:['Lenguaje corporal']},
   {k:'planificacion', nombre:'Planificación y anticipación', que:'Leer antes de recibir: prever la jugada y tener la próxima acción decidida.', dim:'decision', pp:['q2_pct','q14_pct'], ppTxt:'Decisión bajo presión · Confianza táctica', gym:null, rel:['Acciones progresivas']}
 ];
@@ -19940,6 +19944,10 @@ function feGym(cog,tipo){
   if(tipo==='stroop'){
     const st=(cog||[]).find(c=>c.tipo==='stroop'&&c.detalle&&c.detalle.precision_pct!=null);
     return st?{v:Math.round(st.detalle.precision_pct), txt:'Stroop · precisión '+decFechaCorta(st.creado_en)}:null;
+  }
+  if(tipo==='cambio_regla'){
+    const c=(cog||[]).find(x=>x.tipo==='cambio_regla'&&x.detalle&&x.detalle.precision_cambio_pct!=null&&!(typeof cogDudosa==='function'&&cogDudosa(x)));
+    return c?{v:Math.round(c.detalle.precision_cambio_pct), txt:'Cambio de regla · aciertos al cambiar'+(c.detalle.costo_cambio_ms!=null?', +'+c.detalle.costo_cambio_ms+' ms':'')+' · '+decFechaCorta(c.creado_en)}:null;
   }
   if(tipo==='memoria_trabajo'){
     const m=(cog||[]).find(c=>c.tipo==='memoria_trabajo'&&c.detalle&&c.detalle.nivel_alcanzado!=null);
@@ -20028,7 +20036,7 @@ async function renderFEPJ(r){
   let ppRows=[], cog=[];
   try{ [ppRows,cog]=await Promise.all([
     q('postpartido_jugador?'+filtro+'&select=partido_codigo,q1_pct,q2_pct,q3_pct,q4_pct,q5_pct,q6_pct,q7_pct,q8_pct,q9_pct,q10_pct,q11_pct,q12_pct,q13_pct,q14_pct,q15_pct,q17_pct,q18_pct,q19_pct,q20_pct&order=partido_codigo.desc&limit=20').catch(()=>[]),
-    nom?q('ejercicios_cognitivos?jugador_nombre=ilike.'+nom+'&tipo=in.(go_nogo,stroop,memoria_trabajo)&order=creado_en.desc&limit=30').catch(()=>[]):[]
+    nom?q('ejercicios_cognitivos?jugador_nombre=ilike.'+nom+'&tipo=in.(go_nogo,stroop,memoria_trabajo,cambio_regla)&order=creado_en.desc&limit=30').catch(()=>[]):[]
   ]); }catch(e){}
   if(PJ_ACTUAL&&PJ_ACTUAL.id!==r.id) return; // cambió de jugador mientras cargaba
   const brechas=[];
@@ -21336,7 +21344,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='09/12/2026 · 3';
+const SC360_VERSION='13/12/2026 · 1';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
@@ -23935,6 +23943,8 @@ function cogDudosa(row){
   if(row.tipo==='go_nogo') return d.precision_go_pct==null||d.precision_go_pct<50;
   if(row.tipo==='stroop') return d.precision_pct==null||d.precision_pct<40;
   if(row.tipo==='memoria_trabajo') return d.nivel_alcanzado==null||d.nivel_alcanzado<=2;
+  if(row.tipo==='cambio_regla') return d.precision_pct==null||d.precision_pct<60;
+  if(row.tipo==='seguimiento_multiple') return d.precision_pct==null||d.precision_pct<40;
   return false;
 }
 const COG_EJERCICIOS_INFO = [
@@ -23944,6 +23954,10 @@ const COG_EJERCICIOS_INFO = [
     valor:function(row){ return row.detalle&&row.detalle.precision_go_pct!=null?row.detalle.precision_go_pct:null; }, unidad:'%' },
   { tipo:'stroop', label:'Stroop', icon:'🎨', mejorEsMenor:false,
     valor:function(row){ return row.detalle&&row.detalle.precision_pct!=null?row.detalle.precision_pct:null; }, unidad:'%' },
+  { tipo:'cambio_regla', label:'Cambio de regla', icon:'🔀', mejorEsMenor:true,
+    valor:function(row){ return row.detalle&&row.detalle.costo_cambio_ms!=null?row.detalle.costo_cambio_ms:null; }, unidad:' ms' },
+  { tipo:'seguimiento_multiple', label:'Radar de juego', icon:'👁️', mejorEsMenor:false,
+    valor:function(row){ return row.detalle&&row.detalle.velocidad_umbral!=null?row.detalle.velocidad_umbral:null; }, unidad:' vel.' },
   { tipo:'memoria_trabajo', label:'Memoria de trabajo', icon:'🧩', mejorEsMenor:false,
     valor:function(row){ return row.detalle&&row.detalle.nivel_alcanzado!=null?row.detalle.nivel_alcanzado:null; }, unidad:' dígitos' },
   { tipo:'activacion_mental', label:'Activación Mental', icon:'🧘', mejorEsMenor:false,
