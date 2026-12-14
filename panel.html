@@ -104,6 +104,15 @@ body.es-admin .solo-admin{display:inline!important}
 @media(max-width:600px){.fe-fila{grid-template-columns:repeat(3,minmax(0,1fr))!important}.fe-fila>:first-child{grid-column:1/-1}}
 .pjx-k15{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
 .pjx-box{background:#0a1024;border:1px solid #1a3a6e;border-radius:12px;padding:10px 12px;min-width:0}
+.cog-reco-box{background:#f59e0b14;border:1px solid #f59e0b55;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:13px;color:#fde68a;line-height:1.45}.cog-reco-box span{display:block;font-size:12px;color:#b4c2d4;margin-top:3px}
+.cog-card.cog-reco-on{border-color:#f59e0b!important;box-shadow:0 0 0 1px #f59e0b inset;position:relative}.cog-card.cog-reco-on::after{content:"⭐ Recomendado";position:absolute;top:8px;right:8px;font-size:10px;font-weight:800;color:#06182b;background:#fbbf24;border-radius:6px;padding:2px 6px}
+.cog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:.5rem}@media (max-width:700px){.cog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cog-grid .cog-card{padding:12px 12px!important}.cog-grid .cog-card>div:first-child{font-size:22px!important;margin-bottom:4px!important}.cog-grid .cog-card>div:nth-child(2){font-size:13px!important}.cog-grid .cog-card>div:nth-child(3){font-size:10.5px!important}
+.cog-paso{background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:14px;max-width:760px}
+.cog-fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.cog-fila select{flex:1 1 180px;min-width:0!important}
+.cog-btn-main{margin-top:10px;width:100%;padding:12px;background:#22c55e;color:#06210f;border:none;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer}
+.cog-btn-sec{flex:1 1 auto;padding:8px 12px;background:transparent;color:#b4c2d4;border:1px solid #1a3a6e;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
+.cog-mas summary{cursor:pointer;font-size:12.5px;font-weight:700;color:#8fa3bf;list-style-position:inside}
 .mj-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}@media (max-width:760px){.mj-cols{grid-template-columns:1fr}}
 .mj-row{display:grid;grid-template-columns:minmax(110px,160px) minmax(60px,1fr) 92px;align-items:center;gap:12px;padding:7px 0;border-top:1px solid #1a3a6e55}
 @media (max-width:760px){.mj-row{grid-template-columns:112px minmax(60px,1fr) 80px;gap:10px}}
@@ -2498,21 +2507,22 @@ tr:hover td{background:#0d1b3e40}
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:4px">
         <div>
           <div class="page-title">🧠 Ejercicios Cognitivos</div>
-          <div class="page-sub" id="cog-subtitle">Modo Evaluación — el cuerpo técnico mide, datos objetivos, no autopercibidos</div>
+          <div class="page-sub" id="cog-subtitle">Medí ahora con el jugador al lado</div>
         </div>
       </div>
 
       <div style="display:flex;gap:8px;margin:1rem 0 1.25rem">
-        <button onclick="cogMostrarSubtab('evaluacion')" id="cog-subtab-evaluacion" class="btn-p" style="padding:7px 16px;font-size:12.5px">📋 Modo Evaluación</button>
-        <button onclick="cogMostrarSubtab('entrenamiento')" id="cog-subtab-entrenamiento" style="padding:7px 16px;font-size:12.5px;background:#1a3a6e;color:#e8eff8;border:none;border-radius:8px;cursor:pointer">🎓 Modo Entrenamiento</button>
+        <button onclick="cogMostrarSubtab('evaluacion')" id="cog-subtab-evaluacion" class="btn-p" style="padding:7px 16px;font-size:12.5px">📋 Medir ahora</button>
+        <button onclick="cogMostrarSubtab('entrenamiento')" id="cog-subtab-entrenamiento" style="padding:7px 16px;font-size:12.5px;background:#1a3a6e;color:#e8eff8;border:none;border-radius:8px;cursor:pointer">📲 Enviar al jugador</button>
       </div>
 
       <!-- MODO ENTRENAMIENTO: el profe habilita, el jugador completa por link -->
       <div id="cog-entrenamiento" style="display:none">
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:1.25rem;align-items:center">
-          <select id="ent-grupo" onchange="entPoblarJugadores()" style="padding:7px 10px;border:1px solid #1a3a6e;border-radius:8px;font-size:13px;background:#141f3a;color:#e8eff8;min-width:180px"></select>
-          <select id="ent-jugador" style="padding:7px 10px;border:1px solid #1a3a6e;border-radius:8px;font-size:13px;background:#141f3a;color:#e8eff8;min-width:200px"><option value="">Seleccioná un jugador</option></select>
+        <div class="cog-paso">
+          <div class="cog-fila"><select id="ent-grupo" onchange="entPoblarJugadores()" style="padding:7px 10px;border:1px solid #1a3a6e;border-radius:8px;font-size:13px;background:#141f3a;color:#e8eff8;min-width:180px"></select>
+          <select id="ent-jugador" onchange="cogMostrarReco('ent')" style="padding:7px 10px;border:1px solid #1a3a6e;border-radius:8px;font-size:13px;background:#141f3a;color:#e8eff8;min-width:200px"><option value="">Seleccioná un jugador</option></select>
           <select id="ent-tipo" style="padding:7px 10px;border:1px solid #1a3a6e;border-radius:8px;font-size:13px;background:#141f3a;color:#e8eff8">
+            <option value="reco">⭐ El recomendado para este jugador</option>
             <option value="todos">🎯 Todos los ejercicios</option>
             <option value="reaccion_simple">⚡ Solo Tiempo de reacción</option>
             <option value="go_nogo">🚦 Solo Go / No-Go</option>
@@ -2522,29 +2532,28 @@ tr:hover td{background:#0d1b3e40}
             <option value="memoria_trabajo">🧩 Solo Memoria de trabajo</option>
             <option value="apuesta_confianza">🎯 Solo Apuesta de Confianza</option>
             <option value="resistencia">🔥 Solo Resistencia</option>
-          </select>
-          <button onclick="habilitarEntrenamiento()" style="padding:9px 20px;background:#22c55e;color:#06210f;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">📲 Habilitar a este jugador</button>
-          <span style="width:1px;background:#1a3a6e;margin:0 2px"></span>
-          <button onclick="habilitarGrupoEntero()" style="padding:9px 20px;background:#7c3aed20;color:#a78bfa;border:1px solid #7c3aed40;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">👥 Habilitar a todo el grupo</button>
-          <button onclick="copiarListaGrupoWA()" style="padding:9px 20px;background:#22c55e20;color:#22c55e;border:1px solid #22c55e40;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">📋 Copiar lista para el grupo</button>
-          <span style="width:1px;background:#1a3a6e;margin:0 2px"></span>
-          <button onclick="habilitarActivacionMental()" style="padding:9px 20px;background:#00c2ff20;color:#00c2ff;border:1px solid #00c2ff40;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer">🧘 Activación Mental (aparte)</button>
+          </select></div>
+          <div id="ent-reco" style="display:none"></div>
+          <button onclick="habilitarEntrenamiento()" class="cog-btn-main">📲 Enviar a este jugador</button>
+          <div class="cog-fila" style="margin-top:10px">
+            <button onclick="habilitarGrupoEntero()" class="cog-btn-sec">👥 A todo el grupo</button>
+            <button onclick="copiarListaGrupoWA()" class="cog-btn-sec">📋 Copiar lista para WhatsApp</button>
+            <button onclick="habilitarActivacionMental()" class="cog-btn-sec">🧘 Activación Mental</button>
+          </div>
+          <details class="cog-mas" style="margin-top:10px"><summary>¿Cómo funciona?</summary><div style="font-size:12.5px;color:#b4c2d4;line-height:1.5;margin-top:8px"><strong style="color:#e8eff8">Cómo funciona:</strong> el link que recibe el jugador es <strong style="color:#e8eff8">uno solo, siempre</strong> — no importa si le habilitaste 1 ejercicio o los 4, ese mismo link le va mostrando uno atrás del otro todo lo que tenga pendiente. "Habilitar a todo el grupo" lo crea para cada jugador del grupo de una sola vez. "Copiar lista para el grupo" te arma un solo texto con el nombre de cada jugador y su link al lado, para pegar una vez en el chat del plantel. El jugador hace cada ejercicio <strong style="color:#e8eff8">una sola vez</strong>; si cargaste algo por error, en la lista de abajo podés <strong style="color:#e8eff8">eliminarlo</strong> antes de que lo haga, o <strong style="color:#e8eff8">reabrirlo</strong> si ya lo completó y hubo un problema real.
+        </div></details>
         </div>
-        <div style="background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:14px 16px;font-size:12.5px;color:#b4c2d4;max-width:640px;margin-bottom:1.5rem">
-          <strong style="color:#e8eff8">Cómo funciona:</strong> el link que recibe el jugador es <strong style="color:#e8eff8">uno solo, siempre</strong> — no importa si le habilitaste 1 ejercicio o los 4, ese mismo link le va mostrando uno atrás del otro todo lo que tenga pendiente. "Habilitar a todo el grupo" lo crea para cada jugador del grupo de una sola vez. "Copiar lista para el grupo" te arma un solo texto con el nombre de cada jugador y su link al lado, para pegar una vez en el chat del plantel. El jugador hace cada ejercicio <strong style="color:#e8eff8">una sola vez</strong>; si cargaste algo por error, en la lista de abajo podés <strong style="color:#e8eff8">eliminarlo</strong> antes de que lo haga, o <strong style="color:#e8eff8">reabrirlo</strong> si ya lo completó y hubo un problema real.
-        </div>
-        <div class="page-sub" style="margin-bottom:10px">📋 Cumplimiento del plantel</div>
-        <div style="background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:14px 16px;font-size:12px;color:#b4c2d4;max-width:640px;margin-bottom:10px">
-          De un vistazo: quién hizo su Activación Mental hace poco, quién nunca la hizo, y quién tiene ejercicios asignados sin tocar. Esto no depende de que lo hayas habilitado vos — también cuenta cuando el jugador lo hace por su cuenta.
-        </div>
+        <div class="page-sub" style="margin:1.25rem 0 8px">📋 Quién lo hizo</div>
+        <details class="cog-mas" style="margin-bottom:10px"><summary>¿Qué muestra esta lista?</summary><div style="font-size:12px;color:#b4c2d4;line-height:1.5;margin-top:8px">De un vistazo: quién hizo su Activación Mental hace poco, quién nunca la hizo, y quién tiene ejercicios asignados sin tocar. Esto no depende de que lo hayas habilitado vos — también cuenta cuando el jugador lo hace por su cuenta.
+        </div></details>
         <div id="cog-cumplimiento"><div class="es">Cargando...</div></div>
 
-        <div class="page-sub" style="margin-bottom:10px;margin-top:1.5rem">📋 Habilitaciones</div>
+        <details class="cog-mas" style="margin-top:1.25rem"><summary>📋 Historial de envíos y herramientas</summary><div style="margin-top:10px">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
           <button onclick="reasociarEjerciciosCognitivos()" style="padding:8px 16px;background:#1a3a6e;color:#e8eff8;border:1px solid #2a4a7e;border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer">🔗 Asociar ejercicios sueltos a su perfil actual</button>
           <span id="cog-reasociar-status" style="font-size:12px;color:#b4c2d4"></span>
         </div>
-        <div id="ent-lista"><div class="es">Cargando...</div></div>
+        <div id="ent-lista"><div class="es">Cargando...</div></div></div></details>
       </div>
 
       <!-- MODO EVALUACIÓN (lo que ya existía) -->
@@ -2553,52 +2562,53 @@ tr:hover td{background:#0d1b3e40}
       <div id="cog-setup" style="margin-top:1rem">
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:1.25rem;align-items:center">
           <select id="cog-grupo" onchange="cogPoblarJugadores();cogCargarHistorial()" style="padding:7px 10px;border:1px solid #1a3a6e;border-radius:8px;font-size:13px;background:#141f3a;color:#e8eff8;min-width:180px"></select>
-          <select id="cog-jugador" style="padding:7px 10px;border:1px solid #1a3a6e;border-radius:8px;font-size:13px;background:#141f3a;color:#e8eff8;min-width:220px"><option value="">Seleccioná un jugador</option></select>
-          <span style="width:1px;background:#1a3a6e;margin:0 2px"></span>
-          <label style="padding:7px 14px;background:#3a3a4a;color:#6b7280;border:1px solid #4a4a5a;border-radius:8px;font-size:13px;cursor:not-allowed" title="Próximamente">
+          <select id="cog-jugador" onchange="cogMostrarReco('cog')" style="padding:7px 10px;border:1px solid #1a3a6e;border-radius:8px;font-size:13px;background:#141f3a;color:#e8eff8;min-width:220px"><option value="">Seleccioná un jugador</option></select>
+          
+          <label style="display:none;padding:7px 14px;background:#3a3a4a;color:#6b7280;border:1px solid #4a4a5a;border-radius:8px;font-size:13px;cursor:not-allowed" title="Próximamente">
             📥 Importar BlazePod (CSV) — próximamente
           </label>
         </div>
         <div id="bp-import-status" style="font-size:11.5px;color:#b4c2d4;margin-bottom:1rem"></div>
 
-        <div class="page-sub" style="margin-bottom:10px">Elegí el ejercicio</div>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:1.5rem">
-          <div class="cog-card" onclick="cogIniciarTest('reaccion_simple')" style="background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:16px;cursor:pointer">
+        <div id="cog-reco" style="display:none"></div>
+        <div class="page-sub" style="margin-bottom:8px">Elegí el ejercicio</div>
+        <div class="cog-grid">
+          <div class="cog-card" data-tipo="reaccion_simple" onclick="cogIniciarTest('reaccion_simple')" style="background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:16px;cursor:pointer">
             <div style="font-size:24px;margin-bottom:6px">⚡</div>
             <div style="font-size:13.5px;font-weight:700;color:#fff">Tiempo de reacción</div>
-            <div style="font-size:11px;color:#b4c2d4;margin-top:4px">5 rondas · velocidad de respuesta</div>
+            <div style="font-size:11px;color:#b4c2d4;margin-top:4px">Responder rápido cuando el juego lo pide</div>
           </div>
-          <div class="cog-card" onclick="cogIniciarTest('go_nogo')" style="background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:16px;cursor:pointer">
+          <div class="cog-card" data-tipo="go_nogo" onclick="cogIniciarTest('go_nogo')" style="background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:16px;cursor:pointer">
             <div style="font-size:24px;margin-bottom:6px">🚦</div>
             <div style="font-size:13.5px;font-weight:700;color:#fff">Go / No-Go</div>
-            <div style="font-size:11px;color:#b4c2d4;margin-top:4px">16 estímulos · control de impulsos</div>
+            <div style="font-size:11px;color:#b4c2d4;margin-top:4px">Frenar el impulso a tiempo</div>
           </div>
-          <div class="cog-card" onclick="cogIniciarTest('stroop')" style="background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:16px;cursor:pointer">
+          <div class="cog-card" data-tipo="stroop" onclick="cogIniciarTest('stroop')" style="background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:16px;cursor:pointer">
             <div style="font-size:24px;margin-bottom:6px">🎨</div>
             <div style="font-size:13.5px;font-weight:700;color:#fff">Stroop (color-palabra)</div>
-            <div style="font-size:11px;color:#b4c2d4;margin-top:4px">12 estímulos · regulación bajo interferencia</div>
+            <div style="font-size:11px;color:#b4c2d4;margin-top:4px">Sostener el foco con distracciones</div>
           </div>
-          <div class="cog-card" onclick="cogIniciarTest('memoria_trabajo')" style="background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:16px;cursor:pointer">
+          <div class="cog-card" data-tipo="memoria_trabajo" onclick="cogIniciarTest('memoria_trabajo')" style="background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:16px;cursor:pointer">
             <div style="font-size:24px;margin-bottom:6px">🧩</div>
             <div style="font-size:13.5px;font-weight:700;color:#fff">Memoria de trabajo</div>
-            <div style="font-size:11px;color:#b4c2d4;margin-top:4px">Secuencia inversa · dificultad creciente</div>
+            <div style="font-size:11px;color:#b4c2d4;margin-top:4px">Retener la indicación mientras juega</div>
           </div>
-          <div class="cog-card" onclick="cogIniciarTest('cambio_regla')" style="background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:16px;cursor:pointer">
+          <div class="cog-card" data-tipo="cambio_regla" onclick="cogIniciarTest('cambio_regla')" style="background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:16px;cursor:pointer">
             <div style="font-size:24px;margin-bottom:6px">🔀</div>
             <div style="font-size:13.5px;font-weight:700;color:#fff">Cambio de regla</div>
-            <div style="font-size:11px;color:#b4c2d4;margin-top:4px">24 estímulos · flexibilidad cognitiva</div>
+            <div style="font-size:11px;color:#b4c2d4;margin-top:4px">Adaptarse cuando cambia el partido</div>
           </div>
-          <div class="cog-card" onclick="cogIniciarTest('seguimiento_multiple')" style="background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:16px;cursor:pointer">
+          <div class="cog-card" data-tipo="seguimiento_multiple" onclick="cogIniciarTest('seguimiento_multiple')" style="background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:16px;cursor:pointer">
             <div style="font-size:24px;margin-bottom:6px">👁️</div>
             <div style="font-size:13.5px;font-weight:700;color:#fff">Radar de juego</div>
-            <div style="font-size:11px;color:#b4c2d4;margin-top:4px">10 rondas · seguir varias pelotas a la vez</div>
+            <div style="font-size:11px;color:#b4c2d4;margin-top:4px">Leer el juego: varias cosas a la vez</div>
           </div>
         </div>
 
-        <div style="margin-top:1.5rem">
-          <div class="page-sub" style="margin-bottom:10px">📋 Resultados recientes</div>
-          <div id="cog-historial"><div class="es">Cargando...</div></div>
-        </div>
+        <details class="cog-mas" style="margin-top:1.25rem">
+          <summary>📋 Resultados recientes</summary>
+          <div id="cog-historial" style="margin-top:10px"><div class="es">Cargando...</div></div>
+        </details>
       </div>
 
       <!-- Pantalla del test (fullscreen, contenido genérico por ejercicio) -->
@@ -7576,8 +7586,10 @@ function cogMostrarSubtab(vista){
   document.getElementById('cog-evaluacion').style.display=esEval?'block':'none';
   document.getElementById('cog-entrenamiento').style.display=esEval?'none':'block';
   document.getElementById('cog-subtitle').textContent=esEval
-    ? 'Modo Evaluación — el cuerpo técnico mide, datos objetivos, no autopercibidos'
-    : 'Modo Entrenamiento — el jugador completa desde su celular, una sola vez';
+    ? 'Medí ahora con el jugador al lado'
+    : 'El jugador lo hace en su celular con un link por WhatsApp';
+  document.getElementById('cog-subtab-evaluacion').classList.toggle('btn-p',esEval);
+  document.getElementById('cog-subtab-entrenamiento').classList.toggle('btn-p',!esEval);
   document.getElementById('cog-subtab-evaluacion').style.cssText=esEval
     ?'padding:7px 16px;font-size:12.5px'
     :'padding:7px 16px;font-size:12.5px;background:#1a3a6e;color:#e8eff8;border:none;border-radius:8px;cursor:pointer';
@@ -7608,7 +7620,8 @@ async function habilitarEntrenamiento(){
   const jugadorId=jugadorSel.value;
   if(!jugadorId){ alert('Seleccioná un jugador primero.'); return; }
   const jugadorNombre=jugadorSel.selectedOptions[0].getAttribute('data-nombre');
-  const tipoSel=document.getElementById('ent-tipo').value;
+  let tipoSel=document.getElementById('ent-tipo').value;
+  if(tipoSel==='reco'){ const rc=cogRecoPara(jugadorId); if(!rc){ alert('Este jugador todavía no tiene test para recomendarle un ejercicio. Elegí uno de la lista.'); return; } tipoSel=rc.tipo; }
   const tipos=tipoSel==='todos'?COG_TIPOS_TODOS:[tipoSel];
 
   const body=tipos.map(function(tipo){
@@ -7675,7 +7688,7 @@ async function habilitarGrupoEntero(){
   });
 
   if(!jugadoresGrupo.length){ alert('Este grupo no tiene jugadores cargados.'); return; }
-  const etiquetaTipo=tipoSel==='todos'?'los 6 ejercicios':COG_LABELS[tipoSel];
+  const etiquetaTipo=tipoSel==='todos'?'todos los ejercicios':tipoSel==='reco'?'el ejercicio recomendado para cada uno':COG_LABELS[tipoSel];
   if(!confirm('¿Habilitar "'+etiquetaTipo+'" para los '+jugadoresGrupo.length+' jugadores de '+grupoNombre+'?\n\nSi alguno ya tiene algún ejercicio pendiente de una vez anterior, no se duplica — solo se agrega lo que le falte.\n\nDespués tocás "📋 Copiar lista para el grupo" para mandarles a todos un link, uno cada uno.')) return;
 
   // Evitar duplicados: no crear una habilitación de un tipo que ese
@@ -7687,7 +7700,9 @@ async function habilitarGrupoEntero(){
 
   const body=[];
   jugadoresGrupo.forEach(function(j){
-    tipos.forEach(function(tipo){
+    // "recomendado": a cada jugador el ejercicio de su dimensión más baja
+    const tiposJ=tipoSel==='reco'?(function(){ const rc=cogRecoPara(j.id); return rc?[rc.tipo]:[]; })():tipos;
+    tiposJ.forEach(function(tipo){
       if(yaTiene[j.id+'|'+tipo]) return; // ya lo tiene pendiente, no duplicar
       body.push({
         jugador_id:j.id,
@@ -8042,6 +8057,27 @@ async function entReabrir(habId, resultadoId){
   cogCargarHistorial();
 }
 
+// ¿Qué ejercicio le hago? (13/12/2026) — sale de su dimensión más baja del test,
+// con el mismo puente que usa el perfil (EJERCICIO_COGNITIVO_DIM).
+function cogRecoPara(id){
+  const r=(AR||[]).find(x=>x.id===id); if(!r||!r.dims) return null;
+  const orden=Object.keys(EJERCICIO_COGNITIVO_DIM).filter(k=>r.dims[k]>0).sort((a,b)=>r.dims[a]-r.dims[b]);
+  if(!orden.length) return null;
+  const k=orden[0], dl=(DL.find(d=>d.key===k)||{}).label||k;
+  return {tipo:EJERCICIO_COGNITIVO_DIM[k].tipo, dim:dl, razon:EJERCICIO_COGNITIVO_DIM[k].razon, nombre:r.jugador_nombre};
+}
+function cogMostrarReco(modo){
+  const sel=document.getElementById(modo==='cog'?'cog-jugador':'ent-jugador'), box=document.getElementById(modo==='cog'?'cog-reco':'ent-reco');
+  document.querySelectorAll('.cog-card').forEach(c=>c.classList.remove('cog-reco-on'));
+  if(!sel||!box) return;
+  const rc=sel.value?cogRecoPara(sel.value):null;
+  if(!rc){ box.style.display='none'; box.innerHTML=''; return; }
+  const enEval=!!document.querySelector('.cog-card[data-tipo="'+rc.tipo+'"]');
+  if(modo==='cog'&&enEval) document.querySelector('.cog-card[data-tipo="'+rc.tipo+'"]').classList.add('cog-reco-on');
+  box.style.display='block';
+  box.innerHTML='<div class="cog-reco-box">⭐ <b>Para '+decEsc(String(rc.nombre||'').split(' ')[0])+': '+COG_LABELS[rc.tipo]+'</b><span>Su punto más bajo es <b>'+rc.dim+'</b>: este ejercicio '+rc.razon+'</span>'+
+    (modo==='cog'&&!enEval?'<span style="color:#fbbf24">Este se hace desde su celular: usá "📲 Enviar al jugador".</span>':'')+'</div>';
+}
 function cogPoblarJugadores(){
   const grupoCod=document.getElementById('cog-grupo').value;
   const sel=document.getElementById('cog-jugador');
