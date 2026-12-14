@@ -230,7 +230,7 @@ async function init() {
   // jugador y los encadena uno atrás del otro, sin que haga falta un link
   // distinto por cada ejercicio.
   if (entrenar) {
-    const ORDEN_TIPOS = ['reaccion_simple','go_nogo','stroop','memoria_trabajo','apuesta_confianza','resistencia'];
+    const ORDEN_TIPOS = ['reaccion_simple','go_nogo','stroop','cambio_regla','memoria_trabajo','seguimiento_multiple','apuesta_confianza','resistencia'];
     const pendientes = await rpc('sc_entrenos_pendientes', { p_token: token }) || [];
     pendientes.sort(function(a,b){ return ORDEN_TIPOS.indexOf(a.tipo) - ORDEN_TIPOS.indexOf(b.tipo); });
     iniciarColaEntrenamiento(pendientes, r);
@@ -610,15 +610,17 @@ async function cargarResumenSemana(r){
 const CAPAS_DEF = [
   { key:'autoconocimiento', nombre:'Identidad', color:'#8b5cf6', dims:['autoconocimiento','confianza'], ejercicios:['apuesta_confianza'] },
   { key:'talento', nombre:'Talento Diferencial', color:'#0ea5e9', dims:['potencial','liderazgo'], ejercicios:['memoria_trabajo'] },
-  { key:'regulacion', nombre:'Regulación y Lectura', color:'#06b6d4', dims:['regulacion','metacognicion','decision','atencion'], ejercicios:['go_nogo','stroop'] },
+  { key:'regulacion', nombre:'Regulación y Lectura', color:'#06b6d4', dims:['regulacion','metacognicion','decision','atencion'], ejercicios:['go_nogo','stroop','cambio_regla'] },
   { key:'energia', nombre:'Energía y Aspiración', color:'#f59e0b', dims:['motivacion','consistencia'], ejercicios:['resistencia'] },
-  { key:'destreza', nombre:'Destreza y Oportunidad', color:'#22c55e', dims:['competitividad','desempeno'], ejercicios:['reaccion_simple'] },
+  { key:'destreza', nombre:'Destreza y Oportunidad', color:'#22c55e', dims:['competitividad','desempeno'], ejercicios:['reaccion_simple','seguimiento_multiple'] },
 ];
-const EJ_ICONOS = { reaccion_simple:'⚡', go_nogo:'🚦', stroop:'🎨', memoria_trabajo:'🧩', apuesta_confianza:'🎯', resistencia:'🔥' };
+const EJ_ICONOS = { reaccion_simple:'⚡', go_nogo:'🚦', stroop:'🎨', memoria_trabajo:'🧩', apuesta_confianza:'🎯', resistencia:'🔥', cambio_regla:'🔀', seguimiento_multiple:'👁️' };
 const EJ_DESC = {
   reaccion_simple:'Ejecución rápida cuando el momento lo pide',
   go_nogo:'Control de impulsos bajo presión',
   stroop:'Foco sostenido en medio de interferencia',
+  cambio_regla:'Adaptarse rápido cuando cambia el plan',
+  seguimiento_multiple:'Leer el juego: seguir varias cosas a la vez',
   memoria_trabajo:'Capacidad cognitiva bajo carga',
   apuesta_confianza:'Animarse a arriesgar más después de fallar',
   resistencia:'Sostener el esfuerzo cuando se pone difícil',
@@ -765,12 +767,16 @@ const COG_LABELS = {
   reaccion_simple: 'Tiempo de reacción',
   go_nogo: 'Go / No-Go',
   stroop: 'Stroop (color-palabra)',
+  cambio_regla: 'Cambio de regla',
+  seguimiento_multiple: 'Radar de juego',
   memoria_trabajo: 'Memoria de trabajo',
   apuesta_confianza: 'Apuesta de Confianza',
   resistencia: 'Resistencia',
   activacion_mental: 'Activación Mental',
 };
 const COG_INSTRUCCIONES = {
+  cambio_regla: { icono:'🔀', texto:'Vas a ver una figura y arriba la REGLA del momento.\n\n🎨 Si dice COLOR: respondé por el color (rojo o azul).\n🔷 Si dice FORMA: respondé por la forma (círculo o cuadrado).\n\nBotón izquierdo = ROJO o CÍRCULO · Botón derecho = AZUL o CUADRADO.\n\nLa regla cambia sin aviso: rápido, pero sin equivocarte.' },
+  seguimiento_multiple: { icono:'👁️', texto:'Vas a ver varias pelotas. Algunas se iluminan al principio: esos son tus compañeros.\n\nDespués todas se ven iguales y se mueven mezcladas. Seguí con la vista a tus compañeros.\n\nCuando se frenan, tocá las que eran tus compañeros. Si acertás todas, sube la dificultad.' },
   reaccion_simple: { icono:'⚡', texto:'Vas a ver 5 rondas. En cada una, esperá a que la pantalla se ponga VERDE y tocá lo más rápido posible.\n\nSi tocás antes de tiempo, esa ronda no cuenta y se repite.' },
   go_nogo: { icono:'🚦', texto:'Vas a ver una serie de círculos, uno por vez.\n\nSi es VERDE, tocá la pantalla lo más rápido posible.\nSi es ROJO, NO toques nada — dejalo pasar.' },
   activacion_mental: { icono:'🧘', texto:'Vas a cerrar los ojos y contar mentalmente (1, 2, 3...) a tu propio ritmo — ni rápido ni lento a propósito, como te salga natural.\n\nNosotros medimos el minuto real. Cuando sientas una vibración/aviso, abrí los ojos y escribí el número al que llegaste.' },
@@ -859,7 +865,7 @@ function elegirJugadorGrupo(id){
 function confirmarJugadorGrupo(id){
   const j = GRUPO_ENT.jugadores.find(function(x){ return x.id === id; });
   if(!j) return;
-  const ORDEN_TIPOS = ['reaccion_simple','go_nogo','stroop','memoria_trabajo','apuesta_confianza','resistencia'];
+  const ORDEN_TIPOS = ['reaccion_simple','go_nogo','stroop','cambio_regla','memoria_trabajo','seguimiento_multiple','apuesta_confianza','resistencia'];
   const pendientes = (GRUPO_ENT.porJugador[id]||[]).slice();
   pendientes.sort(function(a,b){ return ORDEN_TIPOS.indexOf(a.tipo) - ORDEN_TIPOS.indexOf(b.tipo); });
   document.getElementById('app').innerHTML = '<div class="loading">Preparando tus ejercicios...</div>';
@@ -967,6 +973,8 @@ function cogArrancarEjercicio(tipo){
   if(tipo==='reaccion_simple') cogRSIniciar();
   else if(tipo==='go_nogo') cogGNGIniciar();
   else if(tipo==='stroop') cogStroopIniciar();
+  else if(tipo==='cambio_regla') cogCRIniciar();
+  else if(tipo==='seguimiento_multiple') cogSMIniciar();
   else if(tipo==='memoria_trabajo') cogMemIniciar();
   else if(tipo==='apuesta_confianza') cogApuestaIniciar();
   else if(tipo==='resistencia') cogResistIniciar();
@@ -982,6 +990,11 @@ async function cogMostrarResultado(opts){
   } else if(opts.detalle && opts.detalle.nivel_alcanzado!=null){
     statsHtml='<div style="display:flex;gap:10px;justify-content:center;margin:16px 0">'+
       '<div style="background:#0d1b3e;border-radius:10px;padding:10px 16px;text-align:center"><div style="font-size:18px;font-weight:800;color:#00c2ff">'+opts.detalle.nivel_alcanzado+'</div><div style="font-size:9.5px;color:#8fa3bf">NIVEL ALCANZADO</div></div>'+
+    '</div>';
+  } else if(opts.detalle && opts.detalle.nivel_max!=null){
+    statsHtml='<div style="display:flex;gap:10px;justify-content:center;margin:16px 0">'+
+      '<div style="background:#0d1b3e;border-radius:10px;padding:10px 16px;text-align:center"><div style="font-size:18px;font-weight:800;color:#00c2ff">'+opts.detalle.nivel_max+'</div><div style="font-size:9.5px;color:#8fa3bf">NIVEL MÁXIMO</div></div>'+
+      '<div style="background:#0d1b3e;border-radius:10px;padding:10px 16px;text-align:center"><div style="font-size:18px;font-weight:800;color:#22c55e">'+opts.detalle.precision_pct+'%</div><div style="font-size:9.5px;color:#8fa3bf">PRECISIÓN</div></div>'+
     '</div>';
   } else if(opts.detalle && opts.detalle.numero_contado!=null){
     const colorActiv = opts.detalle.clasificacion==='hiperactivado' ? '#ef4444' : opts.detalle.clasificacion==='activado' ? '#f59e0b' : '#22c55e';
@@ -1213,6 +1226,161 @@ function cogStroopFinalizar(){
     tiempos_ms:COG.tiempos.map(function(t){return Math.round(t);}), promedio_ms:promedio, mejor_ms:mejor, peor_ms:peor,
     detalle:{aciertos:COG.aciertos,total:COG.trials.length,precision_pct:precision,tiempo_congruente_prom:promAll(COG.tiemposCong),tiempo_incongruente_prom:promAll(COG.tiemposIncong)},
     detalleTexto:'Precisión: '+precision+'%',
+  });
+}
+
+
+// ---------- Cambio de regla (flexibilidad cognitiva) · 13/12/2026 ----------
+// Tarea de alternancia clásica: la misma figura se responde por COLOR o por FORMA
+// según la regla del momento. Mide el "costo de cambio": cuánto más tarda (y cuánto
+// más se equivoca) cuando la regla acaba de cambiar.
+function cogCRIniciar(){
+  const N=24, trials=[]; let regla=Math.random()<0.5?'color':'forma', cambios=0;
+  for(let i=0;i<N;i++){
+    if(i>0 && Math.random()<0.4){ regla=regla==='color'?'forma':'color'; cambios++; }
+    trials.push({regla, color:Math.random()<0.5?'rojo':'azul', forma:Math.random()<0.5?'circulo':'cuadrado', cambio:i>0&&trials[i-1]&&trials[i-1].regla!==regla});
+  }
+  COG.trials=trials; COG.indice=-1; COG.aciertos=0; COG.tRep=[]; COG.tCam=[]; COG.okCam=0; COG.nCam=0; COG.tiempos=[];
+  cogCRSiguiente();
+}
+function cogCRSiguiente(){
+  COG.indice++;
+  if(COG.indice>=COG.trials.length){ cogCRFinalizar(); return; }
+  const t=COG.trials[COG.indice];
+  const col=t.color==='rojo'?'#ef4444':'#3b82f6';
+  const fig=t.forma==='circulo'?'border-radius:50%':'border-radius:10px';
+  const esColor=t.regla==='color';
+  cogMontarUI(
+    '<div style="max-width:340px;margin:0 auto;text-align:center">'+
+    '<div style="font-size:11px;color:#8fa3bf;font-weight:700;margin-bottom:10px">'+(COG.indice+1)+' DE '+COG.trials.length+'</div>'+
+    '<div style="display:inline-block;padding:8px 22px;border-radius:999px;font-size:18px;font-weight:900;letter-spacing:.08em;margin-bottom:22px;'+(esColor?'background:#f59e0b22;color:#fbbf24;border:2px solid #f59e0b':'background:#06b6d422;color:#22d3ee;border:2px solid #06b6d4')+'">'+(esColor?'🎨 COLOR':'🔷 FORMA')+'</div>'+
+    '<div style="width:110px;height:110px;margin:0 auto 26px;background:'+col+';'+fig+'"></div>'+
+    '<div style="display:flex;gap:10px">'+
+      '<button onclick="cogCRResp(\'izq\')" style="flex:1;height:76px;border-radius:12px;border:none;background:#14244a;color:#fff;font-weight:800;font-size:13px;cursor:pointer;line-height:1.5"><span style="color:#ef4444">● ROJO</span><br>o CÍRCULO</button>'+
+      '<button onclick="cogCRResp(\'der\')" style="flex:1;height:76px;border-radius:12px;border:none;background:#14244a;color:#fff;font-weight:800;font-size:13px;cursor:pointer;line-height:1.5"><span style="color:#3b82f6">■ AZUL</span><br>o CUADRADO</button>'+
+    '</div></div>'
+  );
+  COG.estado='activo'; COG.startTime=performance.now();
+  clearTimeout(COG.timeoutId);
+  COG.timeoutId=setTimeout(function(){ if(COG.estado==='activo') cogCRResp(null); },3000);
+}
+function cogCRResp(lado){
+  if(COG.estado!=='activo') return;
+  COG.estado='pausa'; clearTimeout(COG.timeoutId);
+  const t=COG.trials[COG.indice], tiempo=performance.now()-COG.startTime;
+  const correcto=t.regla==='color'?(t.color==='rojo'?'izq':'der'):(t.forma==='circulo'?'izq':'der');
+  const ok=lado===correcto;
+  if(t.cambio) COG.nCam++;
+  if(ok){ COG.aciertos++; COG.tiempos.push(tiempo); if(t.cambio){ COG.okCam++; COG.tCam.push(tiempo); } else if(COG.indice>0) COG.tRep.push(tiempo); }
+  setTimeout(cogCRSiguiente,220);
+}
+function cogCRFinalizar(){
+  const prom=function(a){ return a.length?Math.round(a.reduce(function(x,y){return x+y;},0)/a.length):null; };
+  const pRep=prom(COG.tRep), pCam=prom(COG.tCam);
+  const costo=pRep!=null&&pCam!=null?Math.max(0,pCam-pRep):null;
+  const precision=Math.round(COG.aciertos/COG.trials.length*100);
+  const precCam=COG.nCam?Math.round(COG.okCam/COG.nCam*100):null;
+  cogMostrarResultado({
+    tiempos_ms:COG.tiempos.map(function(t){return Math.round(t);}), promedio_ms:prom(COG.tiempos),
+    mejor_ms:COG.tiempos.length?Math.round(Math.min.apply(null,COG.tiempos)):null, peor_ms:COG.tiempos.length?Math.round(Math.max.apply(null,COG.tiempos)):null,
+    detalle:{aciertos:COG.aciertos,total:COG.trials.length,precision_pct:precision,cambios:COG.nCam,precision_cambio_pct:precCam,tiempo_repeticion_prom:pRep,tiempo_cambio_prom:pCam,costo_cambio_ms:costo,version:1},
+    detalleTexto:'Precisión '+precision+'%'+(costo!=null?' · cuando cambia la regla tardás '+costo+' ms más':''),
+  });
+}
+
+// ---------- Radar de juego (seguimiento múltiple) · 13/12/2026 ----------
+// Seguir varias pelotas a la vez entre otras iguales (atención dividida). La
+// dificultad se adapta: acierto total → más rápido (y más pelotas a seguir);
+// error → baja. 8 rondas.
+const SM_NIVELES=[null,
+  {obj:3,tot:8,vel:70},{obj:3,tot:8,vel:95},{obj:3,tot:8,vel:120},{obj:4,tot:9,vel:110},
+  {obj:4,tot:9,vel:135},{obj:4,tot:10,vel:160},{obj:5,tot:10,vel:150},{obj:5,tot:11,vel:180},
+  {obj:5,tot:11,vel:210},{obj:6,tot:12,vel:200}];
+function cogSMIniciar(){ COG.nivel=1; COG.nivelMax=0; COG.ronda=0; COG.rondas=8; COG.ok=0; COG.objTot=0; COG.perfectas=0; cogSMRonda(); }
+function cogSMRonda(){
+  if(COG.ronda>=COG.rondas){ cogSMFinalizar(); return; }
+  COG.ronda++;
+  const L=SM_NIVELES[COG.nivel], W=300, H=300, R=15;
+  cogMontarUI(
+    '<div style="text-align:center">'+
+    '<div style="font-size:11px;color:#8fa3bf;font-weight:700;margin-bottom:6px">RONDA '+COG.ronda+' DE '+COG.rondas+' · NIVEL '+COG.nivel+'</div>'+
+    '<div id="sm-msg" style="font-size:14px;font-weight:800;color:#fbbf24;min-height:22px;margin-bottom:8px">Mirá tus '+L.obj+' compañeros</div>'+
+    '<canvas id="sm-cv" width="'+W*2+'" height="'+H*2+'" style="width:'+W+'px;height:'+H+'px;background:#0a1430;border:1px solid #1a3a6e;border-radius:14px;touch-action:none"></canvas>'+
+    '<div id="sm-sub" style="font-size:11.5px;color:#8fa3bf;margin-top:8px">&nbsp;</div></div>'
+  );
+  const cv=document.getElementById('sm-cv'), cx=cv.getContext('2d'); cx.scale(2,2);
+  const bolas=[];
+  for(let i=0;i<L.tot;i++){
+    let x,y,ok,n=0;
+    do{ x=R+Math.random()*(W-2*R); y=R+Math.random()*(H-2*R); ok=bolas.every(function(b){return Math.hypot(b.x-x,b.y-y)>2.4*R;}); n++; }while(!ok&&n<200);
+    const a=Math.random()*Math.PI*2; bolas.push({x,y,vx:Math.cos(a)*L.vel,vy:Math.sin(a)*L.vel,obj:i<L.obj,tocada:false});
+  }
+  COG.sm={bolas,W,H,R,L,fase:'muestra',elegidas:0};
+  function dibujar(){
+    cx.clearRect(0,0,W,H);
+    bolas.forEach(function(b){
+      let fill='#e8eff8';
+      if(COG.sm.fase==='muestra'&&b.obj) fill='#fbbf24';
+      if(COG.sm.fase==='feedback'){ fill=b.obj?(b.tocada?'#22c55e':'#fbbf24'):(b.tocada?'#ef4444':'#3b4b66'); }
+      else if(b.tocada) fill='#00c2ff';
+      cx.beginPath(); cx.arc(b.x,b.y,R,0,Math.PI*2); cx.fillStyle=fill; cx.fill();
+      cx.lineWidth=2; cx.strokeStyle='rgba(0,0,0,.35)'; cx.stroke();
+    });
+  }
+  dibujar();
+  setTimeout(function(){
+    COG.sm.fase='mueve'; document.getElementById('sm-msg').textContent='Seguilos con la vista…'; document.getElementById('sm-msg').style.color='#c0d0e8';
+    let ult=performance.now(); const fin=ult+6000;
+    function paso(t){
+      const dt=Math.min(0.05,(t-ult)/1000); ult=t;
+      bolas.forEach(function(b){
+        // cambio suave de dirección para que no sea predecible
+        const giro=(Math.random()-0.5)*2.2*dt, c=Math.cos(giro), s=Math.sin(giro), vx=b.vx*c-b.vy*s, vy=b.vx*s+b.vy*c; b.vx=vx; b.vy=vy;
+        b.x+=b.vx*dt; b.y+=b.vy*dt;
+        if(b.x<R){b.x=R;b.vx=Math.abs(b.vx);} if(b.x>W-R){b.x=W-R;b.vx=-Math.abs(b.vx);}
+        if(b.y<R){b.y=R;b.vy=Math.abs(b.vy);} if(b.y>H-R){b.y=H-R;b.vy=-Math.abs(b.vy);}
+      });
+      for(let i=0;i<bolas.length;i++) for(let j=i+1;j<bolas.length;j++){
+        const a=bolas[i], b=bolas[j], dx=b.x-a.x, dy=b.y-a.y, d=Math.hypot(dx,dy);
+        if(d>0&&d<2*R){ const nx=dx/d, ny=dy/d, sep=(2*R-d)/2; a.x-=nx*sep; a.y-=ny*sep; b.x+=nx*sep; b.y+=ny*sep;
+          const va=a.vx*nx+a.vy*ny, vb=b.vx*nx+b.vy*ny; a.vx+=(vb-va)*nx; a.vy+=(vb-va)*ny; b.vx+=(va-vb)*nx; b.vy+=(va-vb)*ny; }
+      }
+      dibujar();
+      if(t<fin) requestAnimationFrame(paso);
+      else { COG.sm.fase='elige'; COG.sm.t0=performance.now(); document.getElementById('sm-msg').textContent='Tocá tus '+L.obj+' compañeros'; document.getElementById('sm-msg').style.color='#00c2ff'; document.getElementById('sm-sub').textContent='0 de '+L.obj; }
+    }
+    requestAnimationFrame(paso);
+  },2000);
+  cv.addEventListener('pointerdown',function(ev){
+    if(COG.sm.fase!=='elige') return;
+    const r=cv.getBoundingClientRect(), x=(ev.clientX-r.left)*W/r.width, y=(ev.clientY-r.top)*H/r.height;
+    let mejor=null, dm=1e9;
+    bolas.forEach(function(b){ const d=Math.hypot(b.x-x,b.y-y); if(!b.tocada&&d<dm){dm=d;mejor=b;} });
+    if(!mejor||dm>R*1.8) return;
+    mejor.tocada=true; COG.sm.elegidas++; dibujar();
+    document.getElementById('sm-sub').textContent=COG.sm.elegidas+' de '+L.obj;
+    if(COG.sm.elegidas>=L.obj) cogSMCerrarRonda();
+  });
+}
+function cogSMCerrarRonda(){
+  const sm=COG.sm; sm.fase='feedback';
+  const ok=sm.bolas.filter(function(b){return b.obj&&b.tocada;}).length;
+  COG.ok+=ok; COG.objTot+=sm.L.obj;
+  const perfecta=ok===sm.L.obj; if(perfecta) COG.perfectas++;
+  const msg=document.getElementById('sm-msg');
+  msg.textContent=perfecta?'¡Perfecto! '+ok+' de '+sm.L.obj:ok+' de '+sm.L.obj; msg.style.color=perfecta?'#22c55e':'#f59e0b';
+  const cv=document.getElementById('sm-cv'); const cx=cv.getContext('2d');
+  sm.bolas.forEach(function(b){ cx.beginPath(); cx.arc(b.x,b.y,sm.R,0,Math.PI*2); cx.fillStyle=b.obj?(b.tocada?'#22c55e':'#fbbf24'):(b.tocada?'#ef4444':'#3b4b66'); cx.fill(); });
+  // nivel máximo = el nivel más alto que resolvió perfecto
+  if(perfecta) COG.nivelMax=Math.max(COG.nivelMax,COG.nivel);
+  if(perfecta) COG.nivel=Math.min(SM_NIVELES.length-1,COG.nivel+1); else if(ok<sm.L.obj-1) COG.nivel=Math.max(1,COG.nivel-1);
+  setTimeout(cogSMRonda,1300);
+}
+function cogSMFinalizar(){
+  const precision=COG.objTot?Math.round(COG.ok/COG.objTot*100):0;
+  cogMostrarResultado({
+    detalle:{nivel_max:COG.nivelMax,rondas:COG.rondas,rondas_perfectas:COG.perfectas,aciertos:COG.ok,objetivos:COG.objTot,precision_pct:precision,version:1},
+    detalleTexto:'Nivel máximo '+COG.nivelMax+' · '+COG.perfectas+' de '+COG.rondas+' rondas perfectas · precisión '+precision+'%',
   });
 }
 
@@ -1678,9 +1846,9 @@ const ROLES_PUESTO={
 const CAPAS_DEF_PJ = [
   { key:'autoconocimiento', nombre:'Identidad', color:'#8b5cf6', dims:['autoconocimiento','confianza'], ejercicios:['apuesta_confianza'] },
   { key:'talento', nombre:'Talento Diferencial', color:'#0ea5e9', dims:['potencial','liderazgo'], ejercicios:['memoria_trabajo'] },
-  { key:'regulacion', nombre:'Regulación y Lectura', color:'#06b6d4', dims:['regulacion','metacognicion','decision','atencion'], ejercicios:['go_nogo','stroop'] },
+  { key:'regulacion', nombre:'Regulación y Lectura', color:'#06b6d4', dims:['regulacion','metacognicion','decision','atencion'], ejercicios:['go_nogo','stroop','cambio_regla'] },
   { key:'energia', nombre:'Energía y Aspiración', color:'#f59e0b', dims:['motivacion','consistencia'], ejercicios:['resistencia'] },
-  { key:'destreza', nombre:'Destreza y Oportunidad', color:'#22c55e', dims:['competitividad','desempeno'], ejercicios:['reaccion_simple'] },
+  { key:'destreza', nombre:'Destreza y Oportunidad', color:'#22c55e', dims:['competitividad','desempeno'], ejercicios:['reaccion_simple','seguimiento_multiple'] },
 ];
 
 const ROL_INFO_PJ={
