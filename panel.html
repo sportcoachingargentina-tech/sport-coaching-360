@@ -113,6 +113,8 @@ body.es-admin .solo-admin{display:inline!important}
 .cog-btn-main{margin-top:10px;width:100%;padding:12px;background:#22c55e;color:#06210f;border:none;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer}
 .cog-btn-sec{flex:1 1 auto;padding:8px 12px;background:transparent;color:#b4c2d4;border:1px solid #1a3a6e;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer}
 .cog-mas summary{cursor:pointer;font-size:12.5px;font-weight:700;color:#8fa3bf;list-style-position:inside}
+.cie-btn{display:block;width:100%;margin:0 0 10px;padding:11px;border:none;border-radius:10px;background:linear-gradient(135deg,#00c2ff,#3b82f6);color:#06182b;font-weight:900;font-size:13.5px;cursor:pointer}
+.cie-off{font-size:11.5px;color:#8fa3bf;background:#0a1024;border:1px dashed #1a3a6e;border-radius:10px;padding:9px 11px;margin:0 0 10px;line-height:1.45}
 .mj-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}@media (max-width:760px){.mj-cols{grid-template-columns:1fr}}
 .mj-row{display:grid;grid-template-columns:minmax(110px,160px) minmax(60px,1fr) 92px;align-items:center;gap:12px;padding:7px 0;border-top:1px solid #1a3a6e55}
 @media (max-width:760px){.mj-row{grid-template-columns:112px minmax(60px,1fr) 80px;gap:10px}}
@@ -19517,7 +19519,7 @@ function pjMejoraRender(){
   }
   kpis+=mPP?mjKpi('En partidos',mPP.b,mPP,'estado mental · primeros '+mPP.n+' vs. últimos '+mPP.n+' Post Partido')
     :'<div class="mj-kpi"><div class="mj-kt">En partidos</div><div class="mj-kp" style="font-size:12px;margin-top:6px">Hacen falta 4 Post Partido (tiene '+pp.length+').</div></div>';
-  cuerpo='<div class="mj-kpis">'+kpis+'</div>'+cuerpo;
+  cuerpo=(t.length>=2?'<button onclick="cieJugadorPDF()" class="cie-btn pj-print-hide">📄 Informe de evolución</button>':'')+'<div class="mj-kpis">'+kpis+'</div>'+cuerpo;
   box.innerHTML='<div class="tw" style="margin:0"><div class="th">📈 % DE MEJORA</div><div style="padding:12px 14px 14px">'+cuerpo+
     '<div class="mj-ley"><span><em></em> inicial</span><span><b></b> actual</span><span style="color:#22c55e">verde = mejora real (+'+MJ_UMBRAL+' o más)</span><span style="color:#ef4444">rojo = baja</span><span>gris = estable</span></div></div></div>';
 }
@@ -19536,6 +19538,11 @@ function igMejoraRender(f,ppAll){
     return {r,e0:uniq.length>=2?uniq[0]:null,e1:uniq.length>=2?uniq[uniq.length-1]:null,pp:mjPP(pps)};
   });
   const conT=js.filter(j=>j.e0), conP=js.filter(j=>j.pp), N=f.length;
+  const nomG=[...new Set(f.map(r=>r.grupo_nombre).filter(Boolean))], clubG=[...new Set(f.map(r=>r.jugador_club).filter(Boolean))];
+  IG_MEJ={conT,conP,N,nombre:nomG.length===1?nomG[0]:(nomG.length?nomG.length+' divisiones':'Equipo'),club:clubG.length===1?clubG[0]:(clubG[0]||'')};
+  const cieBtn=conT.length>=CIE_MIN_EQUIPO
+    ?'<button onclick="cieEquipoPDF()" class="cie-btn">📄 Informe de cierre del equipo</button>'
+    :'<div class="cie-off">📄 El informe de cierre del equipo se habilita cuando al menos '+CIE_MIN_EQUIPO+' jugadores tengan la 2.ª evaluación (hoy: '+conT.length+').</div>';
   const pr=a=>{ const v=a.filter(x=>x!=null); return v.length?feProm(v):null; };
   let h='', kpis='';
   if(conT.length){
@@ -19554,8 +19561,128 @@ function igMejoraRender(f,ppAll){
     const sub=conP.filter(j=>j.pp.real&&j.pp.gan>0).length, baj=conP.filter(j=>j.pp.real&&j.pp.gan<0).length;
     kpis+='<div class="mj-kpi"><div class="mj-kt">En partidos</div><div class="mj-kv">'+(mP?mP.b:'—')+'</div>'+(mP?'<div class="mj-kc" style="color:'+mjCol(mP)+'">'+(mP.pts>0?'▲ +':mP.pts<0?'▼ −':'= ')+Math.abs(mP.pts)+' pts</div>':'')+mjReparto(sub,conP.length-sub-baj,baj,'· '+conP.length+' con 4+ Post Partido')+'</div>';
   } else kpis+='<div class="mj-kpi"><div class="mj-kt">En partidos</div><div class="mj-kp" style="font-size:12px;margin-top:6px">Hacen falta 4 Post Partido por jugador.</div></div>';
-  h='<div class="mj-kpis">'+kpis+'</div>'+h;
+  h=cieBtn+'<div class="mj-kpis">'+kpis+'</div>'+h;
   box.innerHTML=h+'<div class="mj-ley"><span><em></em> inicial</span><span><b></b> actual</span><span style="color:#22c55e">verde = mejora real (+'+MJ_UMBRAL+' o más)</span><span style="color:#ef4444">rojo = baja</span><span>gris = estable</span></div>';
+}
+
+// ═══ INFORME DE CIERRE / EVOLUCIÓN (15/12/2026) ═══════════════════════════
+// Jugador: aparece cuando tiene 2 evaluaciones. Equipo: cuando al menos 3
+// jugadores tienen 2 evaluaciones. Hoja A4 clara (mismo estilo que el informe
+// de predicción). No incluye ficha de entorno, bienestar ni respuestas sueltas.
+const CIE_MIN_EQUIPO=3;
+function cieBarra(nombre,m,ancho){
+  const c=!m||!m.real?'#64748b':m.gan>0?'#16a34a':'#dc2626', lo=Math.min(m.a,m.b), hi=Math.max(m.a,m.b);
+  const pc=m.pct==null||!m.pts?'':' ('+(m.pct>0?'+':'−')+String(Math.abs(m.pct)).replace('.',',')+' %)';
+  return '<div style="display:grid;grid-template-columns:'+(ancho||'34%')+' 1fr 92px;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid #e2e8f0;break-inside:avoid">'+
+    '<span style="font-weight:700;color:#0b1b3d">'+nombre+'</span>'+
+    '<span style="position:relative;height:8px;background:#e2e8f0;border-radius:5px"><i style="position:absolute;top:0;bottom:0;left:'+lo+'%;width:'+Math.max(hi-lo,0.8)+'%;background:'+c+';opacity:.45;border-radius:5px"></i>'+
+      '<em style="position:absolute;top:50%;left:'+m.a+'%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;border:2px solid #64748b;background:#fff;box-sizing:border-box"></em>'+
+      '<b style="position:absolute;top:50%;left:'+m.b+'%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:'+c+'"></b></span>'+
+    '<span style="text-align:right;white-space:nowrap"><b style="color:'+c+';font-size:12.5px">'+(m.pts>0?'+':m.pts<0?'−':'')+Math.abs(m.pts)+'</b><span style="color:#64748b;font-size:9.5px"> '+m.a+'→'+m.b+pc+'</span></span></div>';
+}
+function cieKpi(t,v,m,pie){
+  const c=!m||!m.real?'#475569':m.gan>0?'#15803d':'#b91c1c';
+  return '<div class="rp-card" style="text-align:center"><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;color:#64748b;text-transform:uppercase">'+t+'</div>'+
+    '<div style="font-size:26px;font-weight:900;color:#0b1b3d;line-height:1.15">'+v+'</div>'+
+    (m?'<div style="font-size:11.5px;font-weight:800;color:'+c+'">'+(m.pts>0?'▲ +':m.pts<0?'▼ −':'= ')+Math.abs(m.pts)+' pts'+(m.pct!=null&&m.pts?' ('+(m.pct>0?'+':'−')+String(Math.abs(m.pct)).replace('.',',')+' %)':'')+'</div>':'')+
+    (pie?'<div class="rp-mini">'+pie+'</div>':'')+'</div>';
+}
+function ciePortada(titulo,nombre,sub,periodo){
+  const logo=(document.querySelector('.topbar img')||{}).src||'';
+  return '<div class="rp-portada" style="display:flex;gap:12px;align-items:center">'+(logo?'<img src="'+logo+'" style="width:40px;height:40px;border-radius:9px">':'')+
+    '<div style="flex:1;min-width:0"><div style="font-size:10px;letter-spacing:.14em;color:#7fd8ff;font-weight:800">SPORT COACHING 360 · '+titulo+'</div>'+
+    '<div style="font-size:21px;font-weight:900;margin-top:2px">'+decEsc(nombre)+'</div><div style="font-size:11px;color:#cbd5e1">'+decEsc(sub||'')+'</div></div>'+
+    '<div style="text-align:right;font-size:10.5px;color:#cbd5e1"><div style="font-weight:800;color:#fff">'+periodo+'</div><div>Emitido el '+new Date().toLocaleDateString('es-AR',{day:'numeric',month:'long',year:'numeric'})+'</div></div></div>';
+}
+function ciePie(){
+  return '<div class="rp-pie"><span><b>Cómo leerlo:</b> ○ evaluación inicial · ● cierre. Verde = mejora real (+'+MJ_UMBRAL+' puntos o más), rojo = baja, gris = estable. % = (cierre − inicio) ÷ inicio.</span>'+
+    '<span>Sport Coaching 360 · Modelo de Disponibilidad Competitiva (MDC) · app.sportcoachingpro.com · SC360 no realiza diagnóstico clínico.</span></div>';
+}
+function cieCapas(e0,e1){
+  return CAPAS_DEF_PJ.map(c=>{ const v=e=>{ const xs=c.dims.map(k=>e.dims&&e.dims[k]>0?e.dims[k]*20:null).filter(x=>x!=null); return xs.length?feProm(xs):null; };
+    return {n:c.nombre,m:mjCalc(v(e0),v(e1))}; }).filter(x=>x.m);
+}
+function cieImprimir(html,titulo){
+  let box=document.getElementById('pred-pdf'); if(!box){ box=document.createElement('div'); box.id='pred-pdf'; document.body.appendChild(box); }
+  box.innerHTML='<div class="rp">'+html+'</div>';
+  const t=document.title; document.title=titulo;
+  document.body.classList.add('pdf-pred');
+  const fin=()=>{ document.body.classList.remove('pdf-pred'); document.title=t; window.removeEventListener('afterprint',fin); };
+  window.addEventListener('afterprint',fin);
+  const imgs=[...box.querySelectorAll('img')].filter(i=>!i.complete);
+  Promise.all(imgs.map(i=>new Promise(res=>{ i.onload=i.onerror=res; }))).then(()=>setTimeout(()=>window.print(),150));
+}
+// ── Jugador ──
+async function cieJugadorPDF(){
+  const st=MPT_ST, r=PJ_ACTUAL; if(!st||!r||st.r!==r){ alert('Esperá a que cargue el perfil.'); return; }
+  const t=(st.tests||[]).filter(x=>x&&x.dims); if(t.length<2){ alert('El informe de evolución se habilita con la 2.ª evaluación.'); return; }
+  const e0=t[0], e1=t[t.length-1], nom=r.jugador_nombre||'';
+  const mD=mjCalc(e0.disponibilidad,e1.disponibilidad), mPP=mjPP((st.pp||[]).map(ppMental).filter(v=>v!=null));
+  const dims=Object.keys(DIM_LABELS).map(k=>({k,n:DIM_LABELS[k],m:mjCalc(e0.dims[k]>0?e0.dims[k]*20:null,e1.dims[k]>0?e1.dims[k]*20:null)})).filter(x=>x.m).sort((a,b)=>b.m.pts-a.m.pts);
+  const fes=FE_FUNCS.map(fx=>({n:fx.nombre,m:mjCalc(mjFE(e0,fx),mjFE(e1,fx))})).filter(x=>x.m).sort((a,b)=>b.m.pts-a.m.pts);
+  const capas=cieCapas(e0,e1);
+  const sub=dims.filter(x=>x.m.real&&x.m.gan>0), baj=dims.filter(x=>x.m.real&&x.m.gan<0);
+  // ejercicios cognitivos: primeros vs. últimos intentos válidos
+  let cog=[];
+  try{ const rows=await q('ejercicios_cognitivos?jugador_nombre=eq.'+encodeURIComponent(nom)+'&select=tipo,promedio_ms,detalle,creado_en&order=creado_en.asc&limit=300')||[];
+    cog=COG_EJERCICIOS_INFO.map(info=>{ const v=rows.filter(x=>x.tipo===info.tipo&&!cogDudosa(x)&&info.valor(x)!=null); if(v.length<2) return null;
+      const k=v.length>=4?Math.min(3,Math.floor(v.length/2)):1, av=a=>a.reduce((s2,x)=>s2+info.valor(x),0)/a.length, a0=av(v.slice(0,k)), a1=av(v.slice(-k));
+      const pct=a0?Math.round((a1-a0)/Math.abs(a0)*100):0, mejor=info.mejorEsMenor?a1<a0:a1>a0;
+      return '<tr><td>'+info.icon+' '+info.label+'</td><td>'+Math.round(a0*100)/100+info.unidad+'</td><td>'+Math.round(a1*100)/100+info.unidad+'</td><td><span style="font-weight:800;color:'+(mejor&&pct?'#15803d':'#475569')+'">'+(mejor&&pct?'Mejoró '+Math.abs(pct)+'%':pct?'Cambió '+Math.abs(pct)+'%':'Sin cambio')+'</span></td><td>'+v.length+'</td></tr>'; }).filter(Boolean);
+  }catch(e){}
+  const bajo=dims.slice().sort((a,b)=>a.m.b-b.m.b)[0], rec=bajo&&EJERCICIO_COGNITIVO_DIM[bajo.k];
+  const html='<div class="rp-hoja">'+ciePortada('INFORME DE EVOLUCIÓN',nom,[r.jugador_pos,r.grupo_nombre,r.jugador_club].filter(Boolean).join(' · '),mptFecha(e0.fecha)+' → '+mptFecha(e1.fecha))+
+    '<div class="rp-g3" style="margin-top:10px">'+cieKpi('Disponibilidad',mD?mD.b:'—',mD,mD?'inicio '+mD.a:'')+
+      '<div class="rp-card" style="text-align:center"><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;color:#64748b">DIMENSIONES CON MEJORA REAL</div><div style="font-size:26px;font-weight:900;color:#0b1b3d;line-height:1.15">'+sub.length+' <span style="font-size:14px;color:#64748b">/ '+dims.length+'</span></div><div class="rp-mini">'+baj.length+' bajan · '+(dims.length-sub.length-baj.length)+' estables</div></div>'+
+      (mPP?cieKpi('Estado mental en partidos',mPP.b,mPP,'primeros '+mPP.n+' vs. últimos '+mPP.n+' Post Partido'):'<div class="rp-card" style="text-align:center"><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;color:#64748b">EN PARTIDOS</div><div class="rp-mini" style="margin-top:8px">Sin Post Partido suficientes (hacen falta 4).</div></div>')+'</div>'+
+    '<div class="rp-h">Las 5 capas del rendimiento mental <small>inicio vs. cierre</small></div>'+capas.map(x=>cieBarra(x.n,x.m)).join('')+
+    '<div class="rp-h">Las 12 dimensiones <small>de la que más subió a la que más bajó</small></div><div class="rp-g2" style="gap:0 18px">'+dims.map(x=>cieBarra(x.n,x.m,'42%')).join('')+'</div>'+
+    (fes.length?'<div class="rp-h">Funciones ejecutivas</div><div class="rp-g2" style="gap:0 18px">'+fes.map(x=>cieBarra(x.n,x.m,'48%')).join('')+'</div>':'')+
+    (cog.length?'<div class="rp-h">Ejercicios cognitivos <small>promedio de los primeros intentos vs. los últimos, sin sesiones dudosas</small></div><table class="rp-t"><thead><tr><th>Ejercicio</th><th>Inicio</th><th>Último</th><th>Cambio</th><th>Intentos</th></tr></thead><tbody>'+cog.join('')+'</tbody></table>':'')+
+    '<div class="rp-h">Resumen de la temporada</div><div class="rp-g3">'+
+      '<div class="rp-card rp-verde"><div class="rp-k">Lo que más creció</div>'+(sub.length?'<ul class="rp-ul">'+sub.slice(0,3).map(x=>'<li>'+x.n+' <b class="rp-txt-verde">+'+x.m.pts+'</b></li>').join('')+'</ul>':'<div class="rp-mini">Sin cambios de 5 puntos o más.</div>')+'</div>'+
+      '<div class="rp-card rp-rojo"><div class="rp-k">Lo que bajó</div>'+(baj.length?'<ul class="rp-ul">'+baj.slice(-3).reverse().map(x=>'<li>'+x.n+' <b class="rp-txt-rojo">−'+Math.abs(x.m.pts)+'</b></li>').join('')+'</ul>':'<div class="rp-mini">Ninguna dimensión bajó 5 puntos o más.</div>')+'</div>'+
+      '<div class="rp-card rp-azul"><div class="rp-k">Foco para la próxima etapa</div>'+(bajo?'<div><b>'+bajo.n+'</b> ('+bajo.m.b+')'+(rec?': '+COG_LABELS[rec.tipo]+' — '+rec.razon:'')+'</div>':'')+'</div>'+
+    '</div>'+ciePie()+'</div>';
+  cieImprimir(html,nom+' — Informe de evolución SC360');
+}
+// ── Equipo ──
+let IG_MEJ=null;
+function cieEquipoPDF(){
+  const d=IG_MEJ; if(!d||d.conT.length<CIE_MIN_EQUIPO){ alert('El informe de cierre se habilita cuando al menos '+CIE_MIN_EQUIPO+' jugadores tienen la 2.ª evaluación.'); return; }
+  const pr=a=>{ const v=a.filter(x=>x!=null); return v.length?feProm(v):null; };
+  const conT=d.conT, conP=d.conP, N=d.N;
+  const mD=mjCalc(pr(conT.map(j=>j.e0.disponibilidad)),pr(conT.map(j=>j.e1.disponibilidad)));
+  const ind=conT.map(j=>({j,m:mjCalc(j.e0.disponibilidad,j.e1.disponibilidad)})).filter(x=>x.m);
+  const sub=ind.filter(x=>x.m.real&&x.m.gan>0).length, baj=ind.filter(x=>x.m.real&&x.m.gan<0).length;
+  const prom=(f)=>({a:pr(conT.map(j=>f(j.e0))),b:pr(conT.map(j=>f(j.e1)))});
+  const dims=Object.keys(DIM_LABELS).map(k=>{ const p2=prom(e=>e.dims&&e.dims[k]>0?e.dims[k]*20:null); return {k,n:DIM_LABELS[k],m:mjCalc(p2.a,p2.b)}; }).filter(x=>x.m).sort((a,b)=>b.m.pts-a.m.pts);
+  const capas=CAPAS_DEF_PJ.map(c=>{ const p2=prom(e=>{ const xs=c.dims.map(k=>e.dims&&e.dims[k]>0?e.dims[k]*20:null).filter(x=>x!=null); return xs.length?feProm(xs):null; }); return {n:c.nombre,m:mjCalc(p2.a,p2.b)}; }).filter(x=>x.m);
+  const fes=FE_FUNCS.map(fx=>{ const p2=prom(e=>mjFE(e,fx)); return {n:fx.nombre,m:mjCalc(p2.a,p2.b)}; }).filter(x=>x.m).sort((a,b)=>b.m.pts-a.m.pts);
+  const mP=conP.length?mjCalc(pr(conP.map(j=>j.pp.a)),pr(conP.map(j=>j.pp.b))):null;
+  const fechas=conT.map(j=>String(j.e0.fecha)).sort(), fechas1=conT.map(j=>String(j.e1.fecha)).sort();
+  const filas=ind.sort((a,b)=>b.m.pts-a.m.pts).map(x=>{
+    const ds=Object.keys(DIM_LABELS).map(k=>({n:DIM_LABELS[k],m:mjCalc(x.j.e0.dims[k]>0?x.j.e0.dims[k]*20:null,x.j.e1.dims[k]>0?x.j.e1.dims[k]*20:null)})).filter(y=>y.m).sort((a,b)=>b.m.pts-a.m.pts);
+    const up=ds[0], down=ds[ds.length-1], c=!x.m.real?'#475569':x.m.gan>0?'#15803d':'#b91c1c';
+    return '<tr><td><b>'+decEsc(x.j.r.jugador_nombre||'')+'</b></td><td>'+x.m.a+' → '+x.m.b+'</td><td><span style="font-weight:800;color:'+c+'">'+(x.m.pts>0?'+':x.m.pts<0?'−':'')+Math.abs(x.m.pts)+'</span></td><td>'+(up&&up.m.pts>0?up.n+' <b class="rp-txt-verde">+'+up.m.pts+'</b>':'—')+'</td><td>'+(down&&down.m.pts<0?down.n+' <b class="rp-txt-rojo">−'+Math.abs(down.m.pts)+'</b>':'—')+'</td></tr>'; });
+  const fuertes=dims.filter(x=>x.m.real&&x.m.gan>0).slice(0,3), flojas=dims.slice().sort((a,b)=>a.m.b-b.m.b).slice(0,3), caidas=dims.filter(x=>x.m.real&&x.m.gan<0);
+  const html='<div class="rp-hoja">'+ciePortada('INFORME DE CIERRE DEL EQUIPO',d.nombre,d.club+' · '+N+' jugadores · '+conT.length+' con 2 evaluaciones',mptFecha(fechas[0])+' → '+mptFecha(fechas1[fechas1.length-1]))+
+    '<div class="rp-g3" style="margin-top:10px">'+cieKpi('Disponibilidad promedio',mD?mD.b:'—',mD,mD?'inicio '+mD.a:'')+
+      '<div class="rp-card" style="text-align:center"><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;color:#64748b">JUGADORES · DISPONIBILIDAD</div><div style="font-size:26px;font-weight:900;color:#15803d;line-height:1.15">'+sub+' <span style="font-size:14px;color:#64748b">/ '+ind.length+'</span></div><div class="rp-mini">mejoran · '+(ind.length-sub-baj)+' estables · '+baj+' bajan</div></div>'+
+      (mP?cieKpi('Estado mental en partidos',mP.b,mP,conP.length+' jugadores con 4+ Post Partido'):'<div class="rp-card" style="text-align:center"><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;color:#64748b">EN PARTIDOS</div><div class="rp-mini" style="margin-top:8px">Sin Post Partido suficientes.</div></div>')+'</div>'+
+    '<div class="rp-h">Las 5 capas del rendimiento mental <small>promedio del equipo</small></div>'+capas.map(x=>cieBarra(x.n,x.m)).join('')+
+    '<div class="rp-h">Las 12 dimensiones <small>promedio del equipo, de la que más subió a la que más bajó</small></div><div class="rp-g2" style="gap:0 18px">'+dims.map(x=>cieBarra(x.n,x.m,'42%')).join('')+'</div>'+
+    (fes.length?'<div class="rp-h">Funciones ejecutivas del equipo</div><div class="rp-g2" style="gap:0 18px">'+fes.map(x=>cieBarra(x.n,x.m,'48%')).join('')+'</div>':'')+
+    '<div class="rp-h">Conclusión y prioridades</div><div class="rp-g3">'+
+      '<div class="rp-card rp-verde"><div class="rp-k">Fortalezas que crecieron</div>'+(fuertes.length?'<ul class="rp-ul">'+fuertes.map(x=>'<li>'+x.n+' <b class="rp-txt-verde">+'+x.m.pts+'</b></li>').join('')+'</ul>':'<div class="rp-mini">Sin cambios de 5 puntos o más en el promedio.</div>')+'</div>'+
+      '<div class="rp-card rp-rojo"><div class="rp-k">Lo que bajó</div>'+(caidas.length?'<ul class="rp-ul">'+caidas.slice(-3).reverse().map(x=>'<li>'+x.n+' <b class="rp-txt-rojo">−'+Math.abs(x.m.pts)+'</b></li>').join('')+'</ul>':'<div class="rp-mini">Ninguna dimensión bajó 5 puntos o más en el promedio.</div>')+'</div>'+
+      '<div class="rp-card rp-azul"><div class="rp-k">Prioridades para la pretemporada</div><ul class="rp-ul">'+flojas.map(x=>'<li>'+x.n+' ('+x.m.b+')</li>').join('')+'</ul></div>'+
+    '</div>'+
+    '<div class="rp-h" style="break-before:page;page-break-before:always">Evolución por jugador <small>disponibilidad inicio → cierre, mayor mejora y mayor baja</small></div>'+
+    '<table class="rp-t"><thead><tr><th>Jugador</th><th>Disponibilidad</th><th>Cambio</th><th>Mayor mejora</th><th>Mayor baja</th></tr></thead><tbody>'+filas.join('')+'</tbody></table>'+
+    (N-conT.length?'<div class="rp-mini" style="margin-top:6px">'+(N-conT.length)+' jugador'+(N-conT.length===1?'':'es')+' sin 2.ª evaluación no entran en este informe.</div>':'')+
+    ciePie()+'</div>';
+  cieImprimir(html,d.nombre+' — Informe de cierre SC360');
 }
 let IG_CF=null;
 function igCFRender(){
@@ -20672,7 +20799,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='13/12/2026 · 2';
+const SC360_VERSION='15/12/2026 · 1';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
@@ -23432,7 +23559,7 @@ function pjEvAccion(r,evol,testDias){
   const nom=String(r.jugador_nombre||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
   const lnk=(t,on,c)=>'<a class="pj-print-hide" onclick="'+on+'" style="display:inline-block;margin-top:6px;font-size:11.5px;font-weight:800;color:'+(c||'#00c2ff')+';cursor:pointer">'+t+'</a>';
   let h='';
-  if(evol!=null) h+=lnk('Ver evolución →',"irAEvolucionDesdePerfil('"+nom+"')");
+  if(evol!=null) h+='<button class="pj-print-hide cie-btn" onclick="cieJugadorPDF()" style="margin:7px auto 0;width:auto;padding:7px 12px;font-size:12px">📄 Informe de evolución</button>'+lnk('Ver evolución →',"irAEvolucionDesdePerfil('"+nom+"')");
   if(!pjPuedeGestionar()) return h;
   if(r.nueva_eval_habilitada){
     h+=(h?'<br>':'')+'<span style="display:inline-block;margin-top:6px;font-size:11px;color:#f59e0b;font-weight:700">✓ Nueva evaluación habilitada</span><br>'+lnk('📲 Enviar link del test',"pjEnviarTest('"+r.id+"')",'#22c55e');
