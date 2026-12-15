@@ -20433,7 +20433,7 @@ function igMejoraRender(f,ppAll){
   });
   const conT=js.filter(j=>j.e0), conP=js.filter(j=>j.pp), N=f.length;
   const nomG=[...new Set(f.map(r=>r.grupo_nombre).filter(Boolean))], clubG=[...new Set(f.map(r=>r.jugador_club).filter(Boolean))];
-  IG_MEJ={conT,conP,N,nombre:nomG.length===1?nomG[0]:(nomG.length?nomG.length+' divisiones':'Equipo'),club:clubG.length===1?clubG[0]:(clubG[0]||'')};
+  IG_MEJ={conT,conP,N,ppAll:ppAll||[],nombre:nomG.length===1?nomG[0]:(nomG.length?nomG.length+' divisiones':'Equipo'),club:clubG.length===1?clubG[0]:(clubG[0]||'')};
   const cieBtn=conT.length>=CIE_MIN_EQUIPO
     ?'<button onclick="cieEquipoPDF()" class="cie-btn">📄 Informe de cierre del equipo</button>'
     :'<div class="cie-off">📄 El informe de cierre del equipo se habilita cuando al menos '+CIE_MIN_EQUIPO+' jugadores tengan la 2.ª evaluación (hoy: '+conT.length+').</div>';
@@ -20496,6 +20496,55 @@ function cieCapas(e0,e1){
   return CAPAS_DEF_PJ.map(c=>{ const v=e=>{ const xs=c.dims.map(k=>e.dims&&e.dims[k]>0?e.dims[k]*20:null).filter(x=>x!=null); return xs.length?feProm(xs):null; };
     return {n:c.nombre,m:mjCalc(v(e0),v(e1))}; }).filter(x=>x.m);
 }
+// ── Textos automáticos del informe (15/12/2026): misma regla de "mejora real" ──
+function cieEst(m){ if(!m) return ''; return m.real?(m.gan>0?'sube '+Math.abs(m.pts)+' puntos':'baja '+Math.abs(m.pts)+' puntos'):'se mantiene estable'; }
+function cieLista(a){ return a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' y '+a[a.length-1]; }
+function cieLectura(t){ return '<div style="font-size:11.5px;color:#334155;line-height:1.55;margin:6px 0 2px;padding:7px 10px;background:#f1f5f9;border-left:3px solid #00a6d9;border-radius:4px;break-inside:avoid">'+t+'</div>'; }
+function cieSpark(vals,col){
+  const v=vals.filter(x=>x!=null); if(v.length<2) return '';
+  const W=600,H=70,mn=Math.max(0,Math.min.apply(null,v)-10),mx=Math.min(100,Math.max.apply(null,v)+10),sx=i=>8+i*(W-16)/(vals.length-1),sy=x=>H-6-(x-mn)/(mx-mn||1)*(H-14);
+  const pts=vals.map((x,i)=>x==null?null:[sx(i),sy(x)]).filter(Boolean);
+  return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:70px;display:block;margin:4px 0" aria-hidden="true">'+
+    '<polyline points="'+pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'" fill="none" stroke="'+(col||'#0284c7')+'" stroke-width="2.5" stroke-linejoin="round"/>'+
+    pts.map(p=>'<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3.5" fill="'+(col||'#0284c7')+'"/>').join('')+
+    '<text x="8" y="'+(H-1)+'" font-size="10" fill="#64748b">1.er partido</text><text x="'+(W-8)+'" y="'+(H-1)+'" font-size="10" fill="#64748b" text-anchor="end">último</text></svg>';
+}
+// Post Partido: ejes del jugador (inicio vs. cierre) y mirada del DT (Respuesta al error, Concentración, Lenguaje corporal, Decisiones)
+const CIE_DT_EJE={'Reacción al error':'q1','Foco':'q2','Confianza':'q3','Decisión':'q5'};
+function ciePPBloque(pp,dt,nombre){
+  const serie=pp.map(ppMental).filter(v=>v!=null); if(!serie.length) return {html:'',txt:''};
+  const n=serie.length>=4?Math.min(3,Math.floor(serie.length/2)):0;
+  const ejes=PPA_EJES.map(e=>{ const vs=pp.map(x=>ppaQ(x,e.q)); const ok=vs.filter(v=>v!=null);
+    return {n:e.n,m:n&&ok.length>=4?mjCalc(ppaProm(ok.slice(0,n)),ppaProm(ok.slice(-n))):null,prom:ppaProm(ok)}; }).filter(e=>e.prom!=null);
+  const mS=n?mjCalc(feProm(serie.slice(0,n)),feProm(serie.slice(-n))):null;
+  const fuerte=ejes.slice().sort((a,b)=>b.prom-a.prom)[0], debil=ejes.slice().sort((a,b)=>a.prom-b.prom)[0];
+  let dtTxt='', dtFilas='';
+  if(dt&&dt.length){
+    const comp=Object.keys(CIE_DT_EJE).map(k=>{ const e=ejes.find(x=>x.n===k); const d=ppaProm(dt.map(x=>x[CIE_DT_EJE[k]]!=null?x[CIE_DT_EJE[k]]*10:null)); return e&&d!=null?{n:k,yo:Math.round(e.prom),dt:Math.round(d)}:null; }).filter(Boolean);
+    if(comp.length){
+      dtFilas='<table class="rp-t" style="margin-top:6px"><thead><tr><th>Eje</th><th>Cómo se vio él</th><th>Cómo lo vio el DT</th><th>Diferencia</th></tr></thead><tbody>'+comp.map(c=>{ const d=c.dt-c.yo; return '<tr><td>'+c.n+'</td><td>'+c.yo+'</td><td>'+c.dt+'</td><td><span style="font-weight:800;color:'+(Math.abs(d)>=10?(d>0?'#15803d':'#b91c1c'):'#475569')+'">'+(d>0?'+':d<0?'−':'')+Math.abs(d)+'</span></td></tr>'; }).join('')+'</tbody></table>';
+      const g=comp.slice().sort((a,b)=>Math.abs(b.dt-b.yo)-Math.abs(a.dt-a.yo))[0];
+      dtTxt=Math.abs(g.dt-g.yo)<10?' El cuerpo técnico lo ve de forma parecida a como se ve él ('+dt.length+' evaluaciones del DT).':
+        ' La mayor diferencia con la mirada del cuerpo técnico está en '+g.n+': el DT lo ve '+(g.dt>g.yo?'más alto':'más bajo')+' ('+g.dt+' contra '+g.yo+')'+(g.dt>g.yo?', así que puede estar exigiéndose de más.':', un punto para revisar juntos.');
+    }
+  }
+  const txt=(nombre?nombre+' respondió ':'Hay ')+serie.length+' Post Partido'+(mS?'. Su estado mental en partidos '+cieEst(mS)+' (de '+mS.a+' a '+mS.b+')':'')+'.'+
+    (fuerte&&debil&&fuerte!==debil?' Su eje más sólido en cancha es '+fuerte.n+' ('+Math.round(fuerte.prom)+') y el más frágil, '+debil.n+' ('+Math.round(debil.prom)+').':'')+dtTxt;
+  const html='<div class="rp-h">En partidos <small>'+serie.length+' Post Partido · estado mental partido a partido</small></div>'+cieSpark(serie)+
+    (ejes.some(e=>e.m)?'<div class="rp-g2" style="gap:0 18px">'+ejes.filter(e=>e.m).map(e=>cieBarra(e.n,e.m,'44%')).join('')+'</div>':
+      '<div class="rp-g3">'+ejes.map(e=>'<div class="rp-card" style="text-align:center;padding:5px"><div class="rp-mini">'+e.n+'</div><b style="font-size:16px;color:#0b1b3d">'+Math.round(e.prom)+'</b></div>').join('')+'</div>')+dtFilas;
+  return {html,txt};
+}
+function cieComentario(){
+  const c=window.prompt('Comentario del cuerpo técnico para el informe (opcional). Dejalo vacío si no querés agregar nada:','');
+  if(c===null) return null; // canceló
+  return String(c).trim();
+}
+function cieComentarioHtml(c){
+  if(!c) return '';
+  const firma=(USUARIO_ACTUAL&&USUARIO_ACTUAL.nombre)||'Cuerpo técnico';
+  return '<div class="rp-h">Comentario del cuerpo técnico</div><div class="rp-card" style="white-space:pre-line;font-size:12px;line-height:1.55">'+decEsc(c)+'<div class="rp-mini" style="margin-top:6px">— '+decEsc(firma)+'</div></div>';
+}
 function cieImprimir(html,titulo){
   let box=document.getElementById('pred-pdf'); if(!box){ box=document.createElement('div'); box.id='pred-pdf'; document.body.appendChild(box); }
   box.innerHTML='<div class="rp">'+html+'</div>';
@@ -20510,6 +20559,7 @@ function cieImprimir(html,titulo){
 async function cieJugadorPDF(){
   const st=MPT_ST, r=PJ_ACTUAL; if(!st||!r||st.r!==r){ alert('Esperá a que cargue el perfil.'); return; }
   const t=(st.tests||[]).filter(x=>x&&x.dims); if(t.length<2){ alert('El informe de evolución se habilita con la 2.ª evaluación.'); return; }
+  const comentario=cieComentario(); if(comentario===null) return;
   const e0=t[0], e1=t[t.length-1], nom=r.jugador_nombre||'';
   const mD=mjCalc(e0.disponibilidad,e1.disponibilidad), mPP=mjPP((st.pp||[]).map(ppMental).filter(v=>v!=null));
   const dims=Object.keys(DIM_LABELS).map(k=>({k,n:DIM_LABELS[k],m:mjCalc(e0.dims[k]>0?e0.dims[k]*20:null,e1.dims[k]>0?e1.dims[k]*20:null)})).filter(x=>x.m).sort((a,b)=>b.m.pts-a.m.pts);
@@ -20525,25 +20575,39 @@ async function cieJugadorPDF(){
       return '<tr><td>'+info.icon+' '+info.label+'</td><td>'+Math.round(a0*100)/100+info.unidad+'</td><td>'+Math.round(a1*100)/100+info.unidad+'</td><td><span style="font-weight:800;color:'+(mejor&&pct?'#15803d':'#475569')+'">'+(mejor&&pct?'Mejoró '+Math.abs(pct)+'%':pct?'Cambió '+Math.abs(pct)+'%':'Sin cambio')+'</span></td><td>'+v.length+'</td></tr>'; }).filter(Boolean);
   }catch(e){}
   const bajo=dims.slice().sort((a,b)=>a.m.b-b.m.b)[0], rec=bajo&&EJERCICIO_COGNITIVO_DIM[bajo.k];
+  const pila=nom.split(' ')[0];
+  const capUp=capas.slice().sort((a,b)=>b.m.pts-a.m.pts)[0], capLow=capas.slice().sort((a,b)=>a.m.b-b.m.b)[0];
+  const ppB=ciePPBloque(st.pp||[],st.dt||[],pila);
+  const reeval=(function(){ const d=fechaD(e1.fecha); d.setDate(d.getDate()+56); return d.toLocaleDateString('es-AR',{day:'numeric',month:'long'}); })();
+  const txtIntro=pila+' cierra el período con una disponibilidad de <b>'+(mD?mD.b:'—')+'</b>: '+cieEst(mD)+' respecto de la primera evaluación.'+
+    (sub.length?' Sus mayores avances fueron en '+cieLista(sub.slice(0,3).map(x=>'<b>'+x.n+'</b> (+'+x.m.pts+')'))+'.':' No hubo cambios de 5 puntos o más hacia arriba.')+
+    (baj.length?' El punto a trabajar es <b>'+baj[baj.length-1].n+'</b>, que bajó '+Math.abs(baj[baj.length-1].m.pts)+' puntos: conviene conversar con él qué cambió.':' Ninguna dimensión bajó de forma importante.');
+  const txtCapas=capUp&&capLow?'La capa que más creció es <b>'+capUp.n+'</b> ('+(capUp.m.pts>0?'+':'')+capUp.m.pts+'); la más baja al cierre es <b>'+capLow.n+'</b> ('+capLow.m.b+'), que es donde conviene poner el foco.':'';
+  const feUp=fes.find(x=>x.m.real&&x.m.gan>0), feDn=fes.slice().reverse().find(x=>x.m.real&&x.m.gan<0);
+  const txtFE=fes.length?(feUp?'En funciones ejecutivas mejoró <b>'+feUp.n+'</b> (+'+feUp.m.pts+')':'Las funciones ejecutivas se mantienen estables')+(feDn?' y bajó <b>'+feDn.n+'</b> ('+feDn.m.pts+').':'.'):'';
+  const txtPlan='Para la próxima etapa: trabajar <b>'+(bajo?bajo.n:'')+'</b>'+(rec?' con el ejercicio '+COG_LABELS[rec.tipo]:'')+', sostener '+(sub[0]?'<b>'+sub[0].n+'</b>':'sus fortalezas')+' y reevaluar en 8 a 12 semanas (desde el '+reeval+').';
   const html='<div class="rp-hoja">'+ciePortada('INFORME DE EVOLUCIÓN',nom,[r.jugador_pos,r.grupo_nombre,r.jugador_club].filter(Boolean).join(' · '),mptFecha(e0.fecha)+' → '+mptFecha(e1.fecha))+
     '<div class="rp-g3" style="margin-top:10px">'+cieKpi('Disponibilidad',mD?mD.b:'—',mD,mD?'inicio '+mD.a:'')+
       '<div class="rp-card" style="text-align:center"><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;color:#64748b">DIMENSIONES CON MEJORA REAL</div><div style="font-size:26px;font-weight:900;color:#0b1b3d;line-height:1.15">'+sub.length+' <span style="font-size:14px;color:#64748b">/ '+dims.length+'</span></div><div class="rp-mini">'+baj.length+' bajan · '+(dims.length-sub.length-baj.length)+' estables</div></div>'+
       (mPP?cieKpi('Estado mental en partidos',mPP.b,mPP,'primeros '+mPP.n+' vs. últimos '+mPP.n+' Post Partido'):'<div class="rp-card" style="text-align:center"><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;color:#64748b">EN PARTIDOS</div><div class="rp-mini" style="margin-top:8px">Sin Post Partido suficientes (hacen falta 4).</div></div>')+'</div>'+
-    '<div class="rp-h">Las 5 capas del rendimiento mental <small>inicio vs. cierre</small></div>'+capas.map(x=>cieBarra(x.n,x.m)).join('')+
+    cieLectura(txtIntro)+
+    '<div class="rp-h">Las 5 capas del rendimiento mental <small>inicio vs. cierre</small></div>'+capas.map(x=>cieBarra(x.n,x.m)).join('')+(txtCapas?cieLectura(txtCapas):'')+
     '<div class="rp-h">Las 12 dimensiones <small>de la que más subió a la que más bajó</small></div><div class="rp-g2" style="gap:0 18px">'+dims.map(x=>cieBarra(x.n,x.m,'42%')).join('')+'</div>'+
-    (fes.length?'<div class="rp-h">Funciones ejecutivas</div><div class="rp-g2" style="gap:0 18px">'+fes.map(x=>cieBarra(x.n,x.m,'48%')).join('')+'</div>':'')+
+    (fes.length?'<div class="rp-h">Funciones ejecutivas</div><div class="rp-g2" style="gap:0 18px">'+fes.map(x=>cieBarra(x.n,x.m,'48%')).join('')+'</div>'+cieLectura(txtFE):'')+
+    (ppB.html?ppB.html+cieLectura(ppB.txt):'')+
     (cog.length?'<div class="rp-h">Ejercicios cognitivos <small>promedio de los primeros intentos vs. los últimos, sin sesiones dudosas</small></div><table class="rp-t"><thead><tr><th>Ejercicio</th><th>Inicio</th><th>Último</th><th>Cambio</th><th>Intentos</th></tr></thead><tbody>'+cog.join('')+'</tbody></table>':'')+
     '<div class="rp-h">Resumen de la temporada</div><div class="rp-g3">'+
       '<div class="rp-card rp-verde"><div class="rp-k">Lo que más creció</div>'+(sub.length?'<ul class="rp-ul">'+sub.slice(0,3).map(x=>'<li>'+x.n+' <b class="rp-txt-verde">+'+x.m.pts+'</b></li>').join('')+'</ul>':'<div class="rp-mini">Sin cambios de 5 puntos o más.</div>')+'</div>'+
       '<div class="rp-card rp-rojo"><div class="rp-k">Lo que bajó</div>'+(baj.length?'<ul class="rp-ul">'+baj.slice(-3).reverse().map(x=>'<li>'+x.n+' <b class="rp-txt-rojo">−'+Math.abs(x.m.pts)+'</b></li>').join('')+'</ul>':'<div class="rp-mini">Ninguna dimensión bajó 5 puntos o más.</div>')+'</div>'+
       '<div class="rp-card rp-azul"><div class="rp-k">Foco para la próxima etapa</div>'+(bajo?'<div><b>'+bajo.n+'</b> ('+bajo.m.b+')'+(rec?': '+COG_LABELS[rec.tipo]+' — '+rec.razon:'')+'</div>':'')+'</div>'+
-    '</div>'+ciePie()+'</div>';
+    '</div>'+cieLectura(txtPlan)+cieComentarioHtml(comentario)+ciePie()+'</div>';
   cieImprimir(html,nom+' — Informe de evolución SC360');
 }
 // ── Equipo ──
 let IG_MEJ=null;
 function cieEquipoPDF(){
   const d=IG_MEJ; if(!d||d.conT.length<CIE_MIN_EQUIPO){ alert('El informe de cierre se habilita cuando al menos '+CIE_MIN_EQUIPO+' jugadores tienen la 2.ª evaluación.'); return; }
+  const comentario=cieComentario(); if(comentario===null) return;
   const pr=a=>{ const v=a.filter(x=>x!=null); return v.length?feProm(v):null; };
   const conT=d.conT, conP=d.conP, N=d.N;
   const mD=mjCalc(pr(conT.map(j=>j.e0.disponibilidad)),pr(conT.map(j=>j.e1.disponibilidad)));
@@ -20560,18 +20624,37 @@ function cieEquipoPDF(){
     const up=ds[0], down=ds[ds.length-1], c=!x.m.real?'#475569':x.m.gan>0?'#15803d':'#b91c1c';
     return '<tr><td><b>'+decEsc(x.j.r.jugador_nombre||'')+'</b></td><td>'+x.m.a+' → '+x.m.b+'</td><td><span style="font-weight:800;color:'+c+'">'+(x.m.pts>0?'+':x.m.pts<0?'−':'')+Math.abs(x.m.pts)+'</span></td><td>'+(up&&up.m.pts>0?up.n+' <b class="rp-txt-verde">+'+up.m.pts+'</b>':'—')+'</td><td>'+(down&&down.m.pts<0?down.n+' <b class="rp-txt-rojo">−'+Math.abs(down.m.pts)+'</b>':'—')+'</td></tr>'; });
   const fuertes=dims.filter(x=>x.m.real&&x.m.gan>0).slice(0,3), flojas=dims.slice().sort((a,b)=>a.m.b-b.m.b).slice(0,3), caidas=dims.filter(x=>x.m.real&&x.m.gan<0);
+  const top=ind.slice(0,3).filter(x=>x.m.real&&x.m.gan>0).map(x=>String(x.j.r.jugador_nombre||'').split(' ')[0]);
+  const txtIntro='El equipo cierra con una disponibilidad promedio de <b>'+(mD?mD.b:'—')+'</b>: '+cieEst(mD)+'. De '+ind.length+' jugadores con dos evaluaciones, <b>'+sub+' mejoran</b>, '+(ind.length-sub-baj)+' se mantienen y '+baj+' bajan.'+
+    (fuertes.length?' Lo que más creció como grupo: '+cieLista(fuertes.map(x=>'<b>'+x.n+'</b> (+'+x.m.pts+')'))+'.':' El promedio del grupo no tuvo cambios de 5 puntos o más.')+
+    (caidas.length?' Atención a <b>'+caidas[caidas.length-1].n+'</b>, que bajó '+Math.abs(caidas[caidas.length-1].m.pts)+' puntos.':'')+
+    (top.length?' Las mayores evoluciones individuales son de '+cieLista(top)+'.':'');
+  const capUp=capas.slice().sort((a,b)=>b.m.pts-a.m.pts)[0], capLow=capas.slice().sort((a,b)=>a.m.b-b.m.b)[0];
+  const txtCapas=capUp&&capLow?'Como equipo, la capa que más creció es <b>'+capUp.n+'</b> y la más baja al cierre es <b>'+capLow.n+'</b> ('+capLow.m.b+').':'';
+  // Post Partido del equipo: estado mental promedio partido a partido y ejes inicio vs. cierre
+  const ppAll=(d.ppAll||[]).slice().sort((a,b)=>String(a.fecha||'').localeCompare(String(b.fecha||'')));
+  const porP={}; ppAll.forEach(x=>{ const k=x.partido_codigo||String(x.fecha||'').slice(0,10); (porP[k]=porP[k]||[]).push(x); });
+  const partidos=Object.keys(porP).map(k=>({k,f:String(porP[k][0].fecha||''),rows:porP[k]})).sort((a,b)=>a.f.localeCompare(b.f)).filter(p=>p.rows.length>=3);
+  const serieE=partidos.map(p=>feProm(p.rows.map(ppMental).filter(v=>v!=null)));
+  const nE=partidos.length>=4?Math.min(3,Math.floor(partidos.length/2)):0;
+  const ejesE=PPA_EJES.map(e=>{ const v=partidos.map(p=>ppaProm(p.rows.map(x=>ppaQ(x,e.q)))); return {n:e.n,m:nE?mjCalc(ppaProm(v.slice(0,nE)),ppaProm(v.slice(-nE))):null}; }).filter(e=>e.m).sort((a,b)=>b.m.pts-a.m.pts);
+  const txtPP=partidos.length?'Hay '+partidos.length+' partidos con al menos 3 Post Partido respondidos.'+(ejesE.length?' En cancha, el eje que más mejoró es <b>'+ejesE[0].n+'</b> ('+(ejesE[0].m.pts>0?'+':'')+ejesE[0].m.pts+') y el que más cayó, <b>'+ejesE[ejesE.length-1].n+'</b> ('+ejesE[ejesE.length-1].m.pts+').':''):'';
+  const ppHtml=partidos.length?'<div class="rp-h">En partidos <small>estado mental promedio del equipo, partido a partido</small></div>'+cieSpark(serieE)+(ejesE.length?'<div class="rp-g2" style="gap:0 18px">'+ejesE.map(e=>cieBarra(e.n,e.m,'44%')).join('')+'</div>':'')+cieLectura(txtPP):'';
+  const txtPlan='Para la pretemporada: priorizar '+cieLista(flojas.map(x=>'<b>'+x.n+'</b>'))+', sostener lo que creció y reevaluar a todo el plantel a las 8 a 12 semanas de empezar.';
   const html='<div class="rp-hoja">'+ciePortada('INFORME DE CIERRE DEL EQUIPO',d.nombre,d.club+' · '+N+' jugadores · '+conT.length+' con 2 evaluaciones',mptFecha(fechas[0])+' → '+mptFecha(fechas1[fechas1.length-1]))+
     '<div class="rp-g3" style="margin-top:10px">'+cieKpi('Disponibilidad promedio',mD?mD.b:'—',mD,mD?'inicio '+mD.a:'')+
       '<div class="rp-card" style="text-align:center"><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;color:#64748b">JUGADORES · DISPONIBILIDAD</div><div style="font-size:26px;font-weight:900;color:#15803d;line-height:1.15">'+sub+' <span style="font-size:14px;color:#64748b">/ '+ind.length+'</span></div><div class="rp-mini">mejoran · '+(ind.length-sub-baj)+' estables · '+baj+' bajan</div></div>'+
       (mP?cieKpi('Estado mental en partidos',mP.b,mP,conP.length+' jugadores con 4+ Post Partido'):'<div class="rp-card" style="text-align:center"><div style="font-size:9.5px;font-weight:800;letter-spacing:.06em;color:#64748b">EN PARTIDOS</div><div class="rp-mini" style="margin-top:8px">Sin Post Partido suficientes.</div></div>')+'</div>'+
-    '<div class="rp-h">Las 5 capas del rendimiento mental <small>promedio del equipo</small></div>'+capas.map(x=>cieBarra(x.n,x.m)).join('')+
+    cieLectura(txtIntro)+
+    '<div class="rp-h">Las 5 capas del rendimiento mental <small>promedio del equipo</small></div>'+capas.map(x=>cieBarra(x.n,x.m)).join('')+(txtCapas?cieLectura(txtCapas):'')+
     '<div class="rp-h">Las 12 dimensiones <small>promedio del equipo, de la que más subió a la que más bajó</small></div><div class="rp-g2" style="gap:0 18px">'+dims.map(x=>cieBarra(x.n,x.m,'42%')).join('')+'</div>'+
     (fes.length?'<div class="rp-h">Funciones ejecutivas del equipo</div><div class="rp-g2" style="gap:0 18px">'+fes.map(x=>cieBarra(x.n,x.m,'48%')).join('')+'</div>':'')+
+    ppHtml+
     '<div class="rp-h">Conclusión y prioridades</div><div class="rp-g3">'+
       '<div class="rp-card rp-verde"><div class="rp-k">Fortalezas que crecieron</div>'+(fuertes.length?'<ul class="rp-ul">'+fuertes.map(x=>'<li>'+x.n+' <b class="rp-txt-verde">+'+x.m.pts+'</b></li>').join('')+'</ul>':'<div class="rp-mini">Sin cambios de 5 puntos o más en el promedio.</div>')+'</div>'+
       '<div class="rp-card rp-rojo"><div class="rp-k">Lo que bajó</div>'+(caidas.length?'<ul class="rp-ul">'+caidas.slice(-3).reverse().map(x=>'<li>'+x.n+' <b class="rp-txt-rojo">−'+Math.abs(x.m.pts)+'</b></li>').join('')+'</ul>':'<div class="rp-mini">Ninguna dimensión bajó 5 puntos o más en el promedio.</div>')+'</div>'+
       '<div class="rp-card rp-azul"><div class="rp-k">Prioridades para la pretemporada</div><ul class="rp-ul">'+flojas.map(x=>'<li>'+x.n+' ('+x.m.b+')</li>').join('')+'</ul></div>'+
-    '</div>'+
+    '</div>'+cieLectura(txtPlan)+cieComentarioHtml(comentario)+
     '<div class="rp-h" style="break-before:page;page-break-before:always">Evolución por jugador <small>disponibilidad inicio → cierre, mayor mejora y mayor baja</small></div>'+
     '<table class="rp-t"><thead><tr><th>Jugador</th><th>Disponibilidad</th><th>Cambio</th><th>Mayor mejora</th><th>Mayor baja</th></tr></thead><tbody>'+filas.join('')+'</tbody></table>'+
     (N-conT.length?'<div class="rp-mini" style="margin-top:6px">'+(N-conT.length)+' jugador'+(N-conT.length===1?'':'es')+' sin 2.ª evaluación no entran en este informe.</div>':'')+
@@ -21693,7 +21776,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='15/12/2026 · 1';
+const SC360_VERSION='15/12/2026 · 2';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
