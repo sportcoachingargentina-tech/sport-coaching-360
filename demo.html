@@ -21776,7 +21776,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='15/12/2026 · 2';
+const SC360_VERSION='15/12/2026 · 3';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
@@ -22129,9 +22129,15 @@ async function cargarMPT(r){
   { const mj=document.getElementById('pj-mejora'); if(mj) mj.innerHTML=''; }
   try{
     const filtro=r.jugador_uid?('jugador_uid=eq.'+r.jugador_uid):('jugador_nombre=ilike.'+encodeURIComponent((r.jugador_nombre||'').trim()));
+    // Evaluaciones: por su identidad O por nombre dentro de su división, para que una reevaluación
+    // que quedó con otra identidad (nombre corregido, otro link) igual cuente en la evolución.
+    const nomT=String(r.jugador_nombre||'').trim().replace(/[(),]/g,' ');
+    const filtroTests=r.jugador_uid&&r.grupo_codigo
+      ?'or=(jugador_uid.eq.'+r.jugador_uid+',and(jugador_nombre.ilike.'+encodeURIComponent(nomT)+',grupo_codigo.eq.'+encodeURIComponent(r.grupo_codigo)+'))'
+      :filtro;
     const [ints,tests,pp,dtPJ]=await Promise.all([
       q('intervenciones?'+filtro+'&order=fecha_inicio.desc&limit=50'),
-      q('resultados?'+filtro+'&select=id,fecha,disponibilidad,interferencia,dims,funciones_ejecutivas&order=fecha.asc&limit=50'),
+      q('resultados?'+filtroTests+'&select=id,fecha,disponibilidad,interferencia,dims,funciones_ejecutivas&order=fecha.asc&limit=50'),
       q('postpartido_jugador?'+filtro+'&order=fecha.asc&limit=200'),
       q('postpartido_dt?'+filtro+'&order=fecha.asc&limit=200')
     ]);
