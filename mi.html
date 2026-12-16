@@ -160,7 +160,9 @@ button{font-family:inherit}
         <div class="c-num" id="c-num">90<small>DISPONIBILIDAD</small></div>
         <div class="c-pos"><b id="c-pos">2010</b><span id="c-cat">CATEGORÍA</span></div>
       </div>
-      <div class="c-foto" id="c-foto">TR</div>
+      <div class="c-foto" id="c-foto" onclick="elegirFoto()" style="cursor:pointer">TR</div>
+      <div style="text-align:center;margin-top:10px;position:relative"><button onclick="elegirFoto()" style="background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:12px;font-weight:700;padding:6px 12px;border-radius:999px;cursor:pointer">📷 Cambiar mi foto</button></div>
+      <input type="file" id="f-foto" accept="image/*" style="display:none" onchange="subirFoto(this)">
       <div class="c-nom" id="c-nom">Tomás Rivero</div>
       <div class="c-sub" id="c-sub">Club Demo · Mediocampista</div>
       <div class="c-stats" id="c-stats"></div>
@@ -410,6 +412,25 @@ async function compartir(q){
     else { const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='mi-sc360.png'; document.body.appendChild(a); a.click(); a.remove(); }
   }catch(e){ alert('No se pudo generar la imagen. Probá de nuevo.'); }
   if(b) b.textContent=t0;
+}
+
+// ── Mi foto (solo para Mi SC360: no cambia la foto que cargó el club) ──
+function elegirFoto(){ $('f-foto').click(); }
+function achicar(file){ return new Promise((ok,mal)=>{ const u=URL.createObjectURL(file), im=new Image();
+  im.onload=()=>{ const L=640, s=Math.min(im.width,im.height), cv=document.createElement('canvas'); cv.width=cv.height=L;
+    cv.getContext('2d').drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,L,L); URL.revokeObjectURL(u); ok(cv.toDataURL('image/jpeg',0.85)); };
+  im.onerror=()=>mal(); im.src=u; }); }
+async function subirFoto(inp){
+  const f=inp.files&&inp.files[0]; inp.value=''; if(!f) return;
+  const c=$('c-foto'), antes=c.innerHTML; c.innerHTML='<span style="font-size:16px;font-family:var(--sans);font-weight:700">Subiendo…</span>';
+  try{
+    const img=await achicar(f);
+    if(DEMO){ RAW.yo.foto_url=img; D=armar(RAW); pintar(); return; }
+    const r=await fetch('/.netlify/functions/mi-foto',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:TOKEN,pin:PIN_OK,img})});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.url){ RAW.yo.foto_url=j.url; D=armar(RAW); pintar(); }
+    else { c.innerHTML=antes; alert(j.error||'No se pudo subir la foto. Probá de nuevo.'); }
+  }catch(e){ c.innerHTML=antes; alert('No se pudo leer la foto. Probá con otra.'); }
 }
 
 // ── Yo ──
