@@ -123,11 +123,14 @@ button{font-family:inherit}
 <div id="s-pin" class="pin" style="display:none">
   <div class="av" id="pin-av">TR</div>
   <h1 id="pin-hola">Hola, Tomás</h1>
-  <p>Ingresá tu clave de 4 números</p>
+  <p id="pin-sub">Ingresá tu clave de 4 números</p>
   <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
   <div class="kp" id="kp"></div>
-  <div class="olv">¿Te olvidaste la clave? Pedile a tu coordinador que te la resetee.</div>
+  <div class="olv" id="pin-olv">¿Te olvidaste la clave? Pedile a tu coordinador que te la resetee.</div>
+  <label id="pin-rec" style="display:flex;gap:8px;align-items:center;margin-top:16px;font-size:13px;color:var(--tx2)"><input type="checkbox" id="pin-recordar" checked style="width:18px;height:18px"> Recordarme en este celular</label>
 </div>
+<div id="s-msg" class="pin" style="display:none"><div style="font-size:44px">🔒</div><h1 id="msg-t" style="font-size:26px">No encontramos tu perfil</h1><p id="msg-d">Pedile a tu coordinador que te reenvíe el link.</p></div>
+<div id="s-load" class="pin"><div class="brand" style="justify-content:center"><i></i>MI SC360</div></div>
 
 <div id="app" style="display:none">
 <div class="wrap">
@@ -146,7 +149,7 @@ button{font-family:inherit}
       <div class="c-stats" id="c-stats"></div>
       <div class="c-fort" id="c-fort"></div>
     </div>
-    <button class="btn pri mt" onclick="compartir('carta')">📤 Compartir mi carta</button>
+    <button class="btn pri mt" onclick="compartir('carta')" id="btn-carta">📤 Compartir mi carta</button>
 
     <div class="sec-t">Para hoy</div>
     <div id="pend"></div>
@@ -189,10 +192,26 @@ button{font-family:inherit}
       <h3 id="yo-est">Decidido</h3>
       <p id="yo-est-d">Vas al frente, tomás la iniciativa y contagiás energía. En los momentos calientes del partido, el equipo te busca.</p>
     </div>
-    <div class="item" onclick="alert('Demo: pedir ayuda')"><div class="ic" style="background:rgba(0,194,255,.12)">💬</div><div><b>¿Querés hablar con alguien?</b><small>Pedí una charla, te contactamos por WhatsApp</small></div><span class="go">Pedir →</span></div>
-    <div class="item" onclick="alert('Demo: mis datos')"><div class="ic" style="background:rgba(255,255,255,.06)">📏</div><div><b>Mis datos</b><small>Altura y peso · elegís si aparecen en tu carta</small></div><span class="go">›</span></div>
-    <div class="item" onclick="alert('Demo: cambiar clave')"><div class="ic" style="background:rgba(255,255,255,.06)">🔒</div><div><b>Cambiar mi clave</b><small>Tus 4 números</small></div><span class="go">›</span></div>
-    <div class="item" onclick="alert('Demo: agregar a inicio')"><div class="ic" style="background:rgba(255,255,255,.06)">📲</div><div><b>Agregar a la pantalla de inicio</b><small>Para abrirla como una app</small></div><span class="go">›</span></div>
+    <div id="datos-form" class="yo-card" style="display:none">
+      <div class="lbl" style="color:var(--go)">MIS DATOS</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+        <label style="font-size:12px;color:var(--tx2)">Altura (cm)<input id="f-alt" type="number" inputmode="numeric" min="100" max="230" placeholder="174" style="width:100%;margin-top:4px;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:#fff;font-size:16px"></label>
+        <label style="font-size:12px;color:var(--tx2)">Peso (kg)<input id="f-peso" type="number" inputmode="decimal" min="25" max="150" placeholder="66" style="width:100%;margin-top:4px;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:#fff;font-size:16px"></label>
+      </div>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;color:#c4d0e3"><input type="checkbox" id="f-malt" style="width:18px;height:18px"> Mostrar mi altura en la carta</label>
+      <label style="display:flex;gap:8px;align-items:center;margin-top:8px;font-size:13px;color:#c4d0e3"><input type="checkbox" id="f-mpeso" style="width:18px;height:18px"> Mostrar mi peso en la carta</label>
+      <button class="btn pri mt" onclick="guardarDatos()">Guardar</button>
+    </div>
+    <div id="clave-form" class="yo-card" style="display:none">
+      <div class="lbl">CAMBIAR MI CLAVE</div>
+      <input id="f-pin-n" type="password" inputmode="numeric" maxlength="4" placeholder="Nueva clave (4 números)" style="width:100%;margin-top:10px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:#fff;font-size:18px;letter-spacing:.4em;text-align:center">
+      <button class="btn pri mt" onclick="cambiarClave()">Cambiar clave</button>
+    </div>
+    <div class="item" onclick="pedirAyuda()"><div class="ic" style="background:rgba(0,194,255,.12)">💬</div><div><b>¿Querés hablar con alguien?</b><small>Pedí una charla, te contactamos por WhatsApp</small></div><span class="go">Pedir →</span></div>
+    <div class="item" onclick="toggleForm('datos-form')"><div class="ic" style="background:rgba(255,255,255,.06)">📏</div><div><b>Mis datos</b><small>Altura y peso · elegís si aparecen en tu carta</small></div><span class="go">›</span></div>
+    <div class="item" onclick="toggleForm('clave-form')"><div class="ic" style="background:rgba(255,255,255,.06)">🔒</div><div><b>Cambiar mi clave</b><small>Tus 4 números</small></div><span class="go">›</span></div>
+    <div class="item" onclick="agregarInicio()"><div class="ic" style="background:rgba(255,255,255,.06)">📲</div><div><b>Agregar a la pantalla de inicio</b><small>Para abrirla como una app</small></div><span class="go">›</span></div>
+    <div class="item" onclick="salir()"><div class="ic" style="background:rgba(255,255,255,.06)">🚪</div><div><b>Salir de este celular</b><small>La próxima vez te va a pedir la clave</small></div><span class="go">›</span></div>
     <div class="nota">SC360 mide y entrena el rendimiento mental deportivo. No es un diagnóstico clínico.</div>
   </section>
 </div>
@@ -205,73 +224,272 @@ button{font-family:inherit}
   <button class="tab" data-t="t-yo"><span class="e">🙋</span>Yo</button>
 </div></nav>
 
+<script src="/monitor.js"></script>
 <script>
-// ── DATOS DE EJEMPLO (diseño). En la versión real vienen de la base con link + PIN.
-const D={
-  nombre:'Tomás Rivero', club:'Club Demo', pos:'Mediocampista', posAbr:'MED', cat:'2010', disp:90, dispAntes:84, fechaAntes:'julio',
-  edad:16, altura:174, peso:66, estilo:'Decidido', fortalezas:['Competitividad','Motivación','Autoconfianza'],
-  pendientes:[
-    {ic:'⚽',bg:'rgba(34,211,138,.14)',t:'Post Partido vs Atlético Sur',s:'Domingo · 3 minutos',go:'Hacer →'},
-    {ic:'🧠',bg:'rgba(0,194,255,.14)',t:'Radar de juego',s:'Tu ejercicio de hoy · 4 minutos',go:'Entrenar →'}
-  ],
-  destacados:[
-    {c:'s1',k:'MI EVOLUCIÓN',big:'+6',u:'',t:'Subí 6 puntos de disponibilidad desde julio'},
-    {c:'s2',k:'MEJOR PARTIDO',big:'8,6',u:'/10',t:'Mi mejor partido mental de la temporada: vs Mitre'},
-    {c:'s3',k:'NUEVO RÉCORD',big:'4,70',u:'s',t:'Sprint 30 m, mi mejor marca'},
-    {c:'s4',k:'REACCIÓN',big:'245',u:'ms',t:'Mi tiempo de reacción más rápido'}
-  ],
-  ejercicios:[
-    {ic:'🎯',t:'Radar de juego',s:'Seguí 4 pelotas entre 8 · nivel 7',go:'Jugar →'},
-    {ic:'🔁',t:'Cambio de regla',s:'Flexibilidad mental · 2 min',go:'Jugar →'}
-  ],
-  objetivo:{t:'Pedir la pelota después de un error',n:3,m:5}
-};
-
+// ═══════════════════════════════════════════════════════════════════
+// MI SC360 — la app del jugador (16/12/2026)
+// Entra con su link personal + una clave de 4 números. Ve SOLO lo que lo
+// estimula y puede compartir: sin semáforo, sin áreas bajas, sin la mirada
+// del DT, sin entorno, sin alertas, sin comparaciones con compañeros.
+// ═══════════════════════════════════════════════════════════════════
+const SB='https://gltqhcnusblfovhxljcs.supabase.co';
+const SK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdsdHFoY251c2JsZm92aHhsamNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2NzM4NDQsImV4cCI6MjA5MTI0OTg0NH0.FrRzvRzz0k4b3jgHpGsxA10enM9AuSSXTPo7PAgVAXI';
+const QS=new URLSearchParams(location.search);
+const TOKEN=(QS.get('t')||QS.get('token')||'').trim();
+const DEMO=QS.get('demo')==='1';
 const $=id=>document.getElementById(id);
-const ini=n=>n.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ini=n=>String(n||'?').split(' ').filter(Boolean).map(x=>x[0]).join('').slice(0,2).toUpperCase();
+const nom1=n=>String(n||'').split(' ')[0];
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const mes=f=>{ const d=new Date(String(f).slice(0,10)+'T12:00:00'); return isNaN(d)?'':MESES[d.getMonth()]; };
+const LS={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}},del:k=>{try{localStorage.removeItem(k);}catch(e){}}};
+const PIN_KEY='mi_sc360_'+TOKEN;
+let PIN_OK='', RAW=null, D=null;
+
+async function rpc(fn,b){
+  try{ const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SK,'Authorization':'Bearer '+SK,'Content-Type':'application/json'},body:JSON.stringify(b||{})});
+    if(!r.ok) return {__error:r.status}; const t=await r.text(); return t?JSON.parse(t):null; }catch(e){ return {__error:'red'}; }
+}
+
+// ── Textos (en positivo) ──
+const DIM_L={autoconocimiento:'Identidad',motivacion:'Motivación',confianza:'Autoconfianza',regulacion:'Control emocional',atencion:'Atención',
+  metacognicion:'Lectura de juego',potencial:'Talento',consistencia:'Constancia',liderazgo:'Liderazgo',competitividad:'Competitividad',decision:'Toma de decisiones',desempeno:'Desempeño'};
+const CONSIGNA={
+  regulacion:['Pasó, terminó, siguiente','Después de cada error: lo nombrás sin juzgarte, hacés un gesto (una palmada) y te enfocás en la próxima jugada. Menos de 10 segundos.'],
+  confianza:['Tu mejor jugada, antes de entrar','Antes de cada entrenamiento, recordá durante 10 segundos una jugada tuya que salió muy bien. Entrá con esa imagen.'],
+  atencion:['Una consigna por partido','Elegí una sola cosa para tu puesto (por ejemplo: perfilarme antes de recibir) y repetítela en cada pausa del juego.'],
+  consistencia:['El mismo ritual','Armá una rutina corta antes de entrar (respirar, ajustar medias, una frase) y repetila igual en cada entrenamiento y partido.'],
+  decision:['Mirar antes de recibir','Antes de que te llegue la pelota, mirá una vez más alrededor: que ya sepas qué vas a hacer cuando la tengas.'],
+  motivacion:['Un objetivo de la semana','Escribí en el celular una cosa concreta que querés lograr esta semana en los entrenamientos. El viernes chequeá si la cumpliste.'],
+  autoconocimiento:['1 bien, 1 para mejorar','Después de cada entrenamiento pensá una cosa que hiciste bien y una que querés mejorar. Solo eso.'],
+  metacognicion:['Pensá la jugada','Después de cada partido, recordá una jugada y preguntate: ¿qué vi, qué decidí, qué haría distinto?'],
+  liderazgo:['Una palabra por jugada','Esta semana, en cada entrenamiento, alentá o corregí a un compañero con una palabra corta y positiva.'],
+  competitividad:['Ganar el mano a mano','Elegí un duelo por entrenamiento y proponete ganarlo con intensidad, sin bajar los brazos hasta el final.'],
+  desempeno:['Tu fortaleza, más veces','Hacé más veces lo que mejor te sale: buscá las situaciones de partido donde podés usarlo.'],
+  potencial:['Probá algo nuevo','Esta semana animate a una jugada o un gesto técnico que no solés usar, en el entrenamiento.']
+};
+const DISC_P={D:['Decidido','Vas al frente, tomás la iniciativa y te gustan los desafíos. En los momentos calientes, el equipo te busca.'],
+  I:['Contagioso','Tu energía levanta al equipo. Te activás con el buen clima y sabés sumar a los demás.'],
+  S:['Confiable','Sos constante y leal. El equipo sabe que puede contar con vos en cada partido.'],
+  C:['Preciso','Pensás cada jugada y cuidás los detalles. Rendís al máximo cuando tenés claro el plan.']};
+const MODO_P={promocion:['Modo Promoción 🚀','Te mueve ir por más: crecer, ganar, superarte. Rendís mejor con un desafío claro por delante.','“Este partido es mi momento. Decido sin miedo.”'],
+  prevencion:['Modo Prevención 🛡','Te mueve hacer las cosas bien y no fallarle al equipo. Rendís mejor con tu rol claro y un plan definido.','“Hago lo que entrenamos. Mi rol está claro.”']};
+const EJ_L={reaccion_simple:['⚡','Reacción','Tocá apenas aparece la señal'],go_nogo:['🚦','Go / No-Go','Reaccioná solo a la señal correcta'],stroop:['🎨','Stroop','Color o palabra: concentración'],
+  cambio_regla:['🔁','Cambio de regla','Flexibilidad mental'],memoria_trabajo:['🧩','Memoria de juego','Recordá la secuencia'],seguimiento_multiple:['🎯','Radar de juego','Seguí las pelotas marcadas'],
+  apuesta_confianza:['🎲','Apuesta de confianza','¿Te la jugás?'],resistencia:['🔋','Resistencia mental','Sostené el esfuerzo']};
+function posAbr(p){ const x=String(p||'').toLowerCase();
+  const m=[['arquer','ARQ'],['portero','ARQ'],['central','DEF'],['defens','DEF'],['lateral','LAT'],['carrilero','LAT'],['volante','MED'],['medio','MED'],['enganche','ENG'],['extremo','EXT'],['punta','EXT'],['delanter','DEL'],
+    ['base','BAS'],['escolta','ESC'],['alero','ALE'],['ala-p','ALP'],['pívot','PIV'],['pivot','PIV'],['wing','WIN'],['pilar','PIL'],['hooker','HOO'],['apertura','APE'],['medio scrum','MSC']];
+  for(const [k,v] of m) if(x.includes(k)) return v; return (p||'').slice(0,3).toUpperCase(); }
+
+// ── Arma lo que se muestra a partir de lo que devuelve la base ──
+function armar(R){
+  const y=R.yo||{}, dims=y.dims||{}, ant=R.antes;
+  const fort=Object.keys(dims).filter(k=>DIM_L[k]&&dims[k]!=null).sort((a,b)=>dims[b]-dims[a]).slice(0,3).map(k=>DIM_L[k]);
+  const baja=Object.keys(dims).filter(k=>CONSIGNA[k]&&dims[k]!=null).sort((a,b)=>dims[a]-dims[b])[0];
+  const edad=parseInt(String(y.edad||'').replace(/\D/g,''),10)||null;
+  const f=R.fis||{};
+  const dest=[];
+  if(ant&&ant.disp!=null&&y.disp!=null&&y.disp-ant.disp>=1) dest.push({c:'s1',k:'MI EVOLUCIÓN',big:'+'+(y.disp-ant.disp),u:'',t:'Subí '+(y.disp-ant.disp)+' puntos de disponibilidad desde '+mes(ant.fecha)});
+  const pp=(R.pp||[]).filter(x=>x.pct!=null);
+  if(pp.length>=2){ const b=pp.reduce((a,c)=>c.pct>a.pct?c:a); dest.push({c:'s2',k:'MEJOR PARTIDO',big:(b.pct/10).toFixed(1).replace('.',','),u:'/10',t:'Mi mejor partido mental de la temporada'+(b.rival?': vs '+b.rival:'')}); }
+  if(R.reaccion&&R.reaccion.mejor) dest.push({c:'s4',k:'REACCIÓN',big:String(Math.round(R.reaccion.mejor)),u:'ms',t:'Mi tiempo de reacción más rápido'});
+  let crec=[];
+  if(ant&&ant.dims) crec=Object.keys(dims).filter(k=>DIM_L[k]&&ant.dims[k]!=null&&dims[k]-ant.dims[k]>0.15).sort((a,b)=>(dims[b]-ant.dims[b])-(dims[a]-ant.dims[a])).slice(0,2).map(k=>DIM_L[k]);
+  const pend=[];
+  (R.pend_pp||[]).slice(0,2).forEach(p=>pend.push({ic:'⚽',bg:'rgba(34,211,138,.14)',t:'Post Partido vs '+(p.rival||'—'),s:'3 minutos',go:'Hacer →',href:'/postpartido.html?partido='+encodeURIComponent(p.codigo)}));
+  const hab=(R.hab||[]).filter(t=>EJ_L[t]);
+  if(hab.length) pend.push({ic:'🧠',bg:'rgba(0,194,255,.14)',t:hab.length>1?'Tus ejercicios de hoy':EJ_L[hab[0]][1],s:hab.length+' ejercicio'+(hab.length>1?'s':'')+' · unos '+(hab.length*3)+' minutos',go:'Entrenar →',href:'/jugador.html?token='+encodeURIComponent(y.id)+'&entrenar=1'});
+  return {nombre:y.nombre,club:y.club||'',pos:y.pos||'',posAbr:posAbr(y.pos),cat:y.cat||'',disp:y.disp,foto:y.foto_url,escudo:y.escudo,
+    edad,altura:f.mostrar_altura?f.altura:null,peso:f.mostrar_peso?f.peso:null,fis:f,
+    fortalezas:fort,consigna:CONSIGNA[baja]||CONSIGNA.regulacion,disc:DISC_P[String(y.disc||'').charAt(0)]||null,modo:MODO_P[y.modo]||null,
+    ant,crec,pp,destacados:dest,pendientes:pend,hab,obj:R.obj||[],grupo:y.grupo_codigo};
+}
 
 function pintar(){
-  $('hola').textContent='Hola, '+D.nombre.split(' ')[0];
-  $('c-num').innerHTML=D.disp+'<small>DISPONIBILIDAD</small>';
-  $('c-pos').textContent=D.cat;
-  $('c-foto').textContent=ini(D.nombre); $('c-nom').textContent=D.nombre;
-  $('c-sub').textContent=D.club+' · '+D.pos;
-  const st=[[D.edad,'EDAD'],[D.altura?(D.altura/100).toFixed(2).replace('.',','):null,'ALTURA'],[D.peso?D.peso:null,'PESO'],[D.posAbr,'POSICIÓN']].filter(x=>x[0]!=null);
-  const stats=$('c-stats'); stats.style.gridTemplateColumns='repeat('+st.length+',1fr)';
-  stats.innerHTML=st.map(x=>'<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('');
-  $('c-fort').innerHTML=D.fortalezas.map(f=>'<span class="chip g">💪 '+f+'</span>').join('');
-  $('pend').innerHTML=D.pendientes.map(p=>'<div class="item"><div class="ic" style="background:'+p.bg+'">'+p.ic+'</div><div><b>'+p.t+'</b><small>'+p.s+'</small></div><span class="go">'+p.go+'</span></div>').join('');
-  $('dest').innerHTML=D.destacados.map((d,i)=>'<div class="story '+d.c+'" onclick="compartir(\'d'+i+'\')"><div class="sh">📤</div><div class="k">'+d.k+'</div>'+
-    '<div><div class="big">'+d.big+'<small>'+d.u+'</small></div><div class="t">'+d.t+'</div><div class="who">'+D.nombre+' · '+D.club+'</div></div></div>').join('');
-  const sube=D.disp-D.dispAntes;
-  $('evo').innerHTML='<div class="evo-h"><b>Disponibilidad</b><span>'+(sube>0?'▲ +'+sube+' desde '+D.fechaAntes:'')+'</span></div>'+
-    '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--tx2);margin-top:10px"><span>'+D.fechaAntes+': '+D.dispAntes+'</span><span style="color:#fff;font-weight:800">hoy: '+D.disp+'</span></div>'+
-    '<div class="prog"><i style="width:'+D.disp+'%"></i></div>'+
-    '<div style="font-size:12.5px;color:#c4d0e3;margin-top:12px;line-height:1.5">Donde más creciste: <b style="color:#8ff0c4">Autoconfianza</b> y <b style="color:#8ff0c4">Atención</b>.</div>';
-  $('ejer').innerHTML=D.ejercicios.map(e=>'<div class="item"><div class="ic" style="background:rgba(0,194,255,.12)">'+e.ic+'</div><div><b>'+e.t+'</b><small>'+e.s+'</small></div><span class="go">'+e.go+'</span></div>').join('');
-  const o=D.objetivo;
-  $('obj').innerHTML='<div class="evo"><div class="evo-h"><b style="font-size:17px">'+o.t+'</b></div><div style="font-size:12px;color:var(--tx2);margin-top:6px">'+o.n+' de '+o.m+' partidos cumplidos</div><div class="prog"><i style="width:'+Math.round(o.n/o.m*100)+'%"></i></div></div>';
+  $('hola').textContent='Hola, '+nom1(D.nombre);
+  $('c-num').innerHTML=(D.disp!=null?D.disp:'—')+'<small>DISPONIBILIDAD</small>';
+  $('c-pos').textContent=D.cat||D.posAbr; $('c-cat').textContent=D.cat?'CATEGORÍA':'POSICIÓN';
+  $('c-foto').innerHTML=D.foto?'<img src="'+esc(D.foto)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':esc(ini(D.nombre));
+  $('c-nom').textContent=D.nombre; $('c-sub').textContent=[D.club,D.pos].filter(Boolean).join(' · ');
+  const st=[[D.edad,'EDAD'],[D.altura?(D.altura/100).toFixed(2).replace('.',','):null,'ALTURA'],[D.peso?String(D.peso).replace('.',','):null,'PESO'],[D.posAbr||null,'POSICIÓN']].filter(x=>x[0]!=null);
+  const stats=$('c-stats'); stats.style.gridTemplateColumns='repeat('+st.length+',1fr)'; stats.style.display=st.length?'grid':'none';
+  stats.innerHTML=st.map(x=>'<div><b>'+esc(x[0])+'</b><span>'+x[1]+'</span></div>').join('');
+  $('c-fort').innerHTML=D.fortalezas.map(f=>'<span class="chip g">💪 '+esc(f)+'</span>').join('');
+  $('pend').innerHTML=D.pendientes.length?D.pendientes.map(p=>'<a class="item" style="text-decoration:none;color:inherit" href="'+p.href+'"><div class="ic" style="background:'+p.bg+'">'+p.ic+'</div><div><b>'+esc(p.t)+'</b><small>'+esc(p.s)+'</small></div><span class="go">'+p.go+'</span></a>').join('')
+    :'<div class="item" style="cursor:default"><div class="ic" style="background:rgba(34,211,138,.14)">✅</div><div><b>Estás al día</b><small>Cuando tengas un Post Partido o ejercicios, aparecen acá</small></div></div>';
+  $('dest').innerHTML=D.destacados.length?D.destacados.map((d,i)=>'<div class="story '+d.c+'" onclick="compartir(\'d'+i+'\')"><div class="sh">📤</div><div class="k">'+d.k+'</div>'+
+    '<div><div class="big">'+esc(d.big)+'<small>'+esc(d.u)+'</small></div><div class="t">'+esc(d.t)+'</div><div class="who">'+esc(D.nombre)+' · '+esc(D.club)+'</div></div></div>').join('')
+    :'<div style="grid-column:1/-1" class="item"><div class="ic" style="background:rgba(245,197,66,.14)">⭐</div><div><b>Tus logros van a aparecer acá</b><small>Mejoras en tu reevaluación, tu mejor partido, tus récords</small></div></div>';
+  $('dest').nextElementSibling.style.display=D.destacados.length?'':'none';
+  if(D.ant&&D.ant.disp!=null&&D.disp!=null){ const sube=D.disp-D.ant.disp, mA=mes(D.ant.fecha);
+    $('evo').innerHTML='<div class="evo-h"><b>Disponibilidad</b><span>'+(sube>0?'▲ +'+sube+' desde '+mA:'')+'</span></div>'+
+      '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--tx2);margin-top:10px"><span>'+mA+': '+D.ant.disp+'</span><span style="color:#fff;font-weight:800">hoy: '+D.disp+'</span></div>'+
+      '<div class="prog"><i style="width:'+Math.max(4,Math.min(100,D.disp))+'%"></i></div>'+
+      (D.crec.length?'<div style="font-size:12.5px;color:#c4d0e3;margin-top:12px;line-height:1.5">Donde más creciste: '+D.crec.map(c=>'<b style="color:#8ff0c4">'+esc(c)+'</b>').join(' y ')+'.</div>':'');
+  } else $('evo').innerHTML='<div class="evo-h"><b>Tu punto de partida</b></div><div style="font-size:13px;color:#c4d0e3;margin-top:8px;line-height:1.5">Cuando hagas tu segunda evaluación vas a ver acá cuánto creciste y en qué.</div>';
+  if(D.pp.length>=2){ const W=300,H=60, mx=Math.max(...D.pp.map(p=>p.pct)), mn=Math.min(...D.pp.map(p=>p.pct)), r=Math.max(10,mx-mn);
+    const pts=D.pp.map((p,i)=>[(i/(D.pp.length-1))*W, H-6-((p.pct-mn)/r)*(H-12)]);
+    $('evo').insertAdjacentHTML('beforeend','<div style="margin-top:16px;font-family:var(--cond);font-weight:800;font-size:16px">Mis partidos</div><svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:60px;margin-top:6px"><polyline fill="none" stroke="#00c2ff" stroke-width="2.5" stroke-linejoin="round" points="'+pts.map(p=>p.join(',')).join(' ')+'"/>'+pts.map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.2" fill="#00c2ff"/>').join('')+'</svg><div style="font-size:11.5px;color:var(--tx2)">'+D.pp.length+' partidos cargados</div>'); }
+  $('consigna-t').textContent=D.consigna[0]; $('consigna-d').textContent=D.consigna[1];
+  $('ejer').innerHTML=D.hab.length?D.hab.map(t=>'<a class="item" style="text-decoration:none;color:inherit" href="'+D.pendientes.find(p=>p.ic==='🧠').href+'"><div class="ic" style="background:rgba(0,194,255,.12)">'+EJ_L[t][0]+'</div><div><b>'+EJ_L[t][1]+'</b><small>'+EJ_L[t][2]+'</small></div><span class="go">Jugar →</span></a>').join('')
+    :'<div class="item" style="cursor:default"><div class="ic" style="background:rgba(0,194,255,.12)">🧠</div><div><b>Sin ejercicios pendientes</b><small>Cuando tu entrenador te habilite uno, aparece acá</small></div></div>';
+  $('obj').innerHTML=D.obj.length?D.obj.map(o=>'<div class="evo" style="margin-bottom:8px"><div class="evo-h"><b style="font-size:17px">'+esc(o.objetivo)+'</b></div><div style="font-size:12px;color:var(--tx2);margin-top:6px">'+o.n+' de '+o.meta+' partidos</div><div class="prog"><i style="width:'+Math.round(Math.min(1,o.n/(o.meta||1))*100)+'%"></i></div></div>').join('')
+    :'<div class="item" style="cursor:default"><div class="ic" style="background:rgba(255,255,255,.06)">🎯</div><div><b>Todavía sin objetivo</b><small>Lo define con vos tu cuerpo técnico</small></div></div>';
+  if(D.modo){ $('yo-modo').textContent=D.modo[0]; $('yo-modo-d').textContent=D.modo[1]; $('yo-frase').textContent=D.modo[2]; } else $('yo-modo').closest('.yo-card').style.display='none';
+  if(D.disc){ $('yo-est').textContent=D.disc[0]; $('yo-est-d').textContent=D.disc[1]; } else $('yo-est').closest('.yo-card').style.display='none';
+  $('f-alt').value=D.fis.altura||''; $('f-peso').value=D.fis.peso||''; $('f-malt').checked=D.fis.mostrar_altura!==false; $('f-mpeso').checked=!!D.fis.mostrar_peso;
 }
-function compartir(q){ alert('Demo: acá se genera la imagen para tu historia o estado ('+q+').'); }
 
+// ── Imagen para compartir (historia 1080×1920 o carta 1080×1350) ──
+function img(src){ return new Promise(ok=>{ if(!src) return ok(null); const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>ok(i); i.onerror=()=>ok(null); i.src=src; }); }
+async function lienzo(tipo){
+  try{ await document.fonts.ready; }catch(e){}
+  const C="'Barlow Condensed','Arial Narrow',sans-serif", S="Inter,system-ui,sans-serif";
+  const st=tipo==='carta'?null:D.destacados[+tipo.slice(1)];
+  const W=1080,H=1920, cv=document.createElement('canvas'); cv.width=W; cv.height=H; const g=cv.getContext('2d');
+  const pal={s1:['#0f3b2e','#06140f','rgba(34,211,138,.6)'],s2:['#0d2a52','#060d1d','rgba(0,194,255,.6)'],s3:['#3d2f0b','#120d03','rgba(245,197,66,.6)'],s4:['#2a1d55','#0b0718','rgba(167,139,250,.6)']}[st?st.c:'s2'];
+  const bg=g.createLinearGradient(0,0,0,H); bg.addColorStop(0,pal[0]); bg.addColorStop(1,pal[1]); g.fillStyle=bg; g.fillRect(0,0,W,H);
+  const gl=g.createRadialGradient(W*0.5,380,40,W*0.5,380,900); gl.addColorStop(0,pal[2]); gl.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=gl; g.fillRect(0,0,W,H);
+  g.strokeStyle='rgba(255,255,255,.04)'; g.lineWidth=3; for(let x=-H;x<W;x+=40){ g.beginPath(); g.moveTo(x,H); g.lineTo(x+H*0.47,0); g.stroke(); }
+  g.textAlign='center'; g.textBaseline='alphabetic';
+  g.font='800 40px '+C; const bw0=g.measureText('SPORT COACHING 360').width;
+  g.fillStyle='#00c2ff'; g.beginPath(); g.arc(W/2-bw0/2-12,150,9,0,7); g.fill();
+  g.fillStyle='rgba(255,255,255,.85)'; g.fillText('SPORT COACHING 360',W/2+14,164);
+  if(tipo==='carta'){
+    const cx=W/2, cy=690, R=220, f=await img(D.foto);
+    g.save(); g.beginPath(); g.arc(cx,cy,R,0,7); g.closePath(); g.fillStyle='#14284f'; g.fill(); g.clip();
+    if(f){ const sc=Math.max(2*R/f.width,2*R/f.height); g.drawImage(f,cx-f.width*sc/2,cy-f.height*sc/2,f.width*sc,f.height*sc); }
+    else { g.fillStyle='#9fb4d6'; g.font='900 220px '+C; g.fillText(ini(D.nombre),cx,cy+78); }
+    g.restore(); g.lineWidth=14; g.strokeStyle='#f5c542'; g.beginPath(); g.arc(cx,cy,R+8,0,7); g.stroke();
+    g.lineWidth=5; g.strokeStyle='rgba(0,194,255,.7)'; g.beginPath(); g.arc(cx,cy,R+26,0,7); g.stroke();
+    g.textAlign='left'; g.fillStyle='#fff'; g.font='900 170px '+C; g.fillText(D.disp!=null?String(D.disp):'',70,380);
+    g.fillStyle='#00c2ff'; g.font='800 32px '+C; g.fillText('DISPONIBILIDAD',78,424);
+    g.textAlign='right'; g.fillStyle='#fff'; g.font='900 84px '+C; g.fillText(D.cat||D.posAbr||'',W-70,370); g.fillStyle='#93a4c0'; g.font='800 30px '+C; g.fillText(D.cat?'CATEGORÍA':'POSICIÓN',W-72,412);
+    g.textAlign='center'; let fz=110; g.font='900 '+fz+'px '+C; const N=String(D.nombre||'').toUpperCase(); while(g.measureText(N).width>W-120&&fz>60){ fz-=4; g.font='900 '+fz+'px '+C; }
+    g.fillStyle='#fff'; g.fillText(N,W/2,1060); g.fillStyle='#b8c6dc'; g.font='500 38px '+S; g.fillText([D.club,D.pos].filter(Boolean).join('  ·  '),W/2,1124);
+    const sts=[[D.edad,'EDAD'],[D.altura?(D.altura/100).toFixed(2).replace('.',','):null,'ALTURA'],[D.peso?String(D.peso).replace('.',','):null,'PESO'],[D.posAbr||null,'POSICIÓN']].filter(x=>x[0]!=null);
+    const cw=(W-140)/Math.max(1,sts.length); g.strokeStyle='rgba(255,255,255,.15)'; g.lineWidth=2; g.beginPath(); g.moveTo(70,1180); g.lineTo(W-70,1180); g.moveTo(70,1350); g.lineTo(W-70,1350); g.stroke();
+    sts.forEach((x,i)=>{ const xx=70+cw*i+cw/2; g.fillStyle='#fff'; g.font='900 86px '+C; g.fillText(String(x[0]),xx,1288); g.fillStyle='#93a4c0'; g.font='800 26px '+C; g.fillText(x[1],xx,1328);
+      if(i){ g.beginPath(); g.moveTo(70+cw*i,1200); g.lineTo(70+cw*i,1330); g.stroke(); } });
+    g.font='700 36px '+S; let yy=1440; D.fortalezas.forEach(fo=>{ const t='💪 '+fo, w=g.measureText(t).width+60; g.fillStyle='rgba(34,211,138,.12)'; g.strokeStyle='rgba(34,211,138,.6)'; g.lineWidth=3;
+      g.beginPath(); g.roundRect(W/2-w/2,yy,w,74,37); g.fill(); g.stroke(); g.fillStyle='#8ff0c4'; g.fillText(t,W/2,yy+50); yy+=96; });
+  } else {
+    g.textAlign='left'; g.fillStyle='rgba(255,255,255,.85)'; g.font='800 52px '+C; g.fillText(st.k,90,780);
+    g.fillStyle='#fff'; g.font='900 330px '+C; g.fillText(st.big,80,1120); const bw=g.measureText(st.big).width; g.font='800 100px '+C; g.fillText(st.u,96+bw,1120);
+    g.font='700 62px '+S; const pal2=st.t.split(' '); let line='', y=1250; pal2.forEach(w=>{ const tt=line?line+' '+w:w; if(g.measureText(tt).width>W-180){ g.fillText(line,90,y); y+=80; line=w; } else line=tt; }); g.fillText(line,90,y);
+    g.fillStyle='rgba(255,255,255,.75)'; g.font='600 40px '+S; g.fillText(D.nombre+' · '+D.club,90,y+110);
+  }
+  g.textAlign='center'; g.fillStyle='rgba(255,255,255,.55)'; g.font='600 30px '+S; g.fillText('Mi SC360 · Rendimiento mental deportivo',W/2,H-90);
+  return cv;
+}
+async function compartir(q){
+  const b=$('btn-carta'); const t0=b?b.textContent:''; if(q==='carta'&&b) b.textContent='Preparando…';
+  try{
+    const cv=await lienzo(q); const blob=await new Promise(ok=>cv.toBlob(ok,'image/png'));
+    const file=new File([blob],'mi-sc360.png',{type:'image/png'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:'Mi SC360'}); }catch(e){} }
+    else { const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='mi-sc360.png'; document.body.appendChild(a); a.click(); a.remove(); }
+  }catch(e){ alert('No se pudo generar la imagen. Probá de nuevo.'); }
+  if(b) b.textContent=t0;
+}
+
+// ── Yo ──
+function toggleForm(id){ const e=$(id); e.style.display=e.style.display==='none'?'block':'none'; if(e.style.display==='block') e.scrollIntoView({behavior:'smooth',block:'center'}); }
+async function guardarDatos(){
+  const alt=parseInt($('f-alt').value,10)||null, pe=parseFloat(String($('f-peso').value).replace(',','.'))||null;
+  if(alt&&(alt<100||alt>230)){ alert('Revisá la altura (en centímetros, por ejemplo 174).'); return; }
+  if(pe&&(pe<25||pe>150)){ alert('Revisá el peso (en kilos, por ejemplo 66).'); return; }
+  if(DEMO){ RAW.fis={altura:alt,peso:pe,mostrar_altura:$('f-malt').checked,mostrar_peso:$('f-mpeso').checked}; D=armar(RAW); pintar(); toggleForm('datos-form'); return; }
+  const r=await rpc('sc_mi_guardar_datos',{p_token:TOKEN,p_pin:PIN_OK,p_altura:alt,p_peso:pe,p_mostrar_altura:$('f-malt').checked,p_mostrar_peso:$('f-mpeso').checked});
+  if(r===true){ RAW.fis={altura:alt,peso:pe,mostrar_altura:$('f-malt').checked,mostrar_peso:$('f-mpeso').checked}; D=armar(RAW); pintar(); toggleForm('datos-form'); }
+  else alert('No se pudo guardar. Probá de nuevo.');
+}
+async function cambiarClave(){
+  const n=$('f-pin-n').value.trim(); if(!/^\d{4}$/.test(n)){ alert('La clave tiene que ser de 4 números.'); return; }
+  const r=DEMO?true:await rpc('sc_mi_cambiar_pin',{p_token:TOKEN,p_actual:PIN_OK,p_nuevo:n});
+  if(r===true){ PIN_OK=n; if(LS.get(PIN_KEY)) LS.set(PIN_KEY,n); $('f-pin-n').value=''; toggleForm('clave-form'); alert('✓ Clave cambiada.'); } else alert('No se pudo cambiar la clave.');
+}
+async function pedirAyuda(){
+  if(!confirm('¿Querés que alguien del club te contacte para charlar?')) return;
+  if(DEMO){ alert('✓ Listo. Te van a contactar.'); return; }
+  const r=await rpc('crear_pedido_ayuda',{p_jugador:D.nombre,p_grupo_codigo:D.grupo||null,p_grupo_nombre:null,p_detalle:'Pidió que alguien del club se comunique con él/ella (desde Mi SC360).',p_urgente:false});
+  alert(r&&!r.__error?'✓ Listo. Alguien del club te va a contactar.':'No se pudo enviar. Avisale directamente a tu entrenador.');
+}
+let PROMPT_INST=null; window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); PROMPT_INST=e; });
+function agregarInicio(){
+  if(PROMPT_INST){ PROMPT_INST.prompt(); return; }
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  alert(ios?'En Safari tocá el botón Compartir (el cuadrado con la flecha) y elegí "Agregar a inicio".':'En el menú del navegador (los 3 puntos) elegí "Agregar a la pantalla principal".');
+}
+function salir(){ LS.del(PIN_KEY); location.reload(); }
+
+// ── Tabs ──
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
   document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
   window.scrollTo(0,0);
 });
 
-// PIN (demo: 1234)
-let PIN='';
+// ── Clave ──
+let PIN='', MODO_PIN='entrar', PIN_1='';
 function pinDots(){ document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('f',i<PIN.length)); }
+function pinShake(msg){ PIN=''; pinDots(); $('dots').animate([{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'none'}],{duration:240}); if(msg) $('pin-sub').textContent=msg; }
 function pinTecla(k){
   if(k==='⌫'){ PIN=PIN.slice(0,-1); pinDots(); return; }
   if(PIN.length>=4) return; PIN+=k; pinDots();
-  if(PIN.length===4) setTimeout(()=>{ if(PIN==='1234') abrir(); else { PIN=''; pinDots(); $('dots').animate([{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'none'}],{duration:240}); } },180);
+  if(PIN.length===4) setTimeout(pinListo,160);
 }
-$('kp').innerHTML=['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?'<button class="'+(k==='⌫'?'x':'')+'" onclick="pinTecla(\''+k+'\')">'+k+'</button>':'<span></span>').join('');
-function abrir(){ $('s-pin').style.display='none'; $('app').style.display='block'; $('tabs').style.display='flex'; pintar(); }
-$('pin-av').textContent=ini(D.nombre); $('pin-hola').textContent='Hola, '+D.nombre.split(' ')[0];
-if(new URLSearchParams(location.search).get('pin')==='no') abrir(); else $('s-pin').style.display='flex';
+async function pinListo(){
+  const p=PIN;
+  if(MODO_PIN==='crear'){ PIN_1=p; MODO_PIN='confirmar'; PIN=''; pinDots(); $('pin-sub').textContent='Repetila para confirmar'; return; }
+  if(MODO_PIN==='confirmar'){
+    if(p!==PIN_1){ MODO_PIN='crear'; pinShake('No coinciden. Elegí tu clave de nuevo'); return; }
+    const r=DEMO?true:await rpc('sc_mi_crear_pin',{p_token:TOKEN,p_pin:p});
+    if(r!==true){ pinShake('No se pudo crear la clave. Probá de nuevo'); MODO_PIN='crear'; return; }
+  }
+  await entrar(p);
+}
+async function entrar(p){
+  const R=DEMO?(p==='1234'||MODO_PIN==='confirmar'?DEMO_DATA:{ok:false,motivo:'mal'}):await rpc('sc_mi_abrir',{p_token:TOKEN,p_pin:p});
+  if(!R||R.__error){ pinShake('Sin conexión. Probá de nuevo'); return false; }
+  if(!R.ok){ LS.del(PIN_KEY);
+    if(R.motivo==='bloqueado'){ pinShake('Demasiados intentos. Esperá 15 minutos'); return false; }
+    if(R.motivo==='sin_pin'){ location.reload(); return false; }
+    pinShake('Clave incorrecta'); return false; }
+  PIN_OK=p; if($('pin-recordar').checked) LS.set(PIN_KEY,p);
+  RAW=R; D=armar(R); $('s-pin').style.display='none'; $('s-load').style.display='none'; $('app').style.display='block'; $('tabs').style.display='flex'; pintar(); return true;
+}
+function verPin(modo,nombre){
+  MODO_PIN=modo; $('s-load').style.display='none'; $('s-pin').style.display='flex';
+  $('pin-av').textContent=ini(nombre); $('pin-hola').textContent='Hola, '+nom1(nombre);
+  $('pin-sub').textContent=modo==='crear'?'Elegí una clave de 4 números para tu app':'Ingresá tu clave de 4 números';
+  $('pin-olv').style.display=modo==='crear'?'none':'';
+}
+function msg(t,d){ $('s-load').style.display='none'; $('s-msg').style.display='flex'; $('msg-t').textContent=t; $('msg-d').textContent=d; }
+$('kp').innerHTML=['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?'<button class="'+(k==='⌫'?'x':'')+'" onclick="pinTecla(\''+k+'\')" aria-label="'+(k==='⌫'?'Borrar':k)+'">'+k+'</button>':'<span></span>').join('');
+
+// ── Datos de ejemplo (?demo=1) ──
+const DEMO_DATA={ok:true,yo:{id:'demo',nombre:'Tomás Rivero',club:'Club Demo',pos:'Mediocampista',cat:'2010',edad:'16',disp:90,grupo_codigo:'DEMO',modo:'promocion',disc:'D',
+  dims:{competitividad:5,motivacion:4.8,confianza:4.6,atencion:4.3,regulacion:3.6,decision:4.1,liderazgo:4,consistencia:3.9,autoconocimiento:4.2,metacognicion:4,potencial:4.4,desempeno:4.1}},
+  antes:{disp:84,fecha:'2026-07-20',dims:{competitividad:4.8,motivacion:4.7,confianza:4.1,atencion:3.8,regulacion:3.5,decision:4,liderazgo:4,consistencia:3.9,autoconocimiento:4.1,metacognicion:4,potencial:4.4,desempeno:4}},
+  fis:{altura:174,peso:66,mostrar_altura:true,mostrar_peso:true},
+  pp:[{pct:72,rival:'Atlético Norte'},{pct:78,rival:'Sportivo Sur'},{pct:86,rival:'Mitre'},{pct:81,rival:'Unión'}],
+  pend_pp:[{codigo:'X',rival:'Atlético Sur',fecha:'2026-12-14'}],reaccion:{mejor:245,n:6},hab:['seguimiento_multiple','cambio_regla'],obj:[{objetivo:'Pedir la pelota después de un error',meta:5,n:3}]};
+
+(async function init(){
+  if(DEMO){ verPin('entrar','Tomás Rivero'); if(QS.get('pin')==='no') await entrar('1234'); return; }
+  if(!TOKEN){ msg('Falta tu link personal','Pedile a tu coordinador que te lo mande.'); return; }
+  const E=await rpc('sc_mi_estado',{p_token:TOKEN});
+  if(!E||E.__error){ msg('Sin conexión','Revisá tu conexión y volvé a abrir el link.'); return; }
+  if(!E.ok){ msg('No encontramos tu perfil','Pedile a tu coordinador que te reenvíe el link.'); return; }
+  if(E.habilitado===false){ msg('Muy pronto','Tu club todavía no habilitó Mi SC360 para tu división.'); return; }
+  if(!E.tiene_pin){ verPin('crear',E.nombre); return; }
+  const guardado=LS.get(PIN_KEY);
+  if(guardado&&await entrar(guardado)) return;
+  verPin('entrar',E.nombre);
+})();
 </script>
 </body>
 </html>

@@ -3925,10 +3925,11 @@ tr:hover td{background:#0d1b3e40}
     <!-- Botones de la carta: grilla 2×2 del mismo ancho que la carta -->
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;width:370px;max-width:100%;margin:0 auto" class="pj-print-hide">
       <button id="pj-btn-carta" onclick="cartaParaRedes()" class="btn-p" style="padding:10px 8px;font-size:13px;white-space:nowrap" title="Imagen lista para Instagram: foto grande, número, radar, rol y fortalezas">🖼 Carta para redes</button>
-      <button onclick="compartirPerfilJugador()" class="bg" style="padding:10px 8px;font-size:13px;white-space:nowrap">📤 Enviar perfil</button>
+      <button onclick="compartirPerfilJugador()" class="bg" style="padding:10px 8px;font-size:13px;white-space:nowrap" title="Le manda su app Mi SC360 (entra con su clave de 4 números)">📲 Enviar Mi SC360</button>
       <button id="pj-btn-estilo" onclick="compartirEstiloPensamiento()" class="bg" style="padding:10px 8px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🧠 Pedir Estilo de Pensamiento</button>
       <button onclick="imprimirPerfilPDF()" style="padding:10px 8px;background:#1a3a6e;color:#e8eff8;border:none;border-radius:8px;font-size:13px;cursor:pointer;white-space:nowrap">📄 PDF del perfil</button>
     </div>
+    <div class="pj-print-hide" style="width:370px;max-width:100%;margin:6px auto 0;text-align:center"><a href="javascript:void(0)" id="pj-reset-pin" onclick="miResetPin()" style="display:none;font-size:11.5px;color:#7c8fae">🔑 Resetear su clave de Mi SC360</a></div>
     <!-- Patrón mental (solo cuerpo técnico): debajo de los botones, ocupa el espacio libre de la columna -->
     <div id="pj-patron-slot" class="pj-print-hide" style="width:370px;max-width:100%;margin:0 auto"></div>
     </div>
@@ -5113,6 +5114,7 @@ async function loadG(){
         <button class="cb" onclick="editarDeporteGrupo('${g.id}','${g.deporte||'fútbol'}')" title="Corregir deporte" style="padding:4px 8px;font-size:11px">🏉 ${g.deporte||'fútbol'}</button>
         <button class="cb" onclick="editarLogoGrupo('${g.id}','${(g.logo_url||'').replace(/'/g,"\\'")}')" title="Cambiar escudo" style="padding:4px 8px;font-size:11px">🖼 Escudo</button>
         ${esAdm?(()=>{ const u=(jugG[g.codigo]||new Set()).size, cp=g.cupo||35, lleno=u>=cp, cerca=u>=cp-3; return `<button class="cb" onclick="editarCupoGrupo('${g.id}',${cp},${u})" title="Cupo de jugadores de la división (jugadores distintos con test / cupo)" style="padding:4px 8px;font-size:11px;${lleno?'color:#ef4444;border-color:#ef444466':cerca?'color:#f59e0b;border-color:#f59e0b66':''}">👥 ${u}/${cp}</button>`; })():''}
+        ${(esAdm||(USUARIO_ACTUAL&&USUARIO_ACTUAL.rol==='coordinador'))?`<button class="cb" onclick="togMiSc360('${g.id}',${g.mi_sc360===false})" title="${g.mi_sc360===false?'Mi SC360 apagado: al terminar el test el jugador no recibe su app':'Mi SC360 prendido: al terminar el test el jugador recibe su app con clave'}" style="padding:4px 8px;font-size:11px;${g.mi_sc360===false?'color:#7c8fae':'color:#7fd8ff;border-color:#00c2ff55'}">📱 Mi SC360 ${g.mi_sc360===false?'apagado':'prendido'}</button>`:''}
         ${(esAdm||(USUARIO_ACTUAL&&USUARIO_ACTUAL.rol==='coordinador'))?`<button class="cb" onclick="togConsClub('${g.id}',${!g.consentimiento_club})" title="${g.consentimiento_club?'El club declaró que tiene las autorizaciones firmadas: a los menores no se les pide en el test':'A los menores de 18 se les pide la autorización de un adulto antes del test'}" style="padding:4px 8px;font-size:11px;${g.consentimiento_club?'color:#22c55e;border-color:#22c55e66':''}">✍️ ${g.consentimiento_club?'Autorizaciones del club':'Autoriza el padre'}</button>`:''}
         <button class="${g.habilitado?'bd':'be'}" onclick="togG('${g.id}',${!g.habilitado})" style="padding:4px 8px;font-size:11px">${g.habilitado?'Deshab.':'Habilitar'}</button>
         <button data-id="${g.id}" style="padding:4px 8px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;background:#1a0a0a;color:#ef4444;border:1px solid #ef444440" onclick="eliminarG(this)">✕</button>
@@ -5265,6 +5267,11 @@ async function editarCupoGrupo(id,actual,usados){
   loadG();
 }
 
+async function togMiSc360(id,v){
+  if(!confirm(v?'¿Prender Mi SC360 en esta división? Al terminar el test, cada jugador va a recibir su app con clave.':'¿Apagar Mi SC360 en esta división? Los jugadores no van a poder entrar a su app hasta que lo prendas.')) return;
+  await q('grupos?id=eq.'+id,{m:'PATCH',b:{mi_sc360:v},h:{'Prefer':'return=minimal'}});
+  loadG();
+}
 async function togConsClub(id,v){
   const msg=v?'¿Confirmás que el club tiene firmadas las autorizaciones de los padres de todos los menores de esta división?\n\nSi confirmás, a los menores no se les va a pedir la autorización en el test.'
              :'¿Volver a pedir la autorización del padre, madre o tutor dentro del test a los menores de esta división?';
@@ -21899,7 +21906,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='16/12/2026 · 7';
+const SC360_VERSION='16/12/2026 · 8';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
@@ -25895,17 +25902,24 @@ function imprimirPerfilPDF(){
   Promise.all(imgs.map(i=>new Promise(res=>{ i.onload=i.onerror=res; }))).then(()=>setTimeout(()=>window.print(),150));
 }
 
+// Mi SC360 (16/12/2026): el perfil que recibe el jugador es su app, con clave de 4 números.
+function miLink(r){ return window.location.origin + window.location.pathname.replace('panel.html','mi.html') + '?t=' + encodeURIComponent((r&&(r.token_perfil||r.id))||''); }
 function compartirPerfilJugador() {
   if(!PJ_ACTUAL) return;
-  const baseUrl = window.location.origin + window.location.pathname.replace('panel.html','jugador.html');
-  const url = baseUrl + '?token=' + (PJ_ACTUAL.token_perfil || PJ_ACTUAL.id);
-  const nombre = PJ_ACTUAL.jugador_nombre || '';
+  const nombre = (PJ_ACTUAL.jugador_nombre || '').split(' ')[0];
   const msg = encodeURIComponent(
-    'Hola ' + nombre + '! 👋\n\nTe comparto tu perfil de Sport Coaching 360. Ahí está tu carta de jugador, lista para descargar o subir a las redes:\n\n' + url
+    'Hola ' + nombre + '! 👋\n\nAcá tenés tu app *Mi SC360*: tu carta de jugador, tus logros para compartir y tus ejercicios.\n\nLa primera vez elegís una clave de 4 números. Guardate este link (o agregalo a la pantalla de inicio):\n\n' + miLink(PJ_ACTUAL)
   );
   window.open('https://wa.me/?text=' + msg, '_blank');
 }
+async function miResetPin(){
+  if(!PJ_ACTUAL||!PJ_ACTUAL.jugador_uid){ alert('Este jugador todavía no tiene su ficha vinculada.'); return; }
+  if(!confirm('¿Resetear la clave de Mi SC360 de '+(PJ_ACTUAL.jugador_nombre||'')+'?\n\nLa próxima vez que entre con su link va a elegir una clave nueva.')) return;
+  const r=await q('rpc/sc_mi_reset_pin',{m:'POST',b:{p_jugador_uid:PJ_ACTUAL.jugador_uid}});
+  alert(r===true?'✓ Clave reseteada. Avisale que entre con su link y elija una nueva.':'No se pudo resetear (solo coordinadores o admin del club).');
+}
 
+setInterval(function(){ const a=document.getElementById('pj-reset-pin'); if(a){ const rol=USUARIO_ACTUAL&&USUARIO_ACTUAL.rol; a.style.display=(rol==='admin'||rol==='coordinador')&&PJ_ACTUAL&&PJ_ACTUAL.jugador_uid?'':'none'; } },1500);
 function compartirEstiloPensamiento() {
   if(!PJ_ACTUAL) return;
   const baseUrl = window.location.origin + window.location.pathname.replace('panel.html','estilo-pensamiento.html');
