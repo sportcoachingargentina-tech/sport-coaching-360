@@ -637,7 +637,7 @@ tr:hover td{background:#0d1b3e40}
     <div data-nav="resultados" class="nav-item nav-main" onclick="go('resultados')"><span class="nav-icon">📋</span> Jugadores</div>
     <div data-nav="perfiljugador" class="nav-item nav-main" onclick="go('perfiljugador')"><span class="nav-icon">🪪</span> Perfil de jugador <span class="ia-badge" title="Esta sección tiene análisis con inteligencia artificial">✦ IA</span></div>
     <div data-nav="postpartido" class="nav-item nav-main" onclick="go('postpartido')"><span class="nav-icon">📝</span> Post partido</div>
-    <div data-nav="decisiones" class="nav-item nav-main" onclick="go('decisiones')"><span class="nav-icon">🧭</span> Decisiones de hoy <span id="decisiones-badge" style="display:none;background:#ef4444;color:#fff;font-size:9px;font-weight:800;padding:1px 6px;border-radius:9px;margin-left:4px"></span></div>
+    <div data-nav="decisiones" class="nav-item nav-main" onclick="go('decisiones')"><span class="nav-icon">🧭</span> Decisiones de hoy <span id="decisiones-badge" style="display:none;background:#ef4444;color:#fff;font-size:9px;font-weight:800;padding:1px 6px;border-radius:9px;margin-left:4px"></span><span id="acc-badge" title="Acciones para revisar" style="display:none;background:#7c3aed;color:#fff;font-size:9px;font-weight:800;padding:1px 6px;border-radius:9px;margin-left:4px"></span></div>
     <div data-nav="evolucion" class="nav-item nav-main" onclick="go('evolucion')"><span class="nav-icon">📈</span> Evolución <span class="ia-badge" title="Esta sección tiene análisis con inteligencia artificial">✦ IA</span></div>
     <div class="nav-main nav-section-label" onclick="toggleNavGroup('mas')" style="margin-top:6px"><span><span class="nav-icon">➕</span> Más herramientas</span><span class="nav-chevron" id="chev-mas">▾</span></div>
     <div id="navgroup-mas" class="nav-sub">
@@ -20890,7 +20890,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='16/12/2026 · 2';
+const SC360_VERSION='16/12/2026 · 3';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
@@ -21205,6 +21205,38 @@ function segFechaMas(d){ const x=new Date(); x.setDate(x.getDate()+d); return x.
 const SEG_RESULTADOS=[['Funcionó','#22c55e'],['Funcionó en parte','#f59e0b'],['No funcionó','#ef4444'],['Sigue en proceso','#00c2ff']];
 function segColRes(r){ const x=SEG_RESULTADOS.find(z=>z[0]===r); return x?x[1]:'#94a3b8'; }
 // Registrar el resultado de una acción / intervención
+// Qué cambió desde que empezó la acción (16/12/2026). Solo lee los datos ya
+// cargados del jugador: Post Partido, evaluación del DT y test. No cambia ninguna fórmula.
+function mptCambio(it){
+  const ini=String(it.fecha_inicio||'').slice(0,10); if(!ini) return null;
+  const prom=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  const par=(rows,val)=>{ const xs=(rows||[]).map(r=>({f:String(r.fecha||'').slice(0,10),v:val(r)})).filter(x=>x.f&&x.v!=null&&!isNaN(x.v));
+    const a=xs.filter(x=>x.f<ini).slice(-3), d=xs.filter(x=>x.f>=ini).slice(0,3);
+    return a.length&&d.length?{a:Math.round(prom(a.map(x=>x.v))),d:Math.round(prom(d.map(x=>x.v))),na:a.length,nd:d.length}:{nd:d.length}; };
+  const dtVal=r=>{ const v=[]; for(let i=1;i<=10;i++){ const x=r['q'+i]; if(x!=null&&x!=='') v.push(Number(x)); } return v.length?prom(v)*10:null; };
+  return [
+    ['Post Partido del jugador',par(MPT_ST.pp,ppMental),'estado mental en partidos'],
+    ['Evaluación del DT',par(MPT_ST.dt,dtVal),'cómo lo ve el cuerpo técnico'],
+    ['Test MDC',par(MPT_ST.tests,r=>r.disponibilidad>0?r.disponibilidad:null),'disponibilidad']
+  ];
+}
+function mptCambioHtml(it){
+  const L=mptCambio(it); if(!L) return '';
+  const con=L.filter(x=>x[1].a!=null);
+  const fila=x=>{ const c=x[1];
+    if(c.a==null) return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;color:#7c8fae;padding:4px 0"><span>'+x[0]+'</span><span>'+(c.nd?'sin datos de antes para comparar':'sin datos nuevos')+'</span></div>';
+    const d=c.d-c.a, col=d>=MJ_UMBRAL?'#22c55e':d<=-MJ_UMBRAL?'#ef4444':'#b4c2d4';
+    return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:4px 0"><span style="color:#e8eff8">'+x[0]+' <span style="font-size:10.5px;color:#7c8fae">· '+x[2]+'</span></span>'+
+      '<span style="white-space:nowrap;color:#b4c2d4">'+c.a+' → <b style="color:'+col+'">'+c.d+'</b> <span style="color:'+col+';font-weight:800">('+(d>0?'+':'')+d+')</span></span></div>'; };
+  let lect;
+  if(!con.length) lect='Todavía no hay datos nuevos para comparar con antes de la acción. Cargá lo que observaste.';
+  else { const ds=con.map(x=>x[1].d-x[1].a), sube=ds.filter(d=>d>=MJ_UMBRAL).length, baja=ds.filter(d=>d<=-MJ_UMBRAL).length;
+    lect=sube&&!baja?'Los datos acompañan: mejoró desde que empezó la acción.':baja&&!sube?'Los datos no acompañan todavía: bajó desde que empezó la acción.':sube&&baja?'Los datos van en direcciones distintas: mirá cada uno.':'Sin cambio claro en los datos (menos de '+MJ_UMBRAL+' puntos).'; }
+  return '<div style="margin-top:12px;background:#0a1024;border:1px solid #1a3a6e;border-radius:10px;padding:10px 12px">'+
+    '<div style="font-size:11px;font-weight:800;letter-spacing:.05em;color:#7fd8ff;margin-bottom:4px">📊 QUÉ CAMBIÓ DESDE EL '+mptFecha(it.fecha_inicio).toUpperCase()+'</div>'+
+    L.map(fila).join('')+'<div style="font-size:12px;color:#e8eff8;margin-top:6px;line-height:1.45">'+lect+'</div>'+
+    '<div style="font-size:10.5px;color:#4a5a78;margin-top:4px">Promedio de hasta 3 registros antes y hasta 3 después. Es una referencia para decidir, no una certeza.</div></div>';
+}
 function mptResultado(id){
   const it=(MPT_ST.ints||[]).find(i=>String(i.id)===String(id)); if(!it) return;
   let m=document.getElementById('mo-mpt'); if(m) m.remove();
@@ -21213,7 +21245,7 @@ function mptResultado(id){
   m.innerHTML='<div style="background:#0d1b3e;border:1px solid #1a3a6e;border-radius:14px;width:min(520px,100%);padding:18px">'+
     '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px;color:#fff">Resultado · '+decEsc(it.jugador_nombre||'')+'</b><button onclick="document.getElementById(\'mo-mpt\').remove()" aria-label="Cerrar" style="background:none;border:none;color:#94a3b8;font-size:22px;cursor:pointer">✕</button></div>'+
     '<div style="font-size:12.5px;color:#b4c2d4;margin-top:6px">'+decEsc(it.tipo)+(it.objetivo?' · '+decEsc(it.objetivo):'')+'<br><span style="color:#7c8fae">Desde el '+mptFecha(it.fecha_inicio)+(it.profesional?' · Responsable: '+decEsc(it.profesional):'')+'</span></div>'+
-    '<div style="display:grid;gap:10px;margin-top:12px">'+
+    mptCambioHtml(it)+'<div style="display:grid;gap:10px;margin-top:12px">'+
     '<div style="font-size:12px;color:#94a3b8">¿Cómo resultó?<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">'+
       SEG_RESULTADOS.map((z,i)=>'<label style="font-size:13px;color:#e8eff8;background:#0a1024;border:1px solid '+z[1]+'55;border-radius:9px;padding:9px 10px;cursor:pointer"><input type="radio" name="seg-res" value="'+z[0]+'"'+(i===3?'':'')+' style="margin-right:6px">'+z[0]+'</label>').join('')+'</div></div>'+
     '<label style="font-size:12px;color:#94a3b8">Qué se observó (opcional)<textarea id="seg-com" rows="2" style="'+inp+'" placeholder="Ej: se repone más rápido después del error en los dos últimos partidos"></textarea></label>'+
@@ -22147,6 +22179,14 @@ function decEvidencia(r,x,t,sk,C,nivel){
   const pp=((C.D&&C.D.pp)||{})[idcNom(r.jugador_nombre)]||[];
   if(pp.length){ const fs=pp.map(p=>String((C.D.fechas||{})[p.partido_codigo]||'')).filter(Boolean).sort();
     fuentes.push('Post Partido · '+pp.length+' partido'+(pp.length>1?'s':'')+(fs.length?' (último '+decFechaCorta(fs[fs.length-1])+')':'')); }
+  // Evaluación del DT y ejercicios cognitivos (16/12/2026): suman evidencia y
+  // confianza, no cambian la clasificación ni los umbrales.
+  const dtJ=((C.D&&C.D.dt)||{})[idcNom(r.jugador_nombre)]||[];
+  if(dtJ.length){ const fs=dtJ.map(p=>String((C.D.fechas||{})[p.partido_codigo]||p.fecha||'')).filter(Boolean).sort();
+    fuentes.push('Evaluación del DT · '+dtJ.length+' partido'+(dtJ.length>1?'s':'')+(fs.length?' (última '+decFechaCorta(fs[fs.length-1])+')':'')); }
+  const cgJ=((C.cog||{})[idcNom(r.jugador_nombre)]||[]);
+  if(cgJ.length){ const fs=cgJ.map(x=>String(x.creado_en||'').slice(0,10)).sort();
+    fuentes.push('Ejercicios cognitivos · '+cgJ.length+' en 90 días (último '+decFechaCorta(fs[fs.length-1])+')'); }
   if(sk&&sk.nivel) fuentes.push('Check-in de hoy');
   // Confianza: cuántas fuentes distintas respaldan la señal y qué tan recientes son
   const n=fuentes.length-(viejo?1:0);
@@ -22306,14 +22346,21 @@ function renderDecisiones(){
   const box=document.getElementById('dec-contenido'); if(!box) return;
   if(!DEC_CACHE){ box.innerHTML='<div class="es">Analizando el plantel…</div>'; return; }
   const k=decClasificar(DEC_CACHE);
+  const hoyR=segFechaMas(0), venR=(DASH_ACC||[]).map((a,i)=>({a,i})).filter(o=>String(o.a.i.fecha_revision)<=hoyR);
+  const banner=venR.length?'<div class="dsh-card" style="margin:0 0 12px;border-color:#7c3aed88;background:#7c3aed14">'+
+    '<div class="dsh-card-t" style="color:#ddd6fe">🔁 Tenés '+venR.length+' acci'+(venR.length>1?'ones':'ón')+' para revisar</div>'+
+    '<div style="font-size:12px;color:#b4c2d4;margin:2px 0 8px">Ya pasó la fecha que se pusieron. Al revisarla vas a ver qué cambió en los datos; solo tenés que elegir cómo resultó.</div>'+
+    venR.slice(0,5).map(o=>'<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid #1a3a6e"><div style="min-width:0"><b style="font-size:13px;color:#fff">'+decEsc(o.a.i.jugador_nombre)+'</b> <span style="font-size:11.5px;color:#b4c2d4">· '+decEsc(o.a.i.objetivo||o.a.i.tipo||'')+'</span><div style="font-size:11px;color:#fbbf24">revisar el '+mptFecha(o.a.i.fecha_revision)+'</div></div>'+
+      (o.a.rid?'<button onclick="dashRevisarAccion('+o.i+')" style="white-space:nowrap;font-size:11.5px;padding:5px 10px;border-radius:7px;cursor:pointer;background:#a78bfa;color:#04101f;border:1px solid #a78bfa;font-weight:800;flex-shrink:0">✓ Revisar</button>':'')+'</div>').join('')+
+    (venR.length>5?'<div style="font-size:11.5px;color:#7c8fae;margin-top:6px">y '+(venR.length-5)+' más en Inicio › Acciones para revisar.</div>':'')+'</div>':'';
   const G=[['rojo','🔴','En riesgo','Actuar esta semana','#ef4444',k.rojo],['naranja','🟠','Para observar','Seguir de cerca','#f59e0b',k.naranja],['verde','🟢','Oportunidades','Aprovechar y reforzar','#22c55e',k.verde]];
-  box.innerHTML='<div class="dec-res">'+G.map(g=>'<div class="dsh-tile" style="border-color:'+g[4]+'66;cursor:pointer" onclick="document.getElementById(\'dec-col-'+g[0]+'\').scrollIntoView({behavior:\'smooth\',block:\'start\'})">'+
+  box.innerHTML=banner+'<div class="dec-res">'+G.map(g=>'<div class="dsh-tile" style="border-color:'+g[4]+'66;cursor:pointer" onclick="document.getElementById(\'dec-col-'+g[0]+'\').scrollIntoView({behavior:\'smooth\',block:\'start\'})">'+
       '<div class="dsh-tile-t">'+g[1]+' '+g[2]+'</div><div class="dsh-tile-v" style="color:'+g[4]+'">'+g[5].filter(i=>!i.equipo).length+'</div><div class="dsh-tile-s">'+g[3]+'</div></div>').join('')+'</div>'+
     '<div class="dec-cols">'+G.map(g=>{ const id='dec-mas-'+g[0], L=g[5];
       return '<div class="dsh-card" id="dec-col-'+g[0]+'" style="border-top:3px solid '+g[4]+'"><div class="dsh-card-t" style="color:'+g[4]+'">'+g[1]+' '+g[2]+' · '+L.filter(i=>!i.equipo).length+' jugador'+(L.filter(i=>!i.equipo).length===1?'':'es')+'</div>'+
         (L.length? L.slice(0,8).map(it=>decFila(it,g[4])).join('')+(L.length>8?'<div id="'+id+'" style="display:none">'+L.slice(8).map(it=>decFila(it,g[4])).join('')+'</div><button onclick="this.previousElementSibling.style.display=\'block\';this.remove()" style="margin-top:6px;font-size:11.5px;background:none;border:none;color:#00c2ff;cursor:pointer">Ver '+(L.length-8)+' más ▾</button>':'')
           : '<div style="font-size:12px;color:#7c8fae;padding:10px 0">'+(g[0]==='rojo'?'Nadie en riesgo hoy. 👏':g[0]==='naranja'?'Nada para observar por ahora.':'Aparecen cuando un jugador mejora o sostiene un nivel alto.')+'</div>')+'</div>'; }).join('')+'</div>'+
-    '<div style="font-size:10.5px;color:#4a5a78;margin-top:10px">Basado en los datos cargados (test, IDC, Post Partido y alertas). Son señales para decidir qué mirar primero, no certezas ni diagnósticos.</div>';
+    '<div style="font-size:10.5px;color:#4a5a78;margin-top:10px">Basado en los datos cargados (test, IDC, Post Partido, evaluación del DT, ejercicios cognitivos y alertas). Son señales para decidir qué mirar primero, no certezas ni diagnósticos.</div>';
 }
 function loadDecisiones(){
   renderDecisiones();
@@ -22425,7 +22472,10 @@ async function dashCentroDecisiones(jugs,res,D,cods,rL){
     let ck={}; try{ const cr=await q('checkin_diario?grupo_codigo=in.('+cods.map(encodeURIComponent).join(',')+')&fecha=eq.'+ckHoy()+'&order=creado_en.asc&limit=2000');
       if(Array.isArray(cr)) cr.forEach(x=>{ ck[idcNom(x.jugador_nombre)]=x; }); }catch(e){}
     let ints=[]; try{ const ir=await q('intervenciones?grupo_codigo=in.('+cods.map(encodeURIComponent).join(',')+')&order=fecha_inicio.desc&limit=500',{sinCache:true}); if(Array.isArray(ir)) ints=ir; }catch(e){}
-    DEC_CACHE={jugs,res,D,cods,rL,ventana,riesgo,accion,ck,ints,ts:Date.now()};
+    // Ejercicios cognitivos válidos de los últimos 90 días (la base ya filtra por club)
+    let cog={}; try{ const cr=await q('ejercicios_cognitivos?creado_en=gte.'+segFechaMas(-90)+'&order=creado_en.asc&limit=3000');
+      if(Array.isArray(cr)) cr.filter(x=>{ try{ return !cogDudosa(x); }catch(e){ return true; } }).forEach(x=>{ const k=idcNom(x.jugador_nombre); (cog[k]=cog[k]||[]).push(x); }); }catch(e){}
+    DEC_CACHE={jugs,res,D,cods,rL,ventana,riesgo,accion,ck,ints,cog,ts:Date.now()};
     const K=decClasificar(DEC_CACHE);
     const jugR=K.rojo.filter(i=>!i.equipo), jugN=K.naranja.filter(i=>!i.equipo), nDec=jugR.length+jugN.length;
     const recs=res.map(x=>x&&x.mod&&x.mod.recuperacion?x.mod.recuperacion.val:null).filter(v=>v!=null), recP=recs.length?Math.round(prom(recs)):null;
@@ -22755,6 +22805,10 @@ async function dashAccionesRevisar(cods,jugs){
   const aRev=ints.filter(i=>i.fecha_revision&&String(i.fecha_revision)<=lim);
   const btnS='white-space:nowrap;font-size:11.5px;padding:5px 10px;border-radius:7px;cursor:pointer;background:transparent';
   DASH_ACC=aRev.map(i=>{ const j=(jugs||[]).find(r=>(i.jugador_uid&&r.jugador_uid===i.jugador_uid)||idcNom(r.jugador_nombre)===idcNom(i.jugador_nombre)); return {i,rid:j?j.id:null}; });
+  // Aviso de revisiones (16/12/2026): vencidas o de hoy, en el menú y arriba de Decisiones
+  try{ const nV=DASH_ACC.filter(a=>String(a.i.fecha_revision)<=hoy).length, ab=document.getElementById('acc-badge');
+    if(ab){ ab.textContent=nV; ab.style.display=nV?'inline':'none'; }
+    renderDecisiones(); }catch(e){}
   const filas=DASH_ACC.slice(0,6).map((a,k)=>{ const venc=String(a.i.fecha_revision)<hoy;
     return '<div class="dec-item"><span style="width:9px;height:9px;border-radius:50%;background:'+(venc?'#f59e0b':'#7c3aed')+';margin-top:6px;flex-shrink:0"></span><div style="flex:1;min-width:0">'+
       '<div style="font-size:13.5px;font-weight:800;color:#fff">'+decEsc(a.i.jugador_nombre)+' <span style="font-size:11px;font-weight:600;color:#7c8fae">· '+decEsc(a.i.tipo)+'</span></div>'+
