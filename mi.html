@@ -46,9 +46,11 @@ button{font-family:inherit}
 .c-fort{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:14px;position:relative}
 .chip{font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
 .chip.g{border-color:rgba(34,211,138,.5);color:#8ff0c4}
-.c-rol{display:flex;justify-content:center;gap:8px;margin-top:10px}
-.c-rol span{font-family:var(--cond);font-weight:800;font-size:14px;letter-spacing:.08em;padding:4px 12px;border-radius:8px;border:1.5px solid var(--cy);color:#fff}
-.c-rol span.v{border-color:var(--vi)}
+.c-stats{display:grid;grid-template-columns:repeat(4,1fr);margin:16px 2px 0;border-top:1px solid rgba(255,255,255,.1);border-bottom:1px solid rgba(255,255,255,.1);position:relative}
+.c-stats div{text-align:center;padding:10px 0}
+.c-stats div+div{border-left:1px solid rgba(255,255,255,.1)}
+.c-stats b{display:block;font-family:var(--cond);font-weight:900;font-size:26px;line-height:1}
+.c-stats span{font-size:10px;letter-spacing:.14em;color:var(--tx2);font-weight:700}
 
 .btn{width:100%;border:none;border-radius:14px;padding:14px;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
 .btn.pri{background:linear-gradient(90deg,#00c2ff,#22d38a);color:#04121f}
@@ -136,12 +138,12 @@ button{font-family:inherit}
     <div class="carta" id="carta">
       <div class="c-head">
         <div class="c-num" id="c-num">90<small>DISPONIBILIDAD</small></div>
-        <div class="c-pos"><b id="c-pos">MED</b><span id="c-cat">CAT. 2010</span></div>
+        <div class="c-pos"><b id="c-pos">2010</b><span id="c-cat">CATEGORÍA</span></div>
       </div>
       <div class="c-foto" id="c-foto">TR</div>
       <div class="c-nom" id="c-nom">Tomás Rivero</div>
       <div class="c-sub" id="c-sub">Club Demo · Mediocampista</div>
-      <div class="c-rol" id="c-rol"></div>
+      <div class="c-stats" id="c-stats"></div>
       <div class="c-fort" id="c-fort"></div>
     </div>
     <button class="btn pri mt" onclick="compartir('carta')">📤 Compartir mi carta</button>
@@ -188,6 +190,7 @@ button{font-family:inherit}
       <p id="yo-est-d">Vas al frente, tomás la iniciativa y contagiás energía. En los momentos calientes del partido, el equipo te busca.</p>
     </div>
     <div class="item" onclick="alert('Demo: pedir ayuda')"><div class="ic" style="background:rgba(0,194,255,.12)">💬</div><div><b>¿Querés hablar con alguien?</b><small>Pedí una charla, te contactamos por WhatsApp</small></div><span class="go">Pedir →</span></div>
+    <div class="item" onclick="alert('Demo: mis datos')"><div class="ic" style="background:rgba(255,255,255,.06)">📏</div><div><b>Mis datos</b><small>Altura y peso · elegís si aparecen en tu carta</small></div><span class="go">›</span></div>
     <div class="item" onclick="alert('Demo: cambiar clave')"><div class="ic" style="background:rgba(255,255,255,.06)">🔒</div><div><b>Cambiar mi clave</b><small>Tus 4 números</small></div><span class="go">›</span></div>
     <div class="item" onclick="alert('Demo: agregar a inicio')"><div class="ic" style="background:rgba(255,255,255,.06)">📲</div><div><b>Agregar a la pantalla de inicio</b><small>Para abrirla como una app</small></div><span class="go">›</span></div>
     <div class="nota">SC360 mide y entrena el rendimiento mental deportivo. No es un diagnóstico clínico.</div>
@@ -206,7 +209,7 @@ button{font-family:inherit}
 // ── DATOS DE EJEMPLO (diseño). En la versión real vienen de la base con link + PIN.
 const D={
   nombre:'Tomás Rivero', club:'Club Demo', pos:'Mediocampista', posAbr:'MED', cat:'2010', disp:90, dispAntes:84, fechaAntes:'julio',
-  rol:'DECISIÓN', estilo:'Decidido', fortalezas:['Competitividad','Motivación','Autoconfianza'],
+  edad:16, altura:174, peso:66, estilo:'Decidido', fortalezas:['Competitividad','Motivación','Autoconfianza'],
   pendientes:[
     {ic:'⚽',bg:'rgba(34,211,138,.14)',t:'Post Partido vs Atlético Sur',s:'Domingo · 3 minutos',go:'Hacer →'},
     {ic:'🧠',bg:'rgba(0,194,255,.14)',t:'Radar de juego',s:'Tu ejercicio de hoy · 4 minutos',go:'Entrenar →'}
@@ -230,10 +233,12 @@ const ini=n=>n.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
 function pintar(){
   $('hola').textContent='Hola, '+D.nombre.split(' ')[0];
   $('c-num').innerHTML=D.disp+'<small>DISPONIBILIDAD</small>';
-  $('c-pos').textContent=D.posAbr; $('c-cat').textContent='CAT. '+D.cat;
+  $('c-pos').textContent=D.cat;
   $('c-foto').textContent=ini(D.nombre); $('c-nom').textContent=D.nombre;
   $('c-sub').textContent=D.club+' · '+D.pos;
-  $('c-rol').innerHTML='<span>ROL: '+D.rol+'</span><span class="v">'+D.estilo.toUpperCase()+'</span>';
+  const st=[[D.edad,'EDAD'],[D.altura?(D.altura/100).toFixed(2).replace('.',','):null,'ALTURA'],[D.peso?D.peso:null,'PESO'],[D.posAbr,'POSICIÓN']].filter(x=>x[0]!=null);
+  const stats=$('c-stats'); stats.style.gridTemplateColumns='repeat('+st.length+',1fr)';
+  stats.innerHTML=st.map(x=>'<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('');
   $('c-fort').innerHTML=D.fortalezas.map(f=>'<span class="chip g">💪 '+f+'</span>').join('');
   $('pend').innerHTML=D.pendientes.map(p=>'<div class="item"><div class="ic" style="background:'+p.bg+'">'+p.ic+'</div><div><b>'+p.t+'</b><small>'+p.s+'</small></div><span class="go">'+p.go+'</span></div>').join('');
   $('dest').innerHTML=D.destacados.map((d,i)=>'<div class="story '+d.c+'" onclick="compartir(\'d'+i+'\')"><div class="sh">📤</div><div class="k">'+d.k+'</div>'+
