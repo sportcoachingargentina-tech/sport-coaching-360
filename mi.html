@@ -4,7 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#060a14">
-<title>Mi SC360</title>
+<title>Mi SC360 — Sport Coaching 360</title>
+<meta name="description" content="Tu carta de jugador, tus logros y tus ejercicios.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sport Coaching 360">
+<meta property="og:title" content="📲 Mi SC360 — tu app de jugador">
+<meta property="og:description" content="Tu carta de jugador, tus logros para compartir y tus ejercicios. Entrás con tu clave de 4 números.">
+<meta property="og:image" content="https://app.sportcoachingpro.com/og-mi.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="/logo-sc360.png">
+<link rel="apple-touch-icon" href="/logo-sc360.png">
+<meta name="apple-mobile-web-app-title" content="Mi SC360">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -105,6 +117,9 @@ button{font-family:inherit}
 
 /* PIN */
 .pin{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;max-width:420px;margin:0 auto;text-align:center}
+.pin .logo{width:64px;height:64px;margin-bottom:6px}
+.pin .marca{font-family:var(--cond);font-weight:800;letter-spacing:.2em;font-size:13px;color:var(--tx2);margin-bottom:26px}
+.pin .marca b{color:var(--cy)}
 .pin .av{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-family:var(--cond);font-weight:900;font-size:34px;background:linear-gradient(145deg,#1d335f,#0d1a36);box-shadow:0 0 0 4px var(--go),0 0 0 8px rgba(0,194,255,.4)}
 .pin h1{font-family:var(--cond);font-weight:900;font-size:32px;margin-top:18px}
 .pin p{color:var(--tx2);font-size:14px;margin-top:4px}
@@ -121,6 +136,8 @@ button{font-family:inherit}
 
 <!-- PIN -->
 <div id="s-pin" class="pin" style="display:none">
+  <img class="logo" src="/logo-sc360.png" alt="Sport Coaching 360">
+  <div class="marca">MI <b>SC360</b></div>
   <div class="av" id="pin-av">TR</div>
   <h1 id="pin-hola">Hola, Tomás</h1>
   <p id="pin-sub">Ingresá tu clave de 4 números</p>
@@ -129,12 +146,12 @@ button{font-family:inherit}
   <div class="olv" id="pin-olv">¿Te olvidaste la clave? Pedile a tu coordinador que te la resetee.</div>
   <label id="pin-rec" style="display:flex;gap:8px;align-items:center;margin-top:16px;font-size:13px;color:var(--tx2)"><input type="checkbox" id="pin-recordar" checked style="width:18px;height:18px"> Recordarme en este celular</label>
 </div>
-<div id="s-msg" class="pin" style="display:none"><div style="font-size:44px">🔒</div><h1 id="msg-t" style="font-size:26px">No encontramos tu perfil</h1><p id="msg-d">Pedile a tu coordinador que te reenvíe el link.</p></div>
-<div id="s-load" class="pin"><div class="brand" style="justify-content:center"><i></i>MI SC360</div></div>
+<div id="s-msg" class="pin" style="display:none"><img class="logo" src="/logo-sc360.png" alt=""><div style="font-size:34px;margin-top:6px">🔒</div><h1 id="msg-t" style="font-size:26px">No encontramos tu perfil</h1><p id="msg-d">Pedile a tu coordinador que te reenvíe el link.</p></div>
+<div id="s-load" class="pin"><img class="logo" src="/logo-sc360.png" alt="" style="width:84px;height:84px;animation:in .6s ease infinite alternate"><div class="marca" style="margin-top:8px">MI <b>SC360</b></div></div>
 
 <div id="app" style="display:none">
 <div class="wrap">
-  <div class="top"><div class="brand"><i></i>MI SC360</div><div class="hola" id="hola"></div></div>
+  <div class="top"><div class="brand"><img src="/logo-sc360.png" alt="" style="width:26px;height:26px">MI SC360</div><div class="hola" id="hola"></div></div>
 
   <!-- INICIO -->
   <section class="scr on" id="t-inicio">
