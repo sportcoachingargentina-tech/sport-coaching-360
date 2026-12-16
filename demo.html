@@ -1243,6 +1243,11 @@ body.es-admin .solo-admin{display:inline!important}
 .partido-item-row{display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px 16px;min-height:52px;flex-wrap:wrap}
 .partido-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
 .partido-actions button{padding:6px 10px;font-size:11px;border-radius:7px;cursor:pointer;white-space:nowrap}
+.partido-movil{display:none}
+.pp-ant-btn{width:100%;margin:2px 0 12px;padding:9px;border-radius:9px;background:transparent;border:1px dashed #2a4a7e;color:#8fa3bf;font-size:12.5px;font-weight:700;cursor:pointer}
+.ppm-it{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border:none;border-top:1px solid #1a3a6e;background:transparent;color:#e8eff8;font-size:15px;font-weight:700;text-align:left;cursor:pointer}
+.ppm-it small{display:block;font-size:11.5px;font-weight:500;color:#7c8fae;margin-top:1px}
+.ppm-it .i{font-size:20px;width:26px;text-align:center;flex-shrink:0}
 .th{padding:10px 16px;background:#0d1b3e;border-bottom:1px solid #1a3a6e;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;color:#b4c2d4;letter-spacing:0.05em}
 table{width:100%;border-collapse:collapse}
 th{padding:9px 14px;text-align:left;font-size:11px;font-weight:600;color:#b4c2d4;border-bottom:1px solid #1a3a6e;background:#0d1b3e}
@@ -1361,7 +1366,13 @@ tr:hover td{background:#0d1b3e40}
   #mobile-nav .mn-item{flex:1 1 0;min-width:0!important;padding:0 1px!important;font-size:8.5px!important;white-space:nowrap}
   .plantel-barra{bottom:calc(72px + env(safe-area-inset-bottom,0px))!important}
   #adm-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
-  .partido-actions{flex-wrap:wrap}
+  .partido-actions{display:none!important}
+  .partido-movil{display:flex;gap:8px;width:100%}
+  .partido-movil button{flex:1;padding:11px 8px;font-size:14px;font-weight:800;border-radius:10px;cursor:pointer}
+  .pp-izq{flex-wrap:wrap!important;row-gap:4px!important}
+  .pp-izq .pp-meta{white-space:normal!important;flex-basis:100%;order:5;font-size:12px!important}
+  .pp-izq .pp-resp{order:6;font-size:12px!important}
+  .pp-izq .pp-rival{white-space:normal!important;font-size:15px!important}
   .pj-fila3{grid-template-columns:1fr!important}
   .grp-nombre{flex:1 1 calc(100% - 40px)!important}
   .grp-nombre > div:first-child{white-space:normal!important;font-size:15px!important}
@@ -11745,14 +11756,15 @@ async function loadPP(){
       '<span style="font-size:10px;color:#5a7090;border:1px dashed #2a4060;padding:2px 8px;border-radius:7px;flex-shrink:0">Sin resultado</span>';
     const pid=p.id; const pcod=p.codigo;
     const rivalSafe=(p.rival||'').replace(/'/g,'');
+    PP_FILA[pcod]={p,linkJ,linkDT,rival:rivalSafe,deporte:deporteMap[p.grupo_codigo]||'fútbol',tieneResultado,esBasq:esBasquetSport};
     return '<div class="partido-item-row">'+
 
       // Izquierda — rival, resultado, fecha/grupo, todo en una línea
-      '<div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 260px">'+
+      '<div class="pp-izq" style="display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 260px">'+
         '<span style="font-size:14px;flex-shrink:0">'+sportIcon+'</span>'+
-        '<span style="font-size:13.5px;font-weight:700;color:#f2f6fc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">vs '+(p.rival||'—')+'</span>'+
+        '<span class="pp-rival" style="font-size:13.5px;font-weight:700;color:#f2f6fc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">vs '+(p.rival||'—')+'</span>'+
         resBadge+
-        '<span style="font-size:10.5px;color:#6b84a8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(p.grupo_nombre||'—')+' · '+f+'</span>'+
+        '<span class="pp-meta" style="font-size:10.5px;color:#6b84a8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+(p.grupo_nombre||'—')+' · '+f+'</span>'+
         '<span class="pp-resp" data-cod="'+pcod+'" onclick="ppRespVer(this.dataset.cod)" style="font-size:10.5px;white-space:nowrap;flex-shrink:0"></span>'+
       '</div>'+
 
@@ -11770,6 +11782,11 @@ async function loadPP(){
           ? '<button data-cod="'+pcod+'" data-grupo="'+(p.grupo_codigo||'')+'" data-rival="'+rivalSafe+'" onclick="abrirBoxScore(this.dataset.cod,this.dataset.grupo,this.dataset.rival)" title="Box Score" style="background:#f59e0b14;color:#f5b849;border:1px solid #f59e0b33">🏀</button>'
           : '')+
         '<button class="bd" data-id="'+pid+'" data-rival="'+rivalSafe+'" onclick="elimPartido(this.dataset.id,this.dataset.rival)" title="Eliminar">✕</button>'+
+      '</div>'+
+      // Celular: dos botones grandes (16/12/2026); el resto va al menú
+      '<div class="partido-movil">'+
+        '<button data-cod="'+pcod+'" onclick="ppMenu(this.dataset.cod)" style="background:#22c55e;color:#04101f;border:1px solid #22c55e">📲 Cargar</button>'+
+        '<button data-cod="'+pcod+'" data-rival="'+rivalSafe+'" data-fecha="'+(p.fecha||'')+'" data-deporte="'+(deporteMap[p.grupo_codigo]||'fútbol')+'" onclick="abrirResultadosPP(this.dataset.cod,this.dataset.rival,this.dataset.fecha,this.dataset.deporte)" style="background:#1a3a6e;color:#e8eff8;border:1px solid #2a4a7e">📊 Ver resultados</button>'+
       '</div>'+
       // Indicador del Pulso de este partido (se completa después: ppPulsoLlenar)
       '<div class="pp-pulso" data-cod="'+pcod+'" onclick="pulsoVer(this.dataset.cod)" style="flex-basis:100%;display:none;cursor:pointer"></div>'+
@@ -11789,9 +11806,20 @@ async function loadPP(){
   });
   const clubes=Object.keys(porClub).sort(function(a,b){ return labelPorClub[a].localeCompare(labelPorClub[b]); });
 
+  // Siempre a la vista los 2 últimos partidos de cada división (16/12/2026);
+  // los anteriores quedan plegados en "Ver partidos anteriores".
+  const nPorGrupo={};
+  const listaPartidos=function(arr,key){
+    const rec=[], ant=[];
+    arr.forEach(function(p){ const g=p.grupo_codigo||'-'; nPorGrupo[g]=(nPorGrupo[g]||0)+1; (nPorGrupo[g]<=2?rec:ant).push(p); });
+    const id='pp-ant-'+String(key).replace(/[^a-z0-9]/gi,'');
+    return '<div class="lista-partidos">'+rec.map(renderFilaPartido).join('')+'</div>'+
+      (ant.length?'<button class="pp-ant-btn" onclick="const d=document.getElementById(\''+id+'\');const v=d.style.display===\'none\';d.style.display=v?\'\':\'none\';this.textContent=v?\'▲ Ocultar partidos anteriores\':\'▼ Ver partidos anteriores ('+ant.length+')\'">▼ Ver partidos anteriores ('+ant.length+')</button>'+
+        '<div id="'+id+'" class="lista-partidos" style="display:none;margin-bottom:10px">'+ant.map(renderFilaPartido).join('')+'</div>':'');
+  };
   if(clubes.length<=1){
     // Un solo club en la lista (caso típico de coordinador/técnico) — sin encabezados redundantes
-    lista.innerHTML='<div class="lista-partidos">'+psFilt.map(renderFilaPartido).join('')+'</div>';
+    lista.innerHTML=listaPartidos(psFilt,'unico');
   } else {
     lista.innerHTML=clubes.map(function(key){
       const club=labelPorClub[key];
@@ -11800,7 +11828,7 @@ async function loadPP(){
           '<span style="font-size:13px;font-weight:700;color:#3dd1ff">'+club+'</span>'+
           '<span style="font-size:11px;color:#5a7090">— '+porClub[key].length+' partido'+(porClub[key].length===1?'':'s')+'</span>'+
         '</div>' +
-        '<div class="lista-partidos" style="margin-bottom:10px">'+porClub[key].map(renderFilaPartido).join('')+'</div>';
+        '<div style="margin-bottom:10px">'+listaPartidos(porClub[key],key)+'</div>';
     }).join('');
   }
   ppRespuestasCargar(psFilt);
@@ -11809,6 +11837,32 @@ async function loadPP(){
     const lista=document.getElementById('pp-lista');
     if(lista) lista.innerHTML='<div class="es">Error al cargar: '+e.message+'</div>';
   }
+}
+
+// ── Menú "Cargar" de un partido en el celular (16/12/2026) ──
+let PP_FILA={};
+function ppMenu(cod){
+  const F=PP_FILA[cod]; if(!F) return; const p=F.p;
+  let m=document.getElementById('ppm'); if(m) m.remove();
+  m=document.createElement('div'); m.id='ppm';
+  m.style.cssText='position:fixed;inset:0;background:#000b;z-index:500;display:flex;align-items:flex-end;justify-content:center';
+  m.onclick=e=>{ if(e.target===m) m.remove(); };
+  const f=p.fecha?fechaD(p.fecha).toLocaleDateString('es-AR',{day:'numeric',month:'long'}):'';
+  const it=(i,t,sub,fn,col)=>'<button class="ppm-it" onclick="document.getElementById(\'ppm\').remove();'+fn.replace(/"/g,'&quot;')+'"'+(col?' style="color:'+col+'"':'')+'><span class="i">'+i+'</span><span>'+t+(sub?'<small>'+sub+'</small>':'')+'</span></button>';
+  const a=s=>s.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+  m.innerHTML='<div style="background:#0d1b3e;border:1px solid #1a3a6e;border-radius:16px 16px 0 0;width:min(560px,100%);max-height:88vh;overflow:auto;padding-bottom:env(safe-area-inset-bottom,0px)">'+
+    '<div style="padding:14px 16px 10px"><div style="font-size:16px;font-weight:800;color:#fff">vs '+decEsc(p.rival||'—')+'</div><div style="font-size:12px;color:#7c8fae">'+decEsc(p.grupo_nombre||'')+' · '+f+'</div></div>'+
+    it('📲','Enviar a los jugadores','Link del Post Partido por WhatsApp',"enviarLinkPP('"+a(F.linkJ)+"','"+a(F.rival)+"','jugadores')")+
+    it('📱','Tablet en el club','Cada jugador toca su nombre y responde',"window.open('"+a(F.linkJ+'&modo=tablet&staff='+encodeURIComponent((USUARIO_ACTUAL&&(USUARIO_ACTUAL.nombre||USUARIO_ACTUAL.email))||''))+"','_blank')")+
+    it('🟣','Enviar al DT','Evaluación rápida del plantel',"enviarLinkPP('"+a(F.linkDT)+"','"+a(F.rival)+"','dt')")+
+    it('⚡','Pulso del equipo','Lectura grupal para el próximo entrenamiento',"pulsoVer('"+a(cod)+"')")+
+    it('🔗','Copiar link de jugadores','',"cop('"+a(F.linkJ)+"')")+
+    it('🔗','Copiar link del DT','',"cop('"+a(F.linkDT)+"')")+
+    it('✏️',F.tieneResultado?'Editar resultado':'Cargar resultado','',"abrirEditarResultado('"+a(String(p.id))+"','"+a(cod)+"','"+a(F.deporte)+"')")+
+    (F.esBasq?it('🏀','Box score','',"abrirBoxScore('"+a(cod)+"','"+a(p.grupo_codigo||'')+"','"+a(F.rival)+"')"):'')+
+    it('✕','Eliminar partido','',"elimPartido('"+a(String(p.id))+"','"+a(F.rival)+"')",'#f87171')+
+    '<button class="ppm-it" onclick="document.getElementById(\'ppm\').remove()" style="justify-content:center;color:#8fa3bf">Cerrar</button></div>';
+  document.body.appendChild(m);
 }
 
 async function crearPartido(){
@@ -21845,7 +21899,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='16/12/2026 · 6';
+const SC360_VERSION='16/12/2026 · 7';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
