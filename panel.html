@@ -665,6 +665,7 @@ tr:hover td{background:#0d1b3e40}
       <div data-nav="plantel" class="nav-item" onclick="go('plantel')"><span class="nav-icon">🔮</span> Predicción <span class="ia-badge" title="Esta sección tiene análisis con inteligencia artificial">✦ IA</span></div>
       <div class="nav-rubro">Bienestar</div>
       <div data-nav="recuperacion" class="nav-item" onclick="go('recuperacion')"><span class="nav-icon">🫀</span> Recuperación</div>
+      <div data-nav="fisico" class="nav-item" onclick="go('fisico')"><span class="nav-icon">🏃</span> Pruebas físicas</div>
       <div data-nav="nutricion" class="nav-item" id="nav-nutricion" onclick="go('nutricion')"><span class="nav-icon">🥗</span> Nutrición</div>
       <div class="nav-rubro">Seguimiento</div>
       <div data-nav="alertas" class="nav-item" onclick="go('alertas')"><span class="nav-icon">🔔</span> Alertas <span id="alertas-badge" style="display:none;background:#ef4444;color:#fff;font-size:9px;font-weight:700;padding:1px 5px;border-radius:10px;margin-left:2px">0</span></div>
@@ -2644,6 +2645,21 @@ tr:hover td{background:#0d1b3e40}
       </div><!-- fin cog-evaluacion -->
     </div>
 
+    <div class="screen" id="screen-fisico">
+      <div class="page-title">🏃 Pruebas físicas</div>
+      <div class="page-sub">Cargá las marcas del plantel en un minuto y mirá quién mejoró.</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+        <select id="pf-grupo" onchange="pfCargar()" style="padding:9px 10px;border:1px solid #1a3a6e;border-radius:9px;font-size:13.5px;background:#141f3a;color:#e8eff8;min-width:200px"></select>
+        <input id="pf-fecha" type="date" style="padding:8px 10px;border:1px solid #1a3a6e;border-radius:9px;font-size:13.5px;background:#141f3a;color:#e8eff8">
+      </div>
+      <div id="pf-pruebas" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px"></div>
+      <div style="display:flex;gap:6px;margin-bottom:12px">
+        <button id="pf-tab-ver" onclick="pfModo('ver')" class="btn-p" style="padding:8px 14px;font-size:13px">📊 Ver resultados</button>
+        <button id="pf-tab-cargar" onclick="pfModo('cargar')" class="cb" style="padding:8px 14px;font-size:13px">✏️ Cargar marcas</button>
+      </div>
+      <div id="pf-cuerpo"></div>
+    </div>
+
     <div class="screen" id="screen-recuperacion">
       <div class="page-title">🫀 Ventana de Recuperación</div>
       <div class="page-sub">Cruce HRV · Sueño · Fatiga post-partido por jugador</div>
@@ -3048,6 +3064,7 @@ tr:hover td{background:#0d1b3e40}
       <div id="pj-tablero" style="flex:1;display:flex;flex-direction:column"></div>
       <div id="pj-dti" style="display:flex;flex-direction:column"></div>
       <div id="pj-mejora"></div>
+      <div id="pj-fisico"></div>
       <div id="pj-mpt" style="display:none"></div>
     </div>
 
@@ -4088,7 +4105,7 @@ function go(name){
   if(sb)sb.classList.remove('mobile-open');
   // Sync mobile bottom nav
   document.querySelectorAll('.mn-item').forEach(n=>n.classList.remove('active'));
-  const MN_TAB={perfiljugador:'resultados',roles:'mas',tracking:'mas',plantel:'mas',cognitivo:'mas',entreno:'mas',recuperacion:'mas',nutricion:'mas',racha:'mas',checkin:'mas',estadisticas:'postpartido',planificacion:'decisiones',alertas:'decisiones'};
+  const MN_TAB={perfiljugador:'resultados',roles:'mas',tracking:'mas',plantel:'mas',cognitivo:'mas',entreno:'mas',recuperacion:'mas',fisico:'mas',nutricion:'mas',racha:'mas',checkin:'mas',estadisticas:'postpartido',planificacion:'decisiones',alertas:'decisiones'};
   const mn=document.getElementById('mn-'+(MN_TAB[name]||name));
   if(mn)mn.classList.add('active');
   // Scroll mobile nav so active item is visible
@@ -4108,6 +4125,7 @@ function go(name){
   if(name==='evolucion')loadEvolucion();
   if(name==='tracking')loadTracking();
   if(name==='recuperacion')loadRecuperacion();
+  if(name==='fisico')loadFisico();
   if(name==='nutricion')loadNutricion();
   if(name==='selectivo')loadSelectivo();
   if(name==='gestion')loadResumenGestion();
@@ -8819,7 +8837,7 @@ const NAV_PANTALLA_LABEL={
   grupal:'Informe grupal', plantel:'Informe de plantel y predicciones', roles:'Roles y Desarrollo',
   postpartido:'Post partido', estadisticas:'Estadísticas', evolucion:'Evolución', tracking:'Mental Performance Tracking',
   entreno:'Post entreno', racha:'Racha', cognitivo:'Ejercicios Cognitivos',
-  recuperacion:'Recuperación', nutricion:'Nutrición', planificacion:'Plan de trabajo',
+  recuperacion:'Recuperación', fisico:'Pruebas físicas', nutricion:'Nutrición', planificacion:'Plan de trabajo',
   alertas:'Alertas', selectivo:'Selectivo', scouting:'Scouting', grupos:'Grupos',
   asistencia:'Asistencia', leads:'Leads', crm:'CRM Ventas', usuarios:'Usuarios',
   clubes:'Clubes', gestion:'Resumen de Gestión',
@@ -9138,6 +9156,101 @@ async function cargarResumenGestionClub(){
     renderGestionBox('gp','Grupos con plan cargado','', null, meta('grupos_plan', grupoCodigos.length), gruposConPlan, false, gruposConPlan==null, false, club.label+'|grupos_plan', club.label);
 
   status.textContent = nJugadores+' jugadores evaluados en '+club.label+(club.variantes.length>1?' (agrupando '+club.variantes.length+' variantes de nombre cargadas)':'');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// PRUEBAS FÍSICAS (16/12/2026) — cargar simple, ver simple.
+// Las marcas se toman con la herramienta que use el preparador (app,
+// cronómetro, planilla); acá se cargan y se cruzan con lo mental.
+// ═══════════════════════════════════════════════════════════════════
+const PF_PRUEBAS={
+  sprint10:{n:'Sprint 10 m',u:'s',menor:true,dec:2,ej:'1,85'},
+  sprint30:{n:'Sprint 30 m',u:'s',menor:true,dec:2,ej:'4,70'},
+  cmj:{n:'Salto CMJ',u:'cm',dec:1,ej:'38'},
+  largo:{n:'Salto en largo',u:'cm',dec:0,ej:'230'},
+  yoyo:{n:'Yo-Yo IR1',u:'nivel',dec:1,ej:'16,3'},
+  ift3015:{n:'30-15 IFT',u:'km/h',dec:1,ej:'19,5'},
+  beep:{n:'Beep test',u:'nivel',dec:1,ej:'10,4'}
+};
+let PF={prueba:'sprint30',modo:'ver',jug:[],marcas:[]};
+const pfFmt=(v,k)=>v==null?'—':Number(v).toFixed(PF_PRUEBAS[k].dec).replace('.',',');
+const pfMejor=(a,b,k)=>PF_PRUEBAS[k].menor?a<b:a>b;
+function pfNum(t){ const v=parseFloat(String(t||'').replace(',','.')); return isNaN(v)||v<=0||v>=1000?null:v; }
+async function loadFisico(){
+  const gs=gSort(filtrarGrupos(await q('grupos?order=nombre.asc&habilitado=eq.true')||[]));
+  const sel=document.getElementById('pf-grupo'), val=sel.value;
+  sel.innerHTML=gs.length?gs.map(g=>'<option value="'+g.codigo+'"'+(g.codigo===val?' selected':'')+'>'+gLbl(g)+'</option>').join(''):'<option value="">Sin divisiones</option>';
+  const f=document.getElementById('pf-fecha'); if(!f.value) f.value=segFechaMas(0);
+  document.getElementById('pf-pruebas').innerHTML=Object.keys(PF_PRUEBAS).map(k=>'<button data-k="'+k+'" onclick="pfPrueba(this.dataset.k)" class="pf-chip" style="padding:7px 12px;border-radius:999px;font-size:12.5px;font-weight:700;cursor:pointer;border:1px solid #1a3a6e;background:#141f3a;color:#b4c2d4">'+PF_PRUEBAS[k].n+'</button>').join('');
+  pfPrueba(PF.prueba);
+}
+function pfPrueba(k){ PF.prueba=k; document.querySelectorAll('.pf-chip').forEach(b=>{ const on=b.dataset.k===k; b.style.background=on?'#00c2ff':'#141f3a'; b.style.color=on?'#04101f':'#b4c2d4'; b.style.borderColor=on?'#00c2ff':'#1a3a6e'; }); pfCargar(); }
+function pfModo(m){ PF.modo=m; document.getElementById('pf-tab-ver').className=m==='ver'?'btn-p':'cb'; document.getElementById('pf-tab-cargar').className=m==='cargar'?'btn-p':'cb';
+  ['pf-tab-ver','pf-tab-cargar'].forEach(id=>{ const b=document.getElementById(id); b.style.padding='8px 14px'; b.style.fontSize='13px'; }); pfRender(); }
+async function pfCargar(){
+  const g=document.getElementById('pf-grupo').value, box=document.getElementById('pf-cuerpo');
+  if(!g){ box.innerHTML='<div class="es">Elegí una división.</div>'; return; }
+  box.innerHTML='<div class="es">Cargando…</div>';
+  const [jug,m]=await Promise.all([q('rpc/jugadores_de_grupo',{m:'POST',b:{p_codigo:g}}), q('pruebas_fisicas?grupo_codigo=eq.'+encodeURIComponent(g)+'&prueba=eq.'+PF.prueba+'&order=fecha.asc,creado_en.asc&limit=2000')]);
+  let nombres=(Array.isArray(jug)?jug.map(x=>x.nombre):[]).filter(Boolean);
+  if(!nombres.length){ const rs=await q('resultados?grupo_codigo=eq.'+encodeURIComponent(g)+'&select=jugador_nombre&limit=300');
+    const vis={}; (Array.isArray(rs)?rs:[]).forEach(x=>{ const n=String(x.jugador_nombre||'').trim(); if(n&&!vis[idcNom(n)]){ vis[idcNom(n)]=1; nombres.push(n); } }); }
+  PF.jug=nombres.sort((a,b)=>a.localeCompare(b,'es'));
+  PF.marcas=Array.isArray(m)?m:[]; PF.sinTabla=!Array.isArray(m);
+  pfRender();
+}
+function pfPorJugador(){ const o={}; PF.marcas.forEach(x=>{ const k=idcNom(x.jugador_nombre); (o[k]=o[k]||[]).push(x); }); return o; }
+function pfRender(){
+  const box=document.getElementById('pf-cuerpo'), P=PF_PRUEBAS[PF.prueba], por=pfPorJugador();
+  if(PF.sinTabla){ box.innerHTML='<div class="es">Las pruebas físicas todavía no están activadas en la base.</div>'; return; }
+  if(PF.modo==='cargar'){
+    box.innerHTML='<div class="dsh-card" style="margin:0"><div style="font-size:12.5px;color:#94a3b8;margin-bottom:10px">'+P.n+' · en '+P.u+(P.menor?' (menos es mejor)':'')+'. Escribí solo las marcas de los que hicieron la prueba; los demás, en blanco.</div>'+
+      (PF.jug.length?PF.jug.map((n,i)=>{ const L=por[idcNom(n)]||[], ult=L.length?L[L.length-1]:null;
+        return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #1a3a6e"><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:700;color:#e8eff8">'+decEsc(n)+'</div><div style="font-size:11px;color:#7c8fae">'+(ult?'última: '+pfFmt(ult.valor,PF.prueba)+' '+P.u+' · '+mptFecha(ult.fecha):'sin marcas')+'</div></div>'+
+          '<input class="pf-in" data-n="'+decEsc(n)+'" inputmode="decimal" placeholder="'+P.ej+'" style="width:92px;padding:10px;border-radius:9px;border:1px solid #1a3a6e;background:#0a1024;color:#fff;font-size:16px;text-align:center"><span style="font-size:12px;color:#7c8fae;width:34px">'+P.u+'</span></div>'; }).join('')
+        :'<div class="es">No hay jugadores en esta división (tienen que haber hecho el test inicial).</div>')+
+      '<button class="btn-p" id="pf-guardar" onclick="pfGuardar()" style="width:100%;margin-top:12px;padding:12px;font-size:14px">Guardar marcas</button></div>';
+    box.querySelectorAll('.pf-in').forEach(inp=>inp.oninput=()=>{ const n=[...box.querySelectorAll('.pf-in')].filter(x=>pfNum(x.value)!=null).length; document.getElementById('pf-guardar').textContent=n?'Guardar '+n+' marca'+(n>1?'s':'')+' ✓':'Guardar marcas'; });
+    return;
+  }
+  // VER: una fila por jugador con su última marca, la anterior y si mejoró
+  const filas=Object.values(por).map(L=>{ const u=L[L.length-1], a=L.length>1?L[L.length-2]:null, best=L.reduce((x,y)=>pfMejor(y.valor,x.valor,PF.prueba)?y:x);
+    return {n:u.jugador_nombre,u,a,best,record:L.length>1&&best===u}; })
+    .sort((x,y)=>pfMejor(x.u.valor,y.u.valor,PF.prueba)?-1:1);
+  if(!filas.length){ box.innerHTML='<div class="es">Todavía no hay marcas de '+P.n+' en esta división. Tocá <b>✏️ Cargar marcas</b>.</div>'; return; }
+  const vals=filas.map(f=>Number(f.u.valor)), prom=vals.reduce((a,b)=>a+b,0)/vals.length;
+  const mej=filas.filter(f=>f.a&&pfMejor(f.u.valor,f.a.valor,PF.prueba)).length, conA=filas.filter(f=>f.a).length;
+  box.innerHTML='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px">'+
+      '<div class="dsh-card" style="margin:0;text-align:center"><div style="font-size:26px;font-weight:900;color:#fff">'+pfFmt(prom,PF.prueba)+' <span style="font-size:13px;color:#7c8fae">'+P.u+'</span></div><div style="font-size:11.5px;color:#94a3b8">promedio del plantel</div></div>'+
+      '<div class="dsh-card" style="margin:0;text-align:center"><div style="font-size:26px;font-weight:900;color:#22c55e">'+(conA?mej+'/'+conA:'—')+'</div><div style="font-size:11.5px;color:#94a3b8">mejoraron respecto a la anterior</div></div>'+
+      '<div class="dsh-card" style="margin:0;text-align:center"><div style="font-size:26px;font-weight:900;color:#f5c542">'+pfFmt(filas[0].u.valor,PF.prueba)+' <span style="font-size:13px;color:#7c8fae">'+P.u+'</span></div><div style="font-size:11.5px;color:#94a3b8">mejor marca · '+decEsc(String(filas[0].n).split(' ')[0])+'</div></div></div>'+
+    '<div class="dsh-card" style="margin:0;padding:6px 12px">'+filas.map((f,i)=>{ let ch='';
+      if(f.a){ const d=Number(f.u.valor)-Number(f.a.valor), bien=pfMejor(f.u.valor,f.a.valor,PF.prueba), igual=Math.abs(d)<1e-9;
+        ch='<span style="font-size:12px;font-weight:800;color:'+(igual?'#94a3b8':bien?'#22c55e':'#f87171')+'">'+(igual?'=':(bien?'▲ ':'▼ ')+pfFmt(Math.abs(d),PF.prueba))+'</span>'; }
+      return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;'+(i?'border-top:1px solid #1a3a6e':'')+'"><span style="width:22px;font-size:12px;color:#7c8fae;text-align:right">'+(i+1)+'</span>'+
+        '<div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:700;color:#e8eff8">'+decEsc(f.n)+(f.record?' <span style="font-size:10.5px;color:#f5c542;font-weight:800">🏅 RÉCORD</span>':'')+'</div><div style="font-size:11px;color:#7c8fae">'+mptFecha(f.u.fecha)+(f.a?' · antes '+pfFmt(f.a.valor,PF.prueba):'')+'</div></div>'+
+        '<b style="font-size:17px;color:#fff;white-space:nowrap">'+pfFmt(f.u.valor,PF.prueba)+' <span style="font-size:11px;color:#7c8fae;font-weight:600">'+P.u+'</span></b><span style="width:70px;text-align:right">'+ch+'</span></div>'; }).join('')+'</div>';
+}
+async function pfGuardar(){
+  const g=document.getElementById('pf-grupo').value, fecha=document.getElementById('pf-fecha').value||segFechaMas(0);
+  const ins=[...document.querySelectorAll('#pf-cuerpo .pf-in')], malas=ins.filter(x=>x.value.trim()&&pfNum(x.value)==null);
+  if(malas.length){ malas[0].focus(); alert('Revisá la marca de '+malas[0].dataset.n+' (solo números, por ejemplo '+PF_PRUEBAS[PF.prueba].ej+').'); return; }
+  const filas=ins.filter(x=>pfNum(x.value)!=null).map(x=>({grupo_codigo:g,jugador_nombre:x.dataset.n,prueba:PF.prueba,valor:pfNum(x.value),fecha,cargado_por:(USUARIO_ACTUAL&&(USUARIO_ACTUAL.nombre||USUARIO_ACTUAL.email))||null}));
+  if(!filas.length){ alert('No cargaste ninguna marca.'); return; }
+  const b=document.getElementById('pf-guardar'); b.disabled=true; b.textContent='Guardando…';
+  const r=await q('pruebas_fisicas',{m:'POST',b:filas,h:{'Prefer':'return=minimal'}});
+  b.disabled=false;
+  if(r===null||Array.isArray(r)){ await pfCargar(); pfModo('ver'); } else { b.textContent='Guardar marcas'; alert('No se pudieron guardar las marcas. Probá de nuevo.'); }
+}
+// Perfil del jugador: sus pruebas físicas (última marca y cambio)
+async function pjFisicoRender(r,filtro){
+  const box=document.getElementById('pj-fisico'); if(!box) return; box.innerHTML='';
+  const m=await q('pruebas_fisicas?'+filtro+'&order=fecha.asc&limit=300'); if(PJ_ACTUAL!==r||!Array.isArray(m)||!m.length) return;
+  const por={}; m.forEach(x=>{ (por[x.prueba]=por[x.prueba]||[]).push(x); });
+  box.innerHTML='<div class="dsh-card" style="margin-top:12px"><div class="dsh-card-t">🏃 Pruebas físicas</div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px">'+
+    Object.keys(PF_PRUEBAS).filter(k=>por[k]).map(k=>{ const L=por[k], u=L[L.length-1], a=L.length>1?L[L.length-2]:null, bien=a&&pfMejor(u.valor,a.valor,k), igual=a&&Number(u.valor)===Number(a.valor);
+      return '<div style="background:#0a1024;border:1px solid #1a3a6e;border-radius:10px;padding:10px"><div style="font-size:11.5px;color:#94a3b8">'+PF_PRUEBAS[k].n+'</div><div style="font-size:22px;font-weight:900;color:#fff">'+pfFmt(u.valor,k)+' <span style="font-size:11px;color:#7c8fae">'+PF_PRUEBAS[k].u+'</span></div>'+
+        '<div style="font-size:11px;color:'+(!a||igual?'#7c8fae':bien?'#22c55e':'#f87171')+'">'+(a?(igual?'igual que antes':(bien?'▲ mejoró':'▼ bajó')+' (antes '+pfFmt(a.valor,k)+')'):mptFecha(u.fecha))+'</div></div>'; }).join('')+'</div></div>';
 }
 
 async function loadRecuperacion(){
@@ -21012,7 +21125,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='16/12/2026 · 9';
+const SC360_VERSION='16/12/2026 · 10';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
@@ -21413,6 +21526,7 @@ async function cargarMPT(r){
     MPT_ST.tablaOk=Array.isArray(ints);
     MPT_ST.ints=Array.isArray(ints)?ints:[]; MPT_ST.tests=Array.isArray(tests)?tests:[]; MPT_ST.pp=Array.isArray(pp)?pp:[]; MPT_ST.dt=Array.isArray(dtPJ)?dtPJ:[];
     try{ pjMejoraRender(); }catch(e){}
+    try{ pjFisicoRender(r,filtro); }catch(e){}
     try{ const el=document.getElementById('pj-lectura-pp'); if(el){ const n=MPT_ST.pp.length, u=n?MPT_ST.pp[n-1].fecha:null;
       const d=u?Math.floor((Date.now()-new Date(String(u).slice(0,10)+'T12:00:00').getTime())/86400000):null;
       el.innerHTML='⚽ Post Partido: <b>'+n+'</b>'+(n?' · el último hace '+d+' día'+(d===1?'':'s'):' · sin cargar')+(n&&n<3?' · <span style="color:#f59e0b">pocos datos</span>':''); } }catch(e){}

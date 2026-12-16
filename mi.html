@@ -313,6 +313,15 @@ function armar(R){
   if(ant&&ant.disp!=null&&y.disp!=null&&y.disp-ant.disp>=1) dest.push({c:'s1',k:'MI EVOLUCIÓN',big:'+'+(y.disp-ant.disp),u:'',t:'Subí '+(y.disp-ant.disp)+' puntos de disponibilidad desde '+mes(ant.fecha)});
   const pp=(R.pp||[]).filter(x=>x.pct!=null);
   if(pp.length>=2){ const b=pp.reduce((a,c)=>c.pct>a.pct?c:a); dest.push({c:'s2',k:'MEJOR PARTIDO',big:(b.pct/10).toFixed(1).replace('.',','),u:'/10',t:'Mi mejor partido mental de la temporada'+(b.rival?': vs '+b.rival:'')}); }
+  // Pruebas físicas: récord (si la última es su mejor marca) o su primera marca
+  const PFM={sprint10:['Sprint 10 m','s',1,2],sprint30:['Sprint 30 m','s',1,2],cmj:['Salto CMJ','cm',0,1],largo:['Salto en largo','cm',0,0],yoyo:['Yo-Yo','nivel',0,1],ift3015:['30-15 IFT','km/h',0,1],beep:['Beep test','nivel',0,1]};
+  const fisPor={}; (R.fisico||[]).forEach(x=>{ if(PFM[x.prueba]) (fisPor[x.prueba]=fisPor[x.prueba]||[]).push(x); });
+  const fisUlt=[];
+  Object.keys(PFM).forEach(k=>{ const L=fisPor[k]; if(!L) return; const P=PFM[k], u=L[L.length-1], fmt=v=>Number(v).toFixed(P[3]).replace('.',',');
+    const best=L.reduce((a,c)=>(P[2]?Number(c.valor)<Number(a.valor):Number(c.valor)>Number(a.valor))?c:a);
+    fisUlt.push({n:P[0],v:fmt(u.valor),u:P[1]});
+    if(L.length>1&&best===u&&Number(u.valor)!==Number(L[L.length-2].valor)) dest.push({c:'s3',k:'NUEVO RÉCORD',big:fmt(u.valor),u:P[1],t:P[0]+', mi mejor marca'});
+    else if(L.length===1) dest.push({c:'s3',k:'MI MARCA',big:fmt(u.valor),u:P[1],t:P[0]}); });
   if(R.reaccion&&R.reaccion.mejor) dest.push({c:'s4',k:'REACCIÓN',big:String(Math.round(R.reaccion.mejor)),u:'ms',t:'Mi tiempo de reacción más rápido'});
   let crec=[];
   if(ant&&ant.dims) crec=Object.keys(dims).filter(k=>DIM_L[k]&&ant.dims[k]!=null&&dims[k]-ant.dims[k]>0.15).sort((a,b)=>(dims[b]-ant.dims[b])-(dims[a]-ant.dims[a])).slice(0,2).map(k=>DIM_L[k]);
@@ -323,7 +332,7 @@ function armar(R){
   return {nombre:y.nombre,club:y.club||'',pos:y.pos||'',posAbr:posAbr(y.pos),cat:y.cat||'',disp:y.disp,foto:y.foto_url,escudo:y.escudo,
     edad,altura:f.mostrar_altura?f.altura:null,peso:f.mostrar_peso?f.peso:null,fis:f,
     fortalezas:fort,consigna:CONSIGNA[baja]||CONSIGNA.regulacion,disc:DISC_P[String(y.disc||'').charAt(0)]||null,modo:MODO_P[y.modo]||null,
-    ant,crec,pp,destacados:dest,pendientes:pend,hab,obj:R.obj||[],grupo:y.grupo_codigo};
+    ant,crec,pp,destacados:dest,fisUlt,pendientes:pend,hab,obj:R.obj||[],grupo:y.grupo_codigo};
 }
 
 function pintar(){
@@ -351,6 +360,8 @@ function pintar(){
   if(D.pp.length>=2){ const W=300,H=60, mx=Math.max(...D.pp.map(p=>p.pct)), mn=Math.min(...D.pp.map(p=>p.pct)), r=Math.max(10,mx-mn);
     const pts=D.pp.map((p,i)=>[(i/(D.pp.length-1))*W, H-6-((p.pct-mn)/r)*(H-12)]);
     $('evo').insertAdjacentHTML('beforeend','<div style="margin-top:16px;font-family:var(--cond);font-weight:800;font-size:16px">Mis partidos</div><svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:60px;margin-top:6px"><polyline fill="none" stroke="#00c2ff" stroke-width="2.5" stroke-linejoin="round" points="'+pts.map(p=>p.join(',')).join(' ')+'"/>'+pts.map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.2" fill="#00c2ff"/>').join('')+'</svg><div style="font-size:11.5px;color:var(--tx2)">'+D.pp.length+' partidos cargados</div>'); }
+  if(D.fisUlt&&D.fisUlt.length) $('evo').insertAdjacentHTML('beforeend','<div style="margin-top:16px;font-family:var(--cond);font-weight:800;font-size:16px">Mis marcas físicas</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">'+
+    D.fisUlt.map(f=>'<div style="background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px"><div style="font-size:11.5px;color:var(--tx2)">'+esc(f.n)+'</div><div style="font-family:var(--cond);font-weight:900;font-size:24px">'+esc(f.v)+' <small style="font-size:13px;color:var(--tx2)">'+esc(f.u)+'</small></div></div>').join('')+'</div>');
   $('consigna-t').textContent=D.consigna[0]; $('consigna-d').textContent=D.consigna[1];
   $('ejer').innerHTML=D.hab.length?D.hab.map(t=>'<a class="item" style="text-decoration:none;color:inherit" href="'+D.pendientes.find(p=>p.ic==='🧠').href+'"><div class="ic" style="background:rgba(0,194,255,.12)">'+EJ_L[t][0]+'</div><div><b>'+EJ_L[t][1]+'</b><small>'+EJ_L[t][2]+'</small></div><span class="go">Jugar →</span></a>').join('')
     :'<div class="item" style="cursor:default"><div class="ic" style="background:rgba(0,194,255,.12)">🧠</div><div><b>Sin ejercicios pendientes</b><small>Cuando tu entrenador te habilite uno, aparece acá</small></div></div>';
@@ -514,6 +525,7 @@ const DEMO_DATA={ok:true,yo:{id:'demo',nombre:'Tomás Rivero',club:'Club Demo',p
   antes:{disp:84,fecha:'2026-07-20',dims:{competitividad:4.8,motivacion:4.7,confianza:4.1,atencion:3.8,regulacion:3.5,decision:4,liderazgo:4,consistencia:3.9,autoconocimiento:4.1,metacognicion:4,potencial:4.4,desempeno:4}},
   fis:{altura:174,peso:66,mostrar_altura:true,mostrar_peso:true},
   pp:[{pct:72,rival:'Atlético Norte'},{pct:78,rival:'Sportivo Sur'},{pct:86,rival:'Mitre'},{pct:81,rival:'Unión'}],
+  fisico:[{prueba:'sprint30',valor:4.85,fecha:'2026-10-01'},{prueba:'sprint30',valor:4.70,fecha:'2026-12-15'},{prueba:'cmj',valor:38,fecha:'2026-12-15'}],
   pend_pp:[{codigo:'X',rival:'Atlético Sur',fecha:'2026-12-14'}],reaccion:{mejor:245,n:6},hab:['seguimiento_multiple','cambio_regla'],obj:[{objetivo:'Pedir la pelota después de un error',meta:5,n:3}]};
 
 (async function init(){
