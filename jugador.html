@@ -211,6 +211,13 @@ async function init() {
     return;
   }
 
+  // Mi SC360 (16/12/2026): el perfil del jugador ahora es su app con clave.
+  // Este link queda solo para los ejercicios (entrenar / hab); el resto va a Mi SC360.
+  if (!entrenar && !habId) {
+    location.replace('/mi.html?t=' + encodeURIComponent(token));
+    return;
+  }
+
   // Cargar resultado por token — primero por token_perfil (caso normal),
   // y si no aparece nada, probamos por id (caso del jugador que todavía
   // no tiene token_perfil generado, donde el link usa su id como respaldo)
@@ -724,8 +731,10 @@ function iniciarEjercicioLibre(tipo){
 }
 
 function volverAlPerfil(){
-  document.querySelector('.header-sub').textContent = 'Mi Perfil';
-  renderPerfil(PERFIL_ACTUAL, PERFIL_OBJETIVOS);
+  // Al terminar los ejercicios vuelve a su app Mi SC360 (con clave), no al perfil viejo
+  const t = JUG_TOKEN || (PERFIL_ACTUAL && PERFIL_ACTUAL.id) || '';
+  if (t) { location.href = '/mi.html?t=' + encodeURIComponent(t); return; }
+  location.href = '/mi.html';
 }
 
 // WhatsApp de destino por servicio — reemplazar por los números reales de Sport Coaching Pro

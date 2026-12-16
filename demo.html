@@ -19614,7 +19614,7 @@ async function importarCSV() {
 // COMPARTIR PERFIL POR WHATSAPP
 // ═══════════════════════════════════════════════════════════════
 function compartirPerfil(token, nombre, baseUrl) {
-  const url = baseUrl + '?token=' + token;
+  const url = String(baseUrl).replace('jugador.html','mi.html') + '?t=' + token;
   const msg = encodeURIComponent(
     '¡Hola ' + nombre + '! 👋\n\n' +
     'Te comparto tu perfil de rendimiento mental en Sport Coaching 360 🧠⚽\n\n' +
@@ -21906,7 +21906,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='16/12/2026 · 8';
+const SC360_VERSION='16/12/2026 · 9';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
