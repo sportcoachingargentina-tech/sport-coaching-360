@@ -5211,7 +5211,7 @@ async function subirEscudo(file,clave){
       const c=document.createElement('canvas'); c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h); c.toBlob(b=>resolve(b),'image/png'); };
     img.onerror=reject; img.src=e.target.result; }; rd.onerror=reject; rd.readAsDataURL(file); });
   const nombre='escudo_'+String(clave||'club').replace(/[^a-z0-9]/gi,'_').toLowerCase()+'_'+Date.now()+'.png';
-  const r=await fetch(SB_URL+'/storage/v1/object/fotos-jugadores/'+nombre,{method:'POST',headers:{'apikey':SK,'Authorization':'Bearer '+SK,'Content-Type':'image/png'},body:blob});
+  const r=await fetch(SB_URL+'/storage/v1/object/fotos-jugadores/'+nombre,{method:'POST',headers:{'apikey':SK,'Authorization':'Bearer '+(USER_ACCESS_TOKEN||SK),'Content-Type':'image/png'},body:blob});
   if(!r.ok) throw new Error('Error al subir ('+r.status+')');
   return SB_URL+'/storage/v1/object/public/fotos-jugadores/'+nombre;
 }
@@ -17639,7 +17639,7 @@ async function subirFotoJugador() {
     const fileName = 'jugador_' + id + '_' + Date.now() + '.jpg';
     const uploadResp = await fetch(SB_URL + '/storage/v1/object/fotos-jugadores/' + fileName, {
       method: 'POST',
-      headers: { 'apikey': SK, 'Authorization': 'Bearer ' + SK, 'Content-Type': 'image/jpeg' },
+      headers: { 'apikey': SK, 'Authorization': 'Bearer ' + (USER_ACCESS_TOKEN||SK), 'Content-Type': 'image/jpeg' },
       body: comprimida
     });
 
@@ -21776,7 +21776,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='15/12/2026 · 3';
+const SC360_VERSION='16/12/2026 · 1';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
