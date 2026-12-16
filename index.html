@@ -134,6 +134,30 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
       <h2 style="margin-bottom:8px">CUPO COMPLETO</h2>
       <p style="font-size:14px;color:#8fa3bf;line-height:1.55">Esta división completó su cupo de jugadores. Ya le avisamos a Sport Coaching 360 para habilitarte. Probá de nuevo más tarde con el mismo link.</p>
     </div>
+    <div class="cover-card" id="cons-box" style="display:none">
+      <div style="text-align:center;font-size:34px;margin-bottom:4px">✍️</div>
+      <h2 style="text-align:center">AUTORIZACIÓN DE TU MAMÁ, PAPÁ O TUTOR</h2>
+      <p style="font-size:14px;color:#8fa3bf;line-height:1.5;margin:-2px 0 14px">Como sos menor de 18, antes de empezar necesitamos que un adulto responsable lo autorice. Es una sola vez.</p>
+      <div style="display:flex;gap:6px;margin-bottom:14px">
+        <button type="button" id="cons-tab-aca" onclick="consModo('aca')" style="flex:1;padding:9px 6px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #00c2ff;background:#00c2ff;color:#04122b">Está conmigo</button>
+        <button type="button" id="cons-tab-wa" onclick="consModo('wa')" style="flex:1;padding:9px 6px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #2a4a7e;background:transparent;color:#e8eff8">Mandarle por WhatsApp</button>
+      </div>
+      <div id="cons-aca">
+        <div class="fg"><label>Nombre y apellido del adulto</label><input id="cons-tutor" placeholder="Ej: Laura Gómez" oninput="consValidar()"/></div>
+        <div class="fg"><label>Vínculo</label>
+          <select id="cons-vinculo" onchange="consValidar()"><option value="">Elegí</option><option value="madre">Madre</option><option value="padre">Padre</option><option value="tutor_legal">Tutor/a legal</option><option value="otro">Otro</option></select></div>
+        <p style="font-size:12.5px;color:#8fa3bf;line-height:1.5;margin:0 0 10px">Sport Coaching 360 mide y entrena el rendimiento mental deportivo: un test, seguimiento después de partidos y entrenos, y ejercicios cognitivos. Solo lo ve el cuerpo técnico y la coordinación del club. No es un diagnóstico clínico.</p>
+        <label style="display:flex;gap:8px;align-items:flex-start;font-size:13.5px;color:#e8eff8;line-height:1.45;margin-bottom:12px;cursor:pointer"><input type="checkbox" id="cons-check" onchange="consValidar()" style="margin-top:3px;width:auto"/> <span>Soy el adulto responsable y autorizo el uso de Sport Coaching 360 para <b id="cons-nom"></b>.</span></label>
+        <button class="btn-start" id="cons-ok" disabled onclick="consGuardar()" style="opacity:.5">AUTORIZAR Y EMPEZAR</button>
+      </div>
+      <div id="cons-wa" style="display:none">
+        <p style="font-size:14px;color:#e8eff8;line-height:1.5;margin:0 0 12px">Mandale el link a tu mamá, papá o tutor. Cuando lo confirme, tocá <b>Ya autorizó</b> y arrancás el test.</p>
+        <a id="cons-wa-link" class="btn-start" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;background:#25d366;margin-bottom:10px">ENVIAR POR WHATSAPP</a>
+        <button class="btn-start" onclick="consRevisar()" style="background:transparent;border:1px solid #00c2ff;color:#00c2ff">YA AUTORIZÓ</button>
+        <div id="cons-wa-msg" style="display:none;color:#f59e0b;font-size:13px;margin-top:10px;text-align:center"></div>
+      </div>
+      <a href="javascript:void(0)" onclick="mostrarAcceso('datos')" style="display:block;text-align:center;margin-top:14px;font-size:13px;color:#8fa3bf">← Volver a mis datos</a>
+    </div>
     <div class="cover-card" id="datos-box">
       <h2>TUS DATOS</h2>
       <div class="fg-row">
@@ -465,6 +489,7 @@ function mostrarAcceso(modo,msg){
   var cod=document.getElementById('codigo-box'), cupo=document.getElementById('cupo-box'), datos=document.getElementById('datos-box'), btn=document.getElementById('btn-comenzar');
   cod.style.display=modo==='codigo'?'':'none';
   cupo.style.display=modo==='cupo'?'':'none';
+  var cons=document.getElementById('cons-box'); if(cons) cons.style.display=modo==='cons'?'':'none';
   datos.style.display=modo==='datos'?'':'none';
   btn.style.display=modo==='datos'?'':'none';
   var err=document.getElementById('codigo-err');
@@ -498,6 +523,18 @@ function startTest(){
     });
     return;
   }
+  // Menores de 18: autorización de un adulto antes del test (16/12/2026).
+  // No se pide si la división ya la declaró el club o si el jugador ya la tiene.
+  var nomCons=nombre+' '+document.getElementById('f-apellido').value.trim();
+  if(tokenActivo&&fnac.edad!=null&&fnac.edad<18&&!tokenActivo.consentimiento_club&&startTest.consNombre!==nomCons){
+    if(VERIFICANDO_CUPO) return; VERIFICANDO_CUPO=true;
+    sbRpc('sc_consentimiento_estado',{p_grupo:tokenActivo.codigo,p_nombre:nomCons}).then(function(r){
+      VERIFICANDO_CUPO=false;
+      if(r===true||(r&&r.__error)){ startTest.consNombre=nomCons; startTest(); return; }   // con error técnico no se frena al jugador
+      consAbrir(nomCons);
+    });
+    return;
+  }
   playerInfo={nombre:nombre+' '+document.getElementById('f-apellido').value.trim(),edad:fnac.edad,fnac:fnac.iso,pos:document.getElementById('f-pos').value,deporte:document.getElementById('f-deporte').value,club:document.getElementById('f-club').value,cat:document.getElementById('f-cat').value};
   if(tokenActivo){ if(tokenActivo.club) playerInfo.club=tokenActivo.club; if(catDeGrupo(tokenActivo)) playerInfo.cat=catDeGrupo(tokenActivo); }
   // Buscar si tiene evaluación previa habilitada para segunda evaluación
@@ -508,6 +545,43 @@ function startTest(){
   }
   current=0;answers=new Array(TOTAL).fill(null);
   renderQ();showScreen('s-test');
+}
+
+// ── Autorización de menores ──
+var CONS_NOMBRE='';
+function consAbrir(nom){
+  CONS_NOMBRE=nom;
+  document.getElementById('cons-nom').textContent=nom;
+  var url=location.origin+location.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/')+'consentimiento.html?g='+encodeURIComponent(tokenActivo.codigo)+'&n='+encodeURIComponent(nom);
+  var txt='Hola! Para hacer el test de rendimiento mental de '+(tokenActivo.club||'mi club')+' necesito tu autorización. Es un minuto: '+url;
+  document.getElementById('cons-wa-link').href='https://wa.me/?text='+encodeURIComponent(txt);
+  document.getElementById('cons-wa-msg').style.display='none';
+  consModo('aca'); consValidar(); mostrarAcceso('cons');
+}
+function consModo(m){
+  document.getElementById('cons-aca').style.display=m==='aca'?'':'none';
+  document.getElementById('cons-wa').style.display=m==='wa'?'':'none';
+  [['aca','cons-tab-aca'],['wa','cons-tab-wa']].forEach(function(x){ var b=document.getElementById(x[1]); var on=x[0]===m;
+    b.style.background=on?'#00c2ff':'transparent'; b.style.color=on?'#04122b':'#e8eff8'; b.style.borderColor=on?'#00c2ff':'#2a4a7e'; });
+}
+function consValidar(){
+  var ok=document.getElementById('cons-tutor').value.trim().length>=3&&document.getElementById('cons-vinculo').value&&document.getElementById('cons-check').checked;
+  var b=document.getElementById('cons-ok'); b.disabled=!ok; b.style.opacity=ok?1:.5;
+}
+function consGuardar(){
+  var b=document.getElementById('cons-ok'); b.disabled=true; b.textContent='GUARDANDO...';
+  sbRpc('sc_consentimiento_previo',{p_grupo:tokenActivo.codigo,p_nombre:CONS_NOMBRE,p_tutor_nombre:document.getElementById('cons-tutor').value.trim(),p_vinculo:document.getElementById('cons-vinculo').value,p_medio:'en_test',p_user_agent:navigator.userAgent}).then(function(r){
+    b.textContent='AUTORIZAR Y EMPEZAR';
+    if(r===true){ startTest.consNombre=CONS_NOMBRE; mostrarAcceso('datos'); startTest(); return; }
+    b.disabled=false; alert('No se pudo guardar la autorización. Probá de nuevo en un momento.');
+  });
+}
+function consRevisar(){
+  var m=document.getElementById('cons-wa-msg');
+  sbRpc('sc_consentimiento_estado',{p_grupo:tokenActivo.codigo,p_nombre:CONS_NOMBRE}).then(function(r){
+    if(r===true){ startTest.consNombre=CONS_NOMBRE; mostrarAcceso('datos'); startTest(); return; }
+    m.style.display=''; m.textContent=(r&&r.__error)?'No pudimos verificar. Revisá tu conexión y probá de nuevo.':'Todavía no figura la autorización. Pedile que abra el link y toque Confirmar.';
+  });
 }
 
 function avisarPedidoCupo(nombre,r){

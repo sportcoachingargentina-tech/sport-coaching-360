@@ -86,12 +86,19 @@ async function init(){
   const params=new URLSearchParams(window.location.search);
   const token=params.get('token');
   TOKEN=token||'';
-  if(!token){
+  // Link enviado desde el test, antes de que exista el perfil (16/12/2026)
+  GRUPO=params.get('g')||''; NOMBRE_PREVIO=(params.get('n')||'').trim();
+  let data=[];
+  if(!token && GRUPO && NOMBRE_PREVIO){
+    const g=await rpcPub('sc_grupo_publico',{p_codigo:GRUPO});
+    if(g&&g.codigo) data=[{jugador_nombre:NOMBRE_PREVIO, jugador_club:g.club||''}];
+  } else if(token){
+    const perfil=await rpcPub('sc_perfil_publico',{p_token:token});
+    data=perfil&&perfil.id?[perfil]:[];
+  } else {
     app.innerHTML='<div class="err">Este link no es válido.<br>Pedile al club que te lo reenvíe.</div>';
     return;
   }
-  const perfil=await rpcPub('sc_perfil_publico',{p_token:token});
-  const data=perfil&&perfil.id?[perfil]:[];
   if(!data||!data.length){
     app.innerHTML='<div class="err">No encontramos el perfil asociado a este link.<br>Pedile al club que te lo reenvíe.</div>';
     return;
@@ -138,22 +145,25 @@ async function init(){
 
 // Se guarda con una función de la base: la página ya no puede leer ni modificar
 // la tabla de consentimientos (datos del tutor), solo registrar este.
-let TOKEN='';
+let TOKEN='', GRUPO='', NOMBRE_PREVIO='';
 async function enviar(){
   const btn=document.getElementById('btn-enviar');
   btn.disabled=true; btn.textContent='Enviando...';
   let ok=false;
   try{
-    const r=await fetch(SB_URL+'/rest/v1/rpc/sc_registrar_consentimiento',{
+    const tutor=document.getElementById('f-nombre').value.trim();
+    const r=await fetch(SB_URL+'/rest/v1/rpc/'+(TOKEN?'sc_registrar_consentimiento':'sc_consentimiento_previo'),{
       method:'POST',
       headers:{'apikey':SK,'Authorization':'Bearer '+SK,'Content-Type':'application/json'},
-      body:JSON.stringify({p_token:TOKEN,p_tutor_nombre:document.getElementById('f-nombre').value.trim(),p_vinculo:VINCULO,p_user_agent:navigator.userAgent})
+      body:JSON.stringify(TOKEN
+        ?{p_token:TOKEN,p_tutor_nombre:tutor,p_vinculo:VINCULO,p_user_agent:navigator.userAgent}
+        :{p_grupo:GRUPO,p_nombre:NOMBRE_PREVIO,p_tutor_nombre:tutor,p_vinculo:VINCULO,p_medio:'link_whatsapp',p_user_agent:navigator.userAgent})
     });
     ok = r.ok && (await r.json())===true;
   }catch(e){ console.error('Error de red:',e); }
   const app=document.getElementById('app');
   if(ok){
-    app.innerHTML='<div class="ok"><div class="ic">✅</div><h1 style="text-align:center">¡Listo!</h1><div class="sub" style="text-align:center">Tu autorización quedó registrada. Gracias.</div></div>';
+    app.innerHTML='<div class="ok"><div class="ic">✅</div><h1 style="text-align:center">¡Listo!</h1><div class="sub" style="text-align:center">Tu autorización quedó registrada. Gracias.'+(TOKEN?'':' Avisale que ya puede tocar <b>Ya autorizó</b> y empezar el test.')+'</div></div>';
   } else {
     btn.disabled=false; btn.textContent='Confirmar autorización';
     alert('Hubo un problema al guardar. Probá de nuevo en un momento.');

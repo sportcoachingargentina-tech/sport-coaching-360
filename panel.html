@@ -4206,6 +4206,7 @@ async function loadG(){
         <button class="cb" onclick="editarDeporteGrupo('${g.id}','${g.deporte||'fútbol'}')" title="Corregir deporte" style="padding:4px 8px;font-size:11px">🏉 ${g.deporte||'fútbol'}</button>
         <button class="cb" onclick="editarLogoGrupo('${g.id}','${(g.logo_url||'').replace(/'/g,"\\'")}')" title="Cambiar escudo" style="padding:4px 8px;font-size:11px">🖼 Escudo</button>
         ${esAdm?(()=>{ const u=(jugG[g.codigo]||new Set()).size, cp=g.cupo||35, lleno=u>=cp, cerca=u>=cp-3; return `<button class="cb" onclick="editarCupoGrupo('${g.id}',${cp},${u})" title="Cupo de jugadores de la división (jugadores distintos con test / cupo)" style="padding:4px 8px;font-size:11px;${lleno?'color:#ef4444;border-color:#ef444466':cerca?'color:#f59e0b;border-color:#f59e0b66':''}">👥 ${u}/${cp}</button>`; })():''}
+        ${(esAdm||(USUARIO_ACTUAL&&USUARIO_ACTUAL.rol==='coordinador'))?`<button class="cb" onclick="togConsClub('${g.id}',${!g.consentimiento_club})" title="${g.consentimiento_club?'El club declaró que tiene las autorizaciones firmadas: a los menores no se les pide en el test':'A los menores de 18 se les pide la autorización de un adulto antes del test'}" style="padding:4px 8px;font-size:11px;${g.consentimiento_club?'color:#22c55e;border-color:#22c55e66':''}">✍️ ${g.consentimiento_club?'Autorizaciones del club':'Autoriza el padre'}</button>`:''}
         <button class="${g.habilitado?'bd':'be'}" onclick="togG('${g.id}',${!g.habilitado})" style="padding:4px 8px;font-size:11px">${g.habilitado?'Deshab.':'Habilitar'}</button>
         <button data-id="${g.id}" style="padding:4px 8px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;background:#1a0a0a;color:#ef4444;border:1px solid #ef444440" onclick="eliminarG(this)">✕</button>
       </div>
@@ -4299,6 +4300,13 @@ async function editarCupoGrupo(id,actual,usados){
   loadG();
 }
 
+async function togConsClub(id,v){
+  const msg=v?'¿Confirmás que el club tiene firmadas las autorizaciones de los padres de todos los menores de esta división?\n\nSi confirmás, a los menores no se les va a pedir la autorización en el test.'
+             :'¿Volver a pedir la autorización del padre, madre o tutor dentro del test a los menores de esta división?';
+  if(!confirm(msg)) return;
+  await q('grupos?id=eq.'+id,{m:'PATCH',b:{consentimiento_club:v,consentimiento_club_fecha:v?new Date().toISOString():null,consentimiento_club_por:v?((USUARIO_ACTUAL&&(USUARIO_ACTUAL.nombre||USUARIO_ACTUAL.email))||null):null},h:{'Prefer':'return=minimal'}});
+  loadG();
+}
 async function togG(id,h){await q('grupos?id=eq.'+id,{m:'PATCH',b:{habilitado:h}});loadG();}
 
 async function editarDeporteGrupo(id,actual){
@@ -20882,7 +20890,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='16/12/2026 · 1';
+const SC360_VERSION='16/12/2026 · 2';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
