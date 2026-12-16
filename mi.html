@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060a14">
+<title>Mi SC360</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060a14; --bg2:#0b1224; --card:#0f1830; --line:#1b2a4a; --tx:#eef3fb; --tx2:#93a4c0; --tx3:#5f7192;
+  --cy:#00c2ff; --gr:#22d38a; --go:#f5c542; --vi:#a78bfa;
+  --cond:'Barlow Condensed','Arial Narrow',system-ui,sans-serif; --sans:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--tx);font-family:var(--sans)}
+body{min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+.wrap{max-width:480px;margin:0 auto;padding:16px 16px 8px}
+button{font-family:inherit}
+.scr{display:none}.scr.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Cabecera */
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:8px;font-family:var(--cond);font-weight:800;letter-spacing:.12em;font-size:13px;color:var(--tx2)}
+.brand i{width:8px;height:8px;border-radius:50%;background:var(--cy);box-shadow:0 0 10px var(--cy)}
+.hola{font-size:13px;color:var(--tx2)}
+
+/* Carta */
+.carta{position:relative;border-radius:26px;overflow:hidden;padding:22px 20px 20px;
+  background:radial-gradient(120% 70% at 50% 0%,rgba(0,194,255,.28),transparent 60%),linear-gradient(165deg,#10224a 0%,#0a1430 55%,#070c1a 100%);
+  border:1px solid rgba(0,194,255,.35);box-shadow:0 20px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
+.carta:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 2px,transparent 2px 14px);pointer-events:none}
+.c-head{display:flex;justify-content:space-between;align-items:flex-start;position:relative}
+.c-num{font-family:var(--cond);font-weight:900;font-size:76px;line-height:.85;color:#fff;text-shadow:0 0 24px rgba(0,194,255,.45)}
+.c-num small{display:block;font-size:12px;letter-spacing:.18em;color:var(--cy);font-weight:800;margin-top:6px}
+.c-pos{text-align:right;font-family:var(--cond)}
+.c-pos b{display:block;font-size:30px;font-weight:900;line-height:1}
+.c-pos span{font-size:11px;letter-spacing:.14em;color:var(--tx2);font-weight:700}
+.c-foto{width:150px;height:150px;border-radius:50%;margin:-8px auto 0;position:relative;display:grid;place-items:center;
+  background:linear-gradient(145deg,#1d335f,#0d1a36);font-family:var(--cond);font-weight:900;font-size:58px;color:#9fb4d6;
+  box-shadow:0 0 0 5px var(--go),0 0 0 9px rgba(0,194,255,.5),0 14px 30px rgba(0,0,0,.5)}
+.c-nom{font-family:var(--cond);font-weight:900;font-size:34px;letter-spacing:.02em;text-align:center;margin-top:18px;line-height:1;text-transform:uppercase}
+.c-sub{text-align:center;font-size:13px;color:#b8c6dc;margin-top:6px}
+.c-fort{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:14px;position:relative}
+.chip{font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.chip.g{border-color:rgba(34,211,138,.5);color:#8ff0c4}
+.c-rol{display:flex;justify-content:center;gap:8px;margin-top:10px}
+.c-rol span{font-family:var(--cond);font-weight:800;font-size:14px;letter-spacing:.08em;padding:4px 12px;border-radius:8px;border:1.5px solid var(--cy);color:#fff}
+.c-rol span.v{border-color:var(--vi)}
+
+.btn{width:100%;border:none;border-radius:14px;padding:14px;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn.pri{background:linear-gradient(90deg,#00c2ff,#22d38a);color:#04121f}
+.btn.sec{background:var(--card);color:var(--tx);border:1px solid var(--line)}
+.mt{margin-top:12px}
+
+.sec-t{font-family:var(--cond);font-weight:800;letter-spacing:.14em;font-size:13px;color:var(--tx2);margin:22px 2px 10px;text-transform:uppercase}
+.item{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 14px;margin-bottom:8px;cursor:pointer}
+.item .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-size:20px;flex-shrink:0}
+.item b{display:block;font-size:14.5px}
+.item small{display:block;font-size:12px;color:var(--tx2);margin-top:2px}
+.item .go{margin-left:auto;color:var(--cy);font-weight:800;font-size:13px;white-space:nowrap}
+
+/* Destacados (formato historia) */
+.dest-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.story{position:relative;aspect-ratio:9/16;border-radius:18px;overflow:hidden;padding:14px 12px;display:flex;flex-direction:column;justify-content:space-between;border:1px solid rgba(255,255,255,.1)}
+.story .k{font-family:var(--cond);font-weight:800;font-size:11px;letter-spacing:.16em;opacity:.85}
+.story .big{font-family:var(--cond);font-weight:900;font-size:44px;line-height:.9}
+.story .big small{font-size:18px;font-weight:800}
+.story .t{font-size:12.5px;font-weight:700;line-height:1.3;margin-top:6px}
+.story .who{font-size:10.5px;opacity:.75;margin-top:8px}
+.story .sh{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.35);display:grid;place-items:center;font-size:14px;border:1px solid rgba(255,255,255,.2)}
+.s1{background:radial-gradient(90% 60% at 30% 10%,rgba(34,211,138,.55),transparent),linear-gradient(170deg,#0f3b2e,#06140f)}
+.s2{background:radial-gradient(90% 60% at 70% 10%,rgba(0,194,255,.55),transparent),linear-gradient(170deg,#0d2a52,#060d1d)}
+.s3{background:radial-gradient(90% 60% at 30% 10%,rgba(245,197,66,.55),transparent),linear-gradient(170deg,#3d2f0b,#120d03)}
+.s4{background:radial-gradient(90% 60% at 70% 10%,rgba(167,139,250,.55),transparent),linear-gradient(170deg,#2a1d55,#0b0718)}
+.nota{font-size:12px;color:var(--tx3);line-height:1.5;margin-top:12px;text-align:center}
+
+/* Evolución simple */
+.evo{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.evo-h{display:flex;justify-content:space-between;align-items:baseline}
+.evo-h b{font-family:var(--cond);font-size:20px;font-weight:800}
+.evo-h span{font-size:13px;color:var(--gr);font-weight:800}
+.prog{height:8px;border-radius:5px;background:#16233f;overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#00c2ff,#22d38a)}
+
+/* Yo */
+.yo-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:10px}
+.yo-card .lbl{font-family:var(--cond);font-weight:800;letter-spacing:.14em;font-size:12px;color:var(--cy)}
+.yo-card h3{font-family:var(--cond);font-size:26px;font-weight:900;margin:4px 0 6px}
+.yo-card p{font-size:13.5px;color:#c4d0e3;line-height:1.55}
+.frase{margin-top:10px;font-size:13px;font-weight:700;padding:10px 12px;border-radius:12px;background:rgba(0,194,255,.1);border:1px solid rgba(0,194,255,.3);color:#bfefff}
+
+/* Tabs */
+.tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(8,13,26,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);
+  display:flex;justify-content:center;padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));z-index:20}
+.tabs .in{display:flex;width:100%;max-width:480px}
+.tab{flex:1;background:none;border:none;color:var(--tx3);font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;cursor:pointer}
+.tab .e{font-size:22px;filter:grayscale(1);opacity:.6}
+.tab.on{color:#fff}.tab.on .e{filter:none;opacity:1}
+.tab.on:after{content:"";width:18px;height:3px;border-radius:2px;background:var(--cy);margin-top:1px}
+
+/* PIN */
+.pin{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;max-width:420px;margin:0 auto;text-align:center}
+.pin .av{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-family:var(--cond);font-weight:900;font-size:34px;background:linear-gradient(145deg,#1d335f,#0d1a36);box-shadow:0 0 0 4px var(--go),0 0 0 8px rgba(0,194,255,.4)}
+.pin h1{font-family:var(--cond);font-weight:900;font-size:32px;margin-top:18px}
+.pin p{color:var(--tx2);font-size:14px;margin-top:4px}
+.dots{display:flex;gap:14px;margin:26px 0 28px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid #3a4f78}
+.dots i.f{background:var(--cy);border-color:var(--cy);box-shadow:0 0 12px rgba(0,194,255,.6)}
+.kp{display:grid;grid-template-columns:repeat(3,76px);gap:14px}
+.kp button{height:76px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:#fff;font-size:28px;font-weight:600;cursor:pointer}
+.kp button.x{background:none;border:none;font-size:15px;color:var(--tx2)}
+.olv{margin-top:22px;font-size:13px;color:var(--tx2)}
+</style>
+</head>
+<body>
+
+<!-- PIN -->
+<div id="s-pin" class="pin" style="display:none">
+  <div class="av" id="pin-av">TR</div>
+  <h1 id="pin-hola">Hola, Tomás</h1>
+  <p>Ingresá tu clave de 4 números</p>
+  <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+  <div class="kp" id="kp"></div>
+  <div class="olv">¿Te olvidaste la clave? Pedile a tu coordinador que te la resetee.</div>
+</div>
+
+<div id="app" style="display:none">
+<div class="wrap">
+  <div class="top"><div class="brand"><i></i>MI SC360</div><div class="hola" id="hola"></div></div>
+
+  <!-- INICIO -->
+  <section class="scr on" id="t-inicio">
+    <div class="carta" id="carta">
+      <div class="c-head">
+        <div class="c-num" id="c-num">90<small>DISPONIBILIDAD</small></div>
+        <div class="c-pos"><b id="c-pos">MED</b><span id="c-cat">CAT. 2010</span></div>
+      </div>
+      <div class="c-foto" id="c-foto">TR</div>
+      <div class="c-nom" id="c-nom">Tomás Rivero</div>
+      <div class="c-sub" id="c-sub">Club Demo · Mediocampista</div>
+      <div class="c-rol" id="c-rol"></div>
+      <div class="c-fort" id="c-fort"></div>
+    </div>
+    <button class="btn pri mt" onclick="compartir('carta')">📤 Compartir mi carta</button>
+
+    <div class="sec-t">Para hoy</div>
+    <div id="pend"></div>
+  </section>
+
+  <!-- DESTACADO -->
+  <section class="scr" id="t-dest">
+    <div class="sec-t" style="margin-top:4px">Lo destacado</div>
+    <div class="dest-grid" id="dest"></div>
+    <div class="nota">Tocá una tarjeta para compartirla en tu historia o estado.</div>
+
+    <div class="sec-t">Mi evolución</div>
+    <div class="evo" id="evo"></div>
+  </section>
+
+  <!-- ENTRENAR -->
+  <section class="scr" id="t-ent">
+    <div class="sec-t" style="margin-top:4px">Consigna de la semana</div>
+    <div class="yo-card" style="border-color:rgba(34,211,138,.35);background:linear-gradient(160deg,#0f2a22,#0b1426)">
+      <div class="lbl" style="color:var(--gr)">ESTA SEMANA</div>
+      <h3 id="consigna-t">Pasó, terminó, siguiente</h3>
+      <p id="consigna-d">Después de cada error: lo nombrás sin juzgarte, hacés un gesto (una palmada) y te enfocás en la próxima jugada. Menos de 10 segundos.</p>
+    </div>
+    <div class="sec-t">Ejercicios</div>
+    <div id="ejer"></div>
+    <div class="sec-t">Mi objetivo</div>
+    <div id="obj"></div>
+  </section>
+
+  <!-- YO -->
+  <section class="scr" id="t-yo">
+    <div class="yo-card" style="margin-top:4px">
+      <div class="lbl">MI MOTOR</div>
+      <h3 id="yo-modo">Modo Promoción 🚀</h3>
+      <p id="yo-modo-d">Te mueve ir por más: crecer, ganar, superarte. Rendís mejor cuando tenés un desafío claro por delante.</p>
+      <div class="frase" id="yo-frase">“Voy a buscar la pelota, no a esconderme.”</div>
+    </div>
+    <div class="yo-card">
+      <div class="lbl" style="color:var(--vi)">MI ESTILO</div>
+      <h3 id="yo-est">Decidido</h3>
+      <p id="yo-est-d">Vas al frente, tomás la iniciativa y contagiás energía. En los momentos calientes del partido, el equipo te busca.</p>
+    </div>
+    <div class="item" onclick="alert('Demo: pedir ayuda')"><div class="ic" style="background:rgba(0,194,255,.12)">💬</div><div><b>¿Querés hablar con alguien?</b><small>Pedí una charla, te contactamos por WhatsApp</small></div><span class="go">Pedir →</span></div>
+    <div class="item" onclick="alert('Demo: cambiar clave')"><div class="ic" style="background:rgba(255,255,255,.06)">🔒</div><div><b>Cambiar mi clave</b><small>Tus 4 números</small></div><span class="go">›</span></div>
+    <div class="item" onclick="alert('Demo: agregar a inicio')"><div class="ic" style="background:rgba(255,255,255,.06)">📲</div><div><b>Agregar a la pantalla de inicio</b><small>Para abrirla como una app</small></div><span class="go">›</span></div>
+    <div class="nota">SC360 mide y entrena el rendimiento mental deportivo. No es un diagnóstico clínico.</div>
+  </section>
+</div>
+</div>
+
+<nav class="tabs" id="tabs" style="display:none"><div class="in">
+  <button class="tab on" data-t="t-inicio"><span class="e">🏠</span>Inicio</button>
+  <button class="tab" data-t="t-dest"><span class="e">⭐</span>Destacado</button>
+  <button class="tab" data-t="t-ent"><span class="e">🧠</span>Entrenar</button>
+  <button class="tab" data-t="t-yo"><span class="e">🙋</span>Yo</button>
+</div></nav>
+
+<script>
+// ── DATOS DE EJEMPLO (diseño). En la versión real vienen de la base con link + PIN.
+const D={
+  nombre:'Tomás Rivero', club:'Club Demo', pos:'Mediocampista', posAbr:'MED', cat:'2010', disp:90, dispAntes:84, fechaAntes:'julio',
+  rol:'DECISIÓN', estilo:'Decidido', fortalezas:['Competitividad','Motivación','Autoconfianza'],
+  pendientes:[
+    {ic:'⚽',bg:'rgba(34,211,138,.14)',t:'Post Partido vs Atlético Sur',s:'Domingo · 3 minutos',go:'Hacer →'},
+    {ic:'🧠',bg:'rgba(0,194,255,.14)',t:'Radar de juego',s:'Tu ejercicio de hoy · 4 minutos',go:'Entrenar →'}
+  ],
+  destacados:[
+    {c:'s1',k:'MI EVOLUCIÓN',big:'+6',u:'',t:'Subí 6 puntos de disponibilidad desde julio'},
+    {c:'s2',k:'MEJOR PARTIDO',big:'8,6',u:'/10',t:'Mi mejor partido mental de la temporada: vs Mitre'},
+    {c:'s3',k:'NUEVO RÉCORD',big:'4,70',u:'s',t:'Sprint 30 m, mi mejor marca'},
+    {c:'s4',k:'REACCIÓN',big:'245',u:'ms',t:'Mi tiempo de reacción más rápido'}
+  ],
+  ejercicios:[
+    {ic:'🎯',t:'Radar de juego',s:'Seguí 4 pelotas entre 8 · nivel 7',go:'Jugar →'},
+    {ic:'🔁',t:'Cambio de regla',s:'Flexibilidad mental · 2 min',go:'Jugar →'}
+  ],
+  objetivo:{t:'Pedir la pelota después de un error',n:3,m:5}
+};
+
+const $=id=>document.getElementById(id);
+const ini=n=>n.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase();
+
+function pintar(){
+  $('hola').textContent='Hola, '+D.nombre.split(' ')[0];
+  $('c-num').innerHTML=D.disp+'<small>DISPONIBILIDAD</small>';
+  $('c-pos').textContent=D.posAbr; $('c-cat').textContent='CAT. '+D.cat;
+  $('c-foto').textContent=ini(D.nombre); $('c-nom').textContent=D.nombre;
+  $('c-sub').textContent=D.club+' · '+D.pos;
+  $('c-rol').innerHTML='<span>ROL: '+D.rol+'</span><span class="v">'+D.estilo.toUpperCase()+'</span>';
+  $('c-fort').innerHTML=D.fortalezas.map(f=>'<span class="chip g">💪 '+f+'</span>').join('');
+  $('pend').innerHTML=D.pendientes.map(p=>'<div class="item"><div class="ic" style="background:'+p.bg+'">'+p.ic+'</div><div><b>'+p.t+'</b><small>'+p.s+'</small></div><span class="go">'+p.go+'</span></div>').join('');
+  $('dest').innerHTML=D.destacados.map((d,i)=>'<div class="story '+d.c+'" onclick="compartir(\'d'+i+'\')"><div class="sh">📤</div><div class="k">'+d.k+'</div>'+
+    '<div><div class="big">'+d.big+'<small>'+d.u+'</small></div><div class="t">'+d.t+'</div><div class="who">'+D.nombre+' · '+D.club+'</div></div></div>').join('');
+  const sube=D.disp-D.dispAntes;
+  $('evo').innerHTML='<div class="evo-h"><b>Disponibilidad</b><span>'+(sube>0?'▲ +'+sube+' desde '+D.fechaAntes:'')+'</span></div>'+
+    '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--tx2);margin-top:10px"><span>'+D.fechaAntes+': '+D.dispAntes+'</span><span style="color:#fff;font-weight:800">hoy: '+D.disp+'</span></div>'+
+    '<div class="prog"><i style="width:'+D.disp+'%"></i></div>'+
+    '<div style="font-size:12.5px;color:#c4d0e3;margin-top:12px;line-height:1.5">Donde más creciste: <b style="color:#8ff0c4">Autoconfianza</b> y <b style="color:#8ff0c4">Atención</b>.</div>';
+  $('ejer').innerHTML=D.ejercicios.map(e=>'<div class="item"><div class="ic" style="background:rgba(0,194,255,.12)">'+e.ic+'</div><div><b>'+e.t+'</b><small>'+e.s+'</small></div><span class="go">'+e.go+'</span></div>').join('');
+  const o=D.objetivo;
+  $('obj').innerHTML='<div class="evo"><div class="evo-h"><b style="font-size:17px">'+o.t+'</b></div><div style="font-size:12px;color:var(--tx2);margin-top:6px">'+o.n+' de '+o.m+' partidos cumplidos</div><div class="prog"><i style="width:'+Math.round(o.n/o.m*100)+'%"></i></div></div>';
+}
+function compartir(q){ alert('Demo: acá se genera la imagen para tu historia o estado ('+q+').'); }
+
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
+  window.scrollTo(0,0);
+});
+
+// PIN (demo: 1234)
+let PIN='';
+function pinDots(){ document.querySelectorAll('#dots i').forEach((d,i)=>d.classList.toggle('f',i<PIN.length)); }
+function pinTecla(k){
+  if(k==='⌫'){ PIN=PIN.slice(0,-1); pinDots(); return; }
+  if(PIN.length>=4) return; PIN+=k; pinDots();
+  if(PIN.length===4) setTimeout(()=>{ if(PIN==='1234') abrir(); else { PIN=''; pinDots(); $('dots').animate([{transform:'translateX(-8px)'},{transform:'translateX(8px)'},{transform:'none'}],{duration:240}); } },180);
+}
+$('kp').innerHTML=['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?'<button class="'+(k==='⌫'?'x':'')+'" onclick="pinTecla(\''+k+'\')">'+k+'</button>':'<span></span>').join('');
+function abrir(){ $('s-pin').style.display='none'; $('app').style.display='block'; $('tabs').style.display='flex'; pintar(); }
+$('pin-av').textContent=ini(D.nombre); $('pin-hola').textContent='Hola, '+D.nombre.split(' ')[0];
+if(new URLSearchParams(location.search).get('pin')==='no') abrir(); else $('s-pin').style.display='flex';
+</script>
+</body>
+</html>
