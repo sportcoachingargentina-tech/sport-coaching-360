@@ -11852,7 +11852,7 @@ async function crearPartido(){
 // (WhatsApp, etc.); en la PC abre WhatsApp Web con el mensaje armado.
 async function enviarLinkPP(link,rival,tipo){
   const txt=tipo==='dt'
-    ? 'Evaluación del cuerpo técnico — partido vs '+(rival||'')+'. Completala acá: '+link
+    ? 'Evaluación del cuerpo técnico — partido vs '+(rival||'')+'. Con la evaluación rápida evaluás todo el plantel en 2 o 3 minutos: '+link
     : 'Post Partido vs '+(rival||'')+' ⚽ Completalo hoy, lleva 3 minutos: '+link;
   if(navigator.share){ try{ await navigator.share({title:'Post Partido — Sport Coaching 360',text:txt}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
   window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
@@ -21844,7 +21844,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='16/12/2026 · 4';
+const SC360_VERSION='16/12/2026 · 5';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
@@ -23552,7 +23552,7 @@ async function dashDTPendiente(cods){
     const btn='white-space:nowrap;font-size:11.5px;padding:5px 10px;border-radius:7px;cursor:pointer;background:transparent';
     box.innerHTML='<div style="margin:0 0 12px;padding:10px 12px;border-radius:10px;background:#f59e0b10;border:1px solid #f59e0b44">'+
       '<div style="font-size:12px;font-weight:800;color:#fbbf24;letter-spacing:0.04em">📝 FALTA LA EVALUACIÓN DEL CUERPO TÉCNICO · '+falta.length+'</div>'+
-      '<div style="font-size:11.5px;color:#b4c2d4;margin:3px 0 4px">Sin ella, el rendimiento del jugador se calcula solo con su autoevaluación.</div>'+
+      '<div style="font-size:11.5px;color:#b4c2d4;margin:3px 0 4px">Sin ella, el rendimiento del jugador se calcula solo con su autoevaluación. Con la evaluación rápida lleva 2 o 3 minutos todo el plantel.</div>'+
       falta.slice(0,4).map(p=>{ const lk=DTU+'?partido='+p.codigo;
         return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid #1a3a6e55">'+
           '<span style="font-size:13px;color:#e8eff8"><b>vs '+decEsc(p.rival||'')+'</b> <span style="font-size:11.5px;color:#7c8fae">· '+decEsc(p.grupo_nombre||'')+' · '+mptFecha(p.fecha)+'</span></span>'+

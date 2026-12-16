@@ -71,6 +71,16 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .thanks .check{font-size:48px;margin-bottom:1rem}
 .btn-otro{padding:12px 24px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;border:1px solid #7c3aed;background:transparent;color:#7c3aed}
 .error-msg{text-align:center;padding:3rem 1rem;color:#ef4444}
+/* Evaluación rápida del plantel (16/12/2026) */
+.rq-card{background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.rq-card.ok{border-color:#22c55e66}
+.rq-nom{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;color:#fff;margin-bottom:6px}
+.rq-row{display:flex;align-items:center;gap:6px;margin:4px 0}
+.rq-lbl{width:92px;flex-shrink:0;font-size:11px;color:#8fa3bf;line-height:1.15}
+.rq-sc{display:flex;gap:3px;flex:1}
+.rq-b{flex:1;min-width:0;height:30px;border-radius:6px;border:1px solid #1a3a6e;background:#0d1b3e;color:#8fa3bf;font-size:12px;font-weight:700;cursor:pointer;padding:0}
+.rq-b.on{color:#fff;border-color:transparent}
+.rq-foot{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(10,15,30,0),#0a0f1e 30%);padding:18px 0 10px}
 </style>
 </head>
 <body>
@@ -130,8 +140,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
       <button onclick="showScreen('s-partido')" style="width:100%;padding:12px;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;border:1px solid #22c55e44;background:#22c55e15;color:#22c55e">📋 Cargar resultado del partido primero</button>
       <div id="resultado-badge" style="display:none;text-align:center;margin-top:8px;font-size:13px;color:#22c55e;font-weight:600"></div>
     </div>
+    <div class="jugador-select" style="border-color:#7c3aed88;background:#160a2a">
+      <h3 style="color:#c4b5fd">⚡ Evaluación rápida del plantel</h3>
+      <div style="font-size:13px;color:#e8eff8;line-height:1.5;margin-bottom:10px">Todo el plantel en una pantalla: 5 notas del 1 al 10 por jugador. Unos 2 o 3 minutos. Si alguno no jugó, lo dejás en blanco.</div>
+      <button class="btn-p" onclick="rapidaAbrir()">Empezar evaluación rápida →</button>
+    </div>
     <div class="jugador-select">
-      <h3>¿A quién evaluás?</h3>
+      <h3>Evaluación completa de un jugador</h3>
+      <div style="font-size:12px;color:#8fa3bf;margin:-4px 0 10px">12 preguntas, datos técnicos y objetivos.</div>
       <div class="jugador-list" id="jugador-list">
         <div style="color:#8fa3bf;font-size:13px;padding:8px">Cargando jugadores...</div>
       </div>
@@ -254,6 +270,16 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
   </div>
 
   <!-- GRACIAS -->
+  <div class="screen" id="s-rapida">
+    <div class="page-title">⚡ Evaluación rápida</div>
+    <div class="page-sub" id="rq-sub">Del 1 (muy bajo) al 10 (excelente). Solo se guardan los jugadores con las 5 notas.</div>
+    <div id="rq-lista"></div>
+    <div class="rq-foot">
+      <button class="btn-p" id="rq-guardar" onclick="rapidaGuardar()" disabled style="opacity:.5">Guardar evaluaciones</button>
+      <button onclick="showScreen('s-select')" style="width:100%;margin-top:8px;padding:10px;background:transparent;border:1px solid #1a3a6e;border-radius:10px;color:#8fa3bf;font-size:13px;cursor:pointer">← Volver</button>
+    </div>
+  </div>
+
   <div class="screen" id="s-thanks">
     <div class="thanks">
       <div class="check">✅</div>
@@ -390,6 +416,48 @@ async function init(){
     }
     lista.innerHTML=html;
   }
+}
+
+// ── Evaluación rápida del plantel (16/12/2026) ──
+// Las mismas preguntas y la misma escala 1–10 de la evaluación completa: se
+// guardan q1, q2, q3, q5 y q11; el resto queda vacío y los cálculos lo ignoran.
+const RQ_PREG=[[0,'Respuesta al error'],[1,'Concentración'],[2,'Lenguaje corporal'],[4,'Toma de decisiones'],[10,'Disponibilidad mental']];
+let RQ={};
+function rqCol(v){ return v>=7?'#16a34a':v>=5?'#d97706':'#dc2626'; }
+function rapidaAbrir(){
+  if(!jugadoresPartido.length){ alert('No hay jugadores cargados en este grupo.'); return; }
+  RQ={};
+  document.getElementById('rq-lista').innerHTML=jugadoresPartido.map((j,i)=>
+    '<div class="rq-card" id="rq-c'+i+'"><div class="rq-nom"><span>'+j.jugador_nombre+'</span><span id="rq-ok'+i+'" style="font-size:12px;color:#22c55e"></span></div>'+
+    RQ_PREG.map(([q,l])=>'<div class="rq-row"><div class="rq-lbl">'+l+'</div><div class="rq-sc">'+
+      [1,2,3,4,5,6,7,8,9,10].map(v=>'<button type="button" class="rq-b" id="rq-'+i+'-'+q+'-'+v+'" onclick="rapidaMarcar('+i+','+q+','+v+')">'+v+'</button>').join('')+'</div></div>').join('')+'</div>').join('');
+  rapidaContar(); showScreen('s-rapida'); window.scrollTo(0,0);
+}
+function rapidaMarcar(i,q,v){
+  const r=RQ[i]||(RQ[i]={}); r[q]=r[q]===v?null:v;
+  for(let k=1;k<=10;k++){ const b=document.getElementById('rq-'+i+'-'+q+'-'+k); if(!b) continue; const on=r[q]===k; b.classList.toggle('on',on); b.style.background=on?rqCol(k):''; }
+  const lleno=RQ_PREG.every(([qq])=>r[qq]!=null);
+  document.getElementById('rq-c'+i).classList.toggle('ok',lleno); document.getElementById('rq-ok'+i).textContent=lleno?'✓ lista':'';
+  rapidaContar();
+}
+function rapidaListos(){ return Object.keys(RQ).filter(i=>RQ_PREG.every(([q])=>RQ[i][q]!=null)); }
+function rapidaContar(){
+  const n=rapidaListos().length, b=document.getElementById('rq-guardar');
+  b.disabled=!n; b.style.opacity=n?1:.5; b.textContent=n?'Guardar '+n+' evaluaci'+(n>1?'ones':'ón')+' ✓':'Guardar evaluaciones';
+}
+async function rapidaGuardar(){
+  if(enviando) return; const L=rapidaListos(); if(!L.length) return;
+  const incompletos=Object.keys(RQ).filter(i=>!L.includes(i)&&RQ_PREG.some(([q])=>RQ[i][q]!=null)).length;
+  if(incompletos&&!confirm(incompletos+' jugador'+(incompletos>1?'es tienen':' tiene')+' notas sin completar y no se va'+(incompletos>1?'n':'')+' a guardar. ¿Guardar igual?')) return;
+  enviando=true; const b=document.getElementById('rq-guardar'); b.disabled=true; b.textContent='Guardando...';
+  const filas=L.map(i=>{ const r=RQ[i], d={partido_id:partidoData.id,partido_codigo:partidoData.codigo,grupo_codigo:partidoData.grupo_codigo,jugador_nombre:jugadoresPartido[i].jugador_nombre};
+    for(let k=1;k<=12;k++) d['q'+k]=null; RQ_PREG.forEach(([q])=>{ d['q'+(q+1)]=r[q]; }); return d; });
+  const res=await qb('postpartido_dt',{m:'POST',b:filas,h:{'Prefer':'return=minimal'}});
+  enviando=false;
+  if(res){ document.getElementById('thanks-msg').textContent='Listo: se guardaron '+filas.length+' evaluaci'+(filas.length>1?'ones':'ón')+' del plantel.'; showScreen('s-thanks'); return; }
+  if(window.SC360_guardarPendiente&&filas.every(f=>SC360_guardarPendiente('postpartido_dt',f))){
+    document.getElementById('thanks-msg').textContent='No había conexión, pero las '+filas.length+' evaluaciones quedaron guardadas en este equipo y se van a enviar solas cuando vuelva la señal.'; showScreen('s-thanks'); return; }
+  alert('Error al guardar. Intentá nuevamente.'); rapidaContar();
 }
 
 function selectJugador(idx){
