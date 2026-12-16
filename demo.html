@@ -11760,6 +11760,7 @@ async function loadPP(){
       '<div class="partido-actions">'+
         '<button data-cod="'+pcod+'" onclick="pulsoVer(this.dataset.cod)" title="Pulso post partido: carga en tablet o por link, y lectura para el próximo entrenamiento" style="background:#f59e0b18;color:#fbbf24;border:1px solid #f59e0b44;font-weight:800">⚡ Pulso</button>'+
         '<button data-link="'+linkJ+'" data-rival="'+rivalSafe+'" onclick="enviarLinkPP(this.dataset.link,this.dataset.rival,\'jugadores\')" title="Enviar el Post Partido a los jugadores (WhatsApp u otra app)" style="background:#22c55e18;color:#4ade80;border:1px solid #22c55e44;font-weight:800">📲 Jugadores</button>'+
+        '<button data-link="'+linkJ+'&modo=tablet&staff='+encodeURIComponent((USUARIO_ACTUAL&&(USUARIO_ACTUAL.nombre||USUARIO_ACTUAL.email))||'')+'" onclick="window.open(this.dataset.link,\'_blank\')" title="Post Partido en el club: una tablet, cada jugador toca su nombre y responde solo" style="background:#22c55e10;color:#86efac;border:1px solid #22c55e33;font-weight:800">📱 Tablet</button>'+
         '<button data-link="'+linkDT+'" data-rival="'+rivalSafe+'" onclick="enviarLinkPP(this.dataset.link,this.dataset.rival,\'dt\')" title="Enviar la evaluación al cuerpo técnico" style="background:#7c3aed18;color:#c4b5fd;border:1px solid #7c3aed44;font-weight:800">📲 DT</button>'+
         '<button data-link="'+linkJ+'" onclick="cop(this.dataset.link)" title="Copiar link para jugadores" style="background:#00c2ff14;color:#3dd1ff;border:1px solid #00c2ff33">🔵</button>'+
         '<button data-link="'+linkDT+'" onclick="cop(this.dataset.link)" title="Copiar link para el DT" style="background:#7c3aed14;color:#b596fb;border:1px solid #7c3aed33">🟣</button>'+
@@ -21844,7 +21845,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='16/12/2026 · 5';
+const SC360_VERSION='16/12/2026 · 6';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────

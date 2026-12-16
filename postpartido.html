@@ -60,6 +60,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .thanks{text-align:center;padding:3rem 1rem}
 .thanks h2{font-size:22px;font-weight:700;color:#fff;margin-bottom:10px}
 .thanks p{font-size:14px;color:#8fa3bf;line-height:1.6}
+/* Modo tablet (16/12/2026) */
+.tg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
+.tg-pl{background:#141f3a;border:1px solid #1a3a6e;border-radius:12px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:68px}
+.tg-pl b{font-size:14px;color:#fff;line-height:1.25}
+.tg-pl.ok{border-color:#22c55e66;background:#0f2a1d;cursor:default}
+.tg-st{font-size:11px;font-weight:800;letter-spacing:.04em}
 .thanks .check{font-size:48px;margin-bottom:1rem}
 .error-msg{text-align:center;padding:3rem 1rem;color:#ef4444}
 </style>
@@ -105,7 +111,19 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
         </div>
       </div>
       <button class="btn-start" onclick="startForm()">COMENZAR EVALUACIÓN</button>
+      <button class="btn-start" id="tg-atras" onclick="tabletVolver()" style="display:none;background:transparent;border:1px solid #1a3a6e;color:#8fa3bf;margin-top:10px">← No soy yo, volver al plantel</button>
     </div>
+  </div>
+
+  <!-- MODO TABLET: grilla del plantel -->
+  <div class="screen" id="s-tgrid">
+    <div class="cover-tag" id="tg-tag" style="margin-bottom:6px">POST PARTIDO · TABLET</div>
+    <h1 style="font-size:22px;color:#fff;margin-bottom:2px">Post partido <span style="color:#00c2ff">en el club</span></h1>
+    <div style="font-size:13px;color:#8fa3bf" id="tg-partido"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:13px;color:#e8eff8"><span id="tg-cont"></span><span id="tg-staff" style="font-size:11.5px;color:#7c8fae"></span></div>
+    <div style="height:8px;background:#0d1b3e;border-radius:5px;overflow:hidden;margin-top:6px"><div id="tg-bar" style="height:100%;width:0;background:#22c55e"></div></div>
+    <div class="tg-grid" id="tg-grid"></div>
+    <p style="font-size:12px;color:#7c8fae;line-height:1.5;margin-top:14px">Cada jugador toca su nombre, responde solo (unos 3 minutos) y devuelve la tablet. Al terminar, sus respuestas se borran de la pantalla: nadie más las ve acá.</p>
   </div>
 
   <!-- PREGUNTAS -->
@@ -129,7 +147,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
     <div class="thanks">
       <div class="check">✅</div>
       <h2>¡Gracias!</h2>
-      <p>Tu evaluación post partido fue registrada correctamente.<br>El cuerpo técnico la va a usar para mejorar el trabajo individual y grupal.</p>
+      <p id="thanks-txt">Tu evaluación post partido fue registrada correctamente.<br>El cuerpo técnico la va a usar para mejorar el trabajo individual y grupal.</p>
+      <button id="tg-volver" class="btn-start" onclick="tabletVolver()" style="display:none;margin-top:18px">VOLVER AL PLANTEL →</button>
     </div>
   </div>
 
@@ -234,6 +253,64 @@ async function init(){
   document.getElementById('og-desc').content=fecha+' · Completá tu evaluación post partido';
   document.title='Post partido · vs '+rival+' — Sport Coaching 360';
   cargarListaNombres(partidoData.grupo_codigo);
+  if(TABLET) tabletGrilla();
+}
+
+// ── MODO TABLET (16/12/2026) ─────────────────────────────────────────
+// Un solo dispositivo en el club: grilla del plantel → cada jugador responde
+// solo → vuelve a la grilla y se borra todo lo que cargó de la pantalla.
+// Guarda en la misma tabla y con los mismos campos que el link de siempre.
+const TABLET=new URLSearchParams(location.search).get('modo')==='tablet';
+const TB_STAFF=(new URLSearchParams(location.search).get('staff')||'').slice(0,80);
+let TB_LISTOS=new Set(), TB_NOMBRE='', TB_TIMER=null;
+function tbEsc(t){ return String(t||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+async function tabletGrilla(){
+  document.getElementById('tg-partido').textContent=document.getElementById('pi-rival').textContent+' · '+document.getElementById('pi-fecha').textContent;
+  if(partidoData.grupo_nombre) document.getElementById('tg-tag').textContent=partidoData.grupo_nombre.toUpperCase()+' · POST PARTIDO EN EL CLUB';
+  document.getElementById('tg-staff').innerHTML=TB_STAFF?'A cargo: <b style="color:#e8eff8">'+tbEsc(TB_STAFF)+'</b>':'';
+  const jp=await rpc('sc_jugadores_partido',{p_codigo:partidoData.codigo})||{};
+  (jp.completaron||[]).forEach(j=>TB_LISTOS.add(String(j.jugador_nombre||'').toLowerCase().trim()));
+  let lista=null; try{ lista=await q('rpc/jugadores_de_grupo',{m:'POST',b:{p_codigo:partidoData.grupo_codigo}}); }catch(e){}
+  const nombres=(Array.isArray(lista)?lista.map(x=>x.nombre):[]).filter(Boolean).sort((a,b)=>a.localeCompare(b,'es'));
+  window.TB_NOMBRES=nombres; tabletRender(); showScreen('s-tgrid'); window.scrollTo(0,0);
+}
+function tabletRender(){
+  const N=window.TB_NOMBRES||[], ok=N.filter(n=>TB_LISTOS.has(n.toLowerCase().trim())).length;
+  document.getElementById('tg-cont').innerHTML='<b style="color:#22c55e">'+ok+'</b> de '+N.length+' ya respondieron';
+  document.getElementById('tg-bar').style.width=(N.length?Math.round(ok/N.length*100):0)+'%';
+  const g=document.getElementById('tg-grid');
+  g.innerHTML=N.length?N.map((n,i)=>{ const l=TB_LISTOS.has(n.toLowerCase().trim());
+    return '<div class="tg-pl'+(l?' ok':'')+'" data-i="'+i+'"><b>'+tbEsc(n)+'</b><span class="tg-st" style="color:'+(l?'#22c55e':'#00c2ff')+'">'+(l?'✓ LISTO':'RESPONDER →')+'</span></div>'; }).join('')
+    :'<div style="color:#8fa3bf;font-size:13px">No hay jugadores en esta división todavía. Para figurar acá tienen que haber hecho el test inicial.</div>';
+  g.querySelectorAll('.tg-pl').forEach(el=>el.onclick=()=>{ const n=N[+el.dataset.i]; if(TB_LISTOS.has(n.toLowerCase().trim())) return; tabletElegir(n); });
+}
+function tabletElegir(n){
+  tabletLimpiar(); TB_NOMBRE=n;
+  const sel=document.getElementById('f-nombre-sel'), inp=document.getElementById('f-nombre');
+  sel.style.display='none'; document.getElementById('f-nombre-ayuda').style.display='none';
+  inp.style.display='block'; inp.value=n; inp.readOnly=true;
+  document.querySelector('#s-cover .cover-card h2').textContent='Hola, '+n.split(' ')[0];
+  document.getElementById('tg-atras').style.display='block';
+  showScreen('s-cover'); window.scrollTo(0,0);
+}
+function tabletLimpiar(){
+  answers=new Array(answers.length).fill(null); hrv_value=null; textoLibre=''; textoError=''; current=0;
+  sitMarcadas=new Set(); comoRespondi=''; enviando=false;
+  ['f-pos','f-minutos'].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=''; });
+  const qc=document.getElementById('q-container'); if(qc) qc.innerHTML='';
+  const bn=document.getElementById('btn-next'); if(bn){ bn.textContent='Siguiente →'; bn.disabled=true; }
+}
+function tabletVolver(){
+  if(TB_TIMER){ clearTimeout(TB_TIMER); TB_TIMER=null; }
+  tabletLimpiar(); TB_NOMBRE=''; document.getElementById('f-nombre').value='';
+  tabletRender(); showScreen('s-tgrid'); window.scrollTo(0,0);
+}
+function tabletGracias(n,pendiente){
+  if(n) TB_LISTOS.add(n.toLowerCase().trim());
+  document.getElementById('thanks-txt').innerHTML=(pendiente?'Quedó guardado en esta tablet y se envía solo cuando vuelva la señal.':'Listo, <b>'+tbEsc((n||'').split(' ')[0])+'</b>. Tus respuestas quedaron guardadas.')+'<br>Devolvé la tablet.';
+  document.getElementById('tg-volver').style.display='block';
+  tabletLimpiar(); showScreen('s-thanks'); window.scrollTo(0,0);
+  TB_TIMER=setTimeout(tabletVolver,8000);
 }
 
 // Lista de jugadores del grupo: el jugador TOCA su nombre en vez de escribirlo
@@ -455,7 +532,12 @@ async function enviar(){
   if(res){
     try{ localStorage.removeItem(PP_PEND_KEY); }catch(e){}
     try{ await generarAlertas(data); }catch(e){ console.warn('Alertas:',e); }
+    if(TABLET){ tabletGracias(data.jugador_nombre,false); return; }
     showScreen('s-thanks');
+  }
+  else if(TABLET&&window.SC360_guardarPendiente){
+    // En la tablet cada jugador va a su propia cola: no se pisan entre ellos sin señal
+    SC360_guardarPendiente('postpartido_jugador',data); tabletGracias(data.jugador_nombre,true);
   }
   else{
     // Antes: con mala señal en la cancha quedaba trabado en "Guardando...".
@@ -470,6 +552,7 @@ async function enviar(){
 // Reintento automático de una evaluación que no se pudo enviar
 const PP_PEND_KEY='sc360_pp_pendiente';
 async function reintentarPendientePP(){
+  if(typeof TABLET!=='undefined'&&TABLET) return;
   let pend=null; try{ pend=JSON.parse(localStorage.getItem(PP_PEND_KEY)||'null'); }catch(e){}
   if(!pend||enviando) return;
   enviando=true;
