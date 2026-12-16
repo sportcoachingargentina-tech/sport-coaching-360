@@ -4164,11 +4164,12 @@ function toggleFormPartido(){
 
 async function loadG(){
   const esAdm=USUARIO_ACTUAL&&USUARIO_ACTUAL.rol==='admin';
-  const [gs,rs,cls,peds]=await Promise.all([q('grupos?order=creado_en.desc'),q('resultados?select=grupo_codigo,jugador_nombre'),q('clubes?select=id,nombre,tipo,activo'),
+  const [gs,rs,cls,peds]=await Promise.all([q('grupos?order=creado_en.desc'),q('resultados?select=id,grupo_codigo,jugador_nombre,fecha,nueva_eval_habilitada&order=fecha.asc'),q('clubes?select=id,nombre,tipo,activo'),
     esAdm?q('cupo_pedidos?estado=eq.pendiente&order=creado_en.asc',{sinCache:true}).catch(()=>[]):Promise.resolve([])]);
   // Jugadores distintos por división (para el cupo)
   const jugG={}; (rs||[]).forEach(r=>{ if(r.grupo_codigo&&r.jugador_nombre) (jugG[r.grupo_codigo]=jugG[r.grupo_codigo]||new Set()).add(String(r.jugador_nombre).toLowerCase().trim()); });
   const clubPorId={}; (Array.isArray(cls)?cls:[]).forEach(c=>{ clubPorId[c.id]=c; });
+  reevArmar(rs);
   if(!gs)return;
   // Filtrar por club si no es admin
   const gsFilt=filtrarGrupos(gs);
@@ -4202,6 +4203,7 @@ async function loadG(){
         ${planChipGrupo(g)}
         <button class="cb" onclick="enviarLinkGrupo('${lk}','${nomJs}')" title="Enviar el link del test por WhatsApp u otra app" style="padding:4px 8px;font-size:11px;color:#22c55e;border-color:#22c55e55">📲 Enviar</button>
         <button class="cb" onclick="cop('${lk}')" title="Copiar link" style="padding:4px 8px;font-size:11px">Copiar</button>
+        ${reevBoton(g,lk)}
         <button class="cb" onclick="cop('${lkEstilo}')" title="Copiar link grupal de Estilo de Pensamiento" style="padding:4px 8px;font-size:11px">🧠 Estilo</button>
         <button class="cb" onclick="editarDeporteGrupo('${g.id}','${g.deporte||'fútbol'}')" title="Corregir deporte" style="padding:4px 8px;font-size:11px">🏉 ${g.deporte||'fútbol'}</button>
         <button class="cb" onclick="editarLogoGrupo('${g.id}','${(g.logo_url||'').replace(/'/g,"\\'")}')" title="Cambiar escudo" style="padding:4px 8px;font-size:11px">🖼 Escudo</button>
@@ -4254,6 +4256,64 @@ function grpTodos(abrir){
 
 // Enviar el link del test: en el celular abre el menú de compartir (WhatsApp,
 // Telegram, mail…); en la PC abre WhatsApp Web con el mensaje armado.
+// ── REEVALUACIÓN POR DIVISIÓN (16/12/2026) ─────────────────────────
+// Toca reevaluar a quien tiene su último test hace más de 8 semanas (mismo
+// criterio del aviso del Inicio). Reevaluado = hizo un test nuevo en las
+// últimas 8 semanas y ya tenía uno anterior. No cambia ningún cálculo.
+const REEV_DIAS=56; let REEV_G={}, REEV_LK={};
+function reevArmar(rs){
+  REEV_G={}; const lim=Date.now()-REEV_DIAS*864e5, por={};
+  (rs||[]).forEach(r=>{ if(!r.grupo_codigo||!r.jugador_nombre) return; const k=r.grupo_codigo+'|'+String(r.jugador_nombre).toLowerCase().replace(/\s+/g,' ').trim(); (por[k]=por[k]||[]).push(r); });
+  Object.values(por).forEach(L=>{ L.sort((a,b)=>String(a.fecha||'').localeCompare(String(b.fecha||''))); const u=L[L.length-1], cod=u.grupo_codigo;
+    const t=u.fecha?fechaD(u.fecha).getTime():0, G=REEV_G[cod]||(REEV_G[cod]={hechos:[],faltan:[]});
+    if(t&&t<lim) G.faltan.push(u); else if(L.length>=2) G.hechos.push(u); });
+}
+function reevBoton(g,lk){
+  const G=REEV_G[g.codigo]; if(!G) return ''; const tot=G.hechos.length+G.faltan.length; if(!tot) return '';
+  REEV_LK[g.codigo]=lk; const ok=G.hechos.length, col=ok>=tot?'#22c55e':ok?'#7fd8ff':'#f59e0b';
+  return '<button class="cb" onclick="reevModal(\''+g.codigo+'\')" title="Segunda evaluación: quiénes ya la hicieron y quiénes faltan" style="padding:4px 8px;font-size:11px;color:'+col+';border-color:'+col+'66">🔄 Reevaluación '+ok+'/'+tot+'</button>';
+}
+function reevModal(cod){
+  const G=REEV_G[cod]; if(!G) return; const g=(AG||[]).find(x=>x.codigo===cod)||{};
+  const tot=G.hechos.length+G.faltan.length, ok=G.hechos.length, pct=tot?Math.round(ok/tot*100):0;
+  const sinHab=G.faltan.filter(r=>!r.nueva_eval_habilitada).length;
+  const nom=r=>decEsc(r.jugador_nombre||'');
+  let m=document.getElementById('mo-reev'); if(m) m.remove();
+  m=document.createElement('div'); m.id='mo-reev'; m.style.cssText='position:fixed;inset:0;background:#000b;z-index:400;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px';
+  m.onclick=e=>{ if(e.target===m) m.remove(); };
+  const btn='padding:10px 12px;font-size:13px;font-weight:800;border-radius:9px;cursor:pointer;width:100%';
+  m.innerHTML='<div style="background:#0d1b3e;border:1px solid #1a3a6e;border-radius:14px;width:min(520px,100%);padding:18px">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px;color:#fff">🔄 Reevaluación · '+decEsc(g.nombre||cod)+'</b><button onclick="document.getElementById(\'mo-reev\').remove()" aria-label="Cerrar" style="background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer">✕</button></div>'+
+    '<div style="font-size:12px;color:#94a3b8;margin-top:2px">'+decEsc(g.club||'')+' · les toca a quienes hicieron su último test hace más de 8 semanas</div>'+
+    '<div style="display:flex;justify-content:space-between;font-size:13px;color:#e8eff8;margin:14px 0 5px"><span><b style="color:#22c55e">'+ok+'</b> de '+tot+' ya la hicieron</span><b style="color:'+(pct>=80?'#22c55e':pct?'#7fd8ff':'#f59e0b')+'">'+pct+'%</b></div>'+
+    '<div style="height:10px;background:#0a1024;border-radius:6px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#16a34a,#22c55e)"></div></div>'+
+    (G.faltan.length?'<div style="font-size:12px;font-weight:800;color:#fbbf24;margin:14px 0 4px">FALTAN '+G.faltan.length+'</div><div style="font-size:12.5px;color:#b4c2d4;line-height:1.6;max-height:150px;overflow:auto">'+G.faltan.map(nom).join(' · ')+'</div>':'<div style="font-size:13px;color:#22c55e;margin-top:14px">✓ Toda la división ya hizo la reevaluación.</div>')+
+    (G.hechos.length?'<details style="margin-top:8px"><summary style="font-size:12px;color:#7c8fae;cursor:pointer">Ya la hicieron ('+G.hechos.length+')</summary><div style="font-size:12px;color:#94a3b8;line-height:1.6;margin-top:4px">'+G.hechos.map(nom).join(' · ')+'</div></details>':'')+
+    (G.faltan.length?'<div style="display:grid;gap:8px;margin-top:14px">'+
+      (sinHab?'<button onclick="reevHabilitar(\''+cod+'\',this)" style="'+btn+';background:transparent;color:#7fd8ff;border:1px solid #00c2ff66">Habilitar a '+sinHab+' que todavía no pueden</button>':'')+
+      '<button onclick="reevEnviar(\''+cod+'\')" style="'+btn+';background:#22c55e;color:#04101f;border:1px solid #22c55e">📲 Enviar el pedido por WhatsApp</button>'+
+      '<button onclick="reevCopiarFaltan(\''+cod+'\')" style="'+btn+';background:transparent;color:#e8eff8;border:1px solid #1a3a6e">Copiar la lista de los que faltan</button></div>'+
+      '<div style="font-size:11px;color:#7c8fae;margin-top:8px;line-height:1.45">El mensaje pide que pongan el mismo nombre y apellido que la primera vez: así la app une los dos tests y muestra la evolución.</div>':'')+
+    '</div>';
+  document.body.appendChild(m);
+}
+async function reevHabilitar(cod,b){
+  const G=REEV_G[cod]; if(!G) return; const L=G.faltan.filter(r=>!r.nueva_eval_habilitada&&r.id); if(!L.length) return;
+  if(b){ b.disabled=true; b.textContent='Habilitando…'; }
+  let ok=0; for(const r of L){ const res=await q('resultados?id=eq.'+r.id,{m:'PATCH',b:{nueva_eval_habilitada:true},h:{'Prefer':'return=minimal'}}); if(res===null||Array.isArray(res)){ ok++; r.nueva_eval_habilitada=true; } }
+  reevModal(cod); if(ok) alert('✓ Habilitados '+ok+'. Ahora mandá el pedido por WhatsApp.');
+}
+async function reevEnviar(cod){
+  const g=(AG||[]).find(x=>x.codigo===cod)||{}, lk=REEV_LK[cod]||'';
+  const txt='Hola! Les toca la *segunda evaluación* de Sport Coaching 360'+(g.nombre?' ('+g.nombre+')':'')+'. Es el mismo test de la primera vez, lleva unos 10 minutos, y sirve para ver cómo evolucionó cada uno.\n\n👉 '+lk+'\n\nImportante: pongan el *mismo nombre y apellido* que usaron la primera vez.';
+  if(navigator.share){ try{ await navigator.share({title:'Reevaluación SC360',text:txt}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+}
+function reevCopiarFaltan(cod){
+  const G=REEV_G[cod]; if(!G) return; const g=(AG||[]).find(x=>x.codigo===cod)||{};
+  const txt='Falta la reevaluación'+(g.nombre?' ('+g.nombre+')':'')+':\n'+G.faltan.map(r=>'• '+r.jugador_nombre).join('\n');
+  try{ navigator.clipboard.writeText(txt).then(()=>alert('✓ Lista copiada ('+G.faltan.length+')'),()=>prompt('Copiá la lista:',txt)); }catch(e){ prompt('Copiá la lista:',txt); }
+}
 async function enviarLinkGrupo(link,nombre){
   const txt='Hola! Te comparto el test de Sport Coaching 360 para '+nombre+'. Lleva unos minutos y es la base de tu perfil de rendimiento mental: '+link;
   if(navigator.share){ try{ await navigator.share({title:'Test Sport Coaching 360 — '+nombre,text:txt}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
@@ -20890,7 +20950,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='16/12/2026 · 3';
+const SC360_VERSION='16/12/2026 · 4';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
