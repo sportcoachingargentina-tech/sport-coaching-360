@@ -10469,7 +10469,9 @@ async function crearClub(){
   try{ const cn=document.getElementById('nc-canal'); const canal=cn?cn.value:'directo';
     const ya=await q('clubes?select=id,nombre&limit=500',{sinCache:true});
     if(Array.isArray(ya)&&!ya.some(c=>normClub(c.nombre)===normClub(nombre)))
-      await q('clubes',{m:'POST',b:{nombre,ciudad:ciudad||null,canal,canal_desde:new Date().toISOString().slice(0,10)},h:{'Prefer':'return=minimal'}});
+      { const b={nombre,ciudad:ciudad||null,canal,canal_desde:new Date().toISOString().slice(0,10)};
+        let r=await q('clubes',{m:'POST',b:plan==='prueba'?Object.assign({prueba_hasta:new Date(Date.now()+30*864e5).toISOString().slice(0,10)},b):b,h:{'Prefer':'return=minimal'}});
+        if(plan==='prueba'&&r&&r.message&&/prueba_hasta/.test(r.message)) await q('clubes',{m:'POST',b,h:{'Prefer':'return=minimal'}}); }
   }catch(e){ console.warn('Club (tabla clubes):',e); }
 
   // Crear usuario via Netlify Function (seguro)
@@ -10541,7 +10543,8 @@ async function loadClubesCanal(){
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">'+
             '<div style="font-size:14px;font-weight:800;color:#fff">'+ccEsc(c.nombre)+' <span style="font-size:10px;font-weight:800;padding:1px 7px;border-radius:6px;color:'+canalCol+';background:'+canalCol+'1f">'+(c.canal==='gloouds'?'GLOOUDS':'DIRECTO')+'</span>'+
               (c.tipo!=='club'?' <span style="font-size:10px;font-weight:700;color:#94a3b8">· '+(c.tipo==='particular'?'cuenta particular':'interno')+'</span>':'')+
-              ' <span style="font-size:11px;font-weight:500;color:#7c8fae">· '+(nPl[id]||0)+' plantel'+((nPl[id]||0)===1?'':'es')+'</span></div>'+
+              ' <span style="font-size:11px;font-weight:500;color:#7c8fae">· '+(nPl[id]||0)+' plantel'+((nPl[id]||0)===1?'':'es')+'</span>'+
+              (c.prueba_hasta?' <span style="font-size:10px;font-weight:800;padding:1px 7px;border-radius:6px;color:'+(c.prueba_hasta<pagoHoyISO()?'#fca5a5':'#fbbf24')+';background:#fbbf241f">PRUEBA '+(c.prueba_hasta<pagoHoyISO()?'VENCIDA ':'')+'hasta '+String(c.prueba_hasta).split('-').reverse().join('/')+'</span>':'')+'</div>'+
             '<div style="font-size:11px;color:#94a3b8">'+(l?'Licencia desde '+String(l.inicio).split('-').reverse().join('/')+(l.precio_jugador!=null?' · '+l.moneda+' '+l.precio_jugador:'')+' · reparto socio '+Number(l.reparto_socio_pct)+' %':'<span style="color:#fbbf24">Sin licencia cargada</span>')+'</div></div>'+
           '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">'+
             '<label>'+lab('PLAN')+'<select id="cc-plan-'+id+'" style="'+inp+';color:'+(c.plan==='basico'?'#fbbf24':'#22c55e')+'">'+opt('pro','Pro',c.plan||'pro')+opt('basico','Básico',c.plan||'pro')+'</select></label>'+
@@ -10553,6 +10556,8 @@ async function loadClubesCanal(){
             '<label>'+lab('BASE DEL REPARTO')+'<select id="cc-base-'+id+'" style="'+inp+'">'+opt('a_definir','A definir',l?l.base_reparto:'a_definir')+opt('bruto','Bruto',l?l.base_reparto:'')+opt('neto','Neto',l?l.base_reparto:'')+'</select></label>'+
             '<label>'+lab('DESDE')+'<input id="cc-desde-'+id+'" type="date" value="'+(l?l.inicio:new Date().toISOString().slice(0,10))+'" style="'+inp+'"></label>'+
             '<label>'+lab('ID GLOOUDS')+'<input id="cc-gid-'+id+'" placeholder="—" value="'+ccEsc(c.gloouds_id||'')+'" style="'+inp+';width:110px"></label>'+
+            ('prueba_hasta' in c?'<label>'+lab('PRUEBA HASTA')+'<input id="cc-prueba-'+id+'" type="date" value="'+(c.prueba_hasta||'')+'" title="Vacío = cliente pago" style="'+inp+'"></label>'+
+            '<label>'+lab('LINK DE PAGO')+'<input id="cc-pago-'+id+'" type="url" placeholder="https://mpago.la/…" value="'+ccEsc(c.pago_link||'')+'" style="'+inp+';width:190px"></label>':'')+
             '<label style="display:flex;align-items:center;gap:5px;font-size:12px;color:#e8eff8;padding-bottom:6px"><input type="checkbox" id="cc-activo-'+id+'"'+(c.activo?' checked':'')+' style="accent-color:#22c55e"> Activo</label>'+
             '<button onclick="guardarClubCanal(\''+id+'\')" style="padding:7px 14px;background:#00c2ff;color:#04101f;border:none;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer">Guardar</button>'+
             '<span id="cc-msg-'+id+'" style="font-size:11.5px"></span>'+
@@ -10576,12 +10581,14 @@ async function guardarClubCanal(id){
   if(precio!=null&&(!isFinite(precio)||precio<0)){ di('Precio inválido','#fca5a5'); return; }
   if(!isFinite(pct)||pct<0||pct>100){ di('El % del socio va de 0 a 100','#fca5a5'); return; }
   if(desde>new Date(Date.now()+366*864e5).toISOString().slice(0,10)){ di('Revisá la fecha','#fca5a5'); return; }
+  const tienePago='prueba_hasta' in club, pruebaHasta=String(v('prueba')||'').trim()||null, pagoLink=String(v('pago')||'').trim()||null;
+  if(pagoLink&&!/^https:\/\/\S+$/.test(pagoLink)){ di('El link de pago tiene que empezar con https://','#fca5a5'); return; }
   di('Guardando…','#b4c2d4');
   const ok=r=>Array.isArray(r)||r===null||r===true;
   try{
     // 1) Datos del club
     const plan=v('plan')||club.plan||'pro';
-    const rc=await q('clubes?id=eq.'+id,{m:'PATCH',b:{canal,tipo,activo,plan,gloouds_id:gid||null,canal_desde:canal!==club.canal?desde:(club.canal_desde||null)}});
+    const rc=await q('clubes?id=eq.'+id,{m:'PATCH',b:Object.assign({canal,tipo,activo,plan,gloouds_id:gid||null,canal_desde:canal!==club.canal?desde:(club.canal_desde||null)},tienePago?{prueba_hasta:pruebaHasta,pago_link:pagoLink}:{})});
     if(!ok(rc)){ di('No se pudo guardar el club'+(rc&&rc.message?': '+rc.message:''),'#fca5a5'); return; }
     // Plan: el del club lo toman las divisiones nuevas; a las existentes se aplica solo si el admin confirma
     PLAN_GRUPOS=null;
@@ -22019,7 +22026,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='16/12/2026 · 10';
+const SC360_VERSION='19/12/2026 · 1';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
@@ -23759,6 +23766,30 @@ async function dashPlanInicio(cods){
     h+='<div style="font-size:10.5px;color:#7c8fae;margin-top:4px">Básico: evaluación, perfiles e informe grupal. Pro suma el seguimiento: Post Partido, check-in, acciones, evolución y preparación de partidos.</div>';
   }
   box.innerHTML=h;
+  pagoAviso(box);
+}
+// Botón de pago (19/12/2026): si el club está en prueba (clubes.prueba_hasta),
+// el Inicio muestra cuándo vence y el botón para activar la suscripción
+// (clubes.pago_link, Mercado Pago). Sin link, consulta por WhatsApp.
+function pagoHoyISO(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+async function pagoAviso(box){
+  if(!box||planEsAdmin()) return;
+  let cl; try{ cl=await q('clubes?select=id,nombre,prueba_hasta,pago_link&prueba_hasta=not.is.null'); }catch(e){ return; }
+  if(!Array.isArray(cl)||!cl.length) return;
+  const c=cl.slice().sort((a,b)=>String(a.prueba_hasta).localeCompare(String(b.prueba_hasta)))[0];
+  const hoy=pagoHoyISO(), venc=String(c.prueba_hasta).slice(0,10), fecha=venc.split('-').reverse().slice(0,2).join('/');
+  const dias=Math.round((new Date(venc+'T12:00:00')-new Date(hoy+'T12:00:00'))/864e5);
+  const vencida=dias<0, col=vencida?'#f87171':dias<=7?'#fbbf24':'#00c2ff';
+  const txt=vencida?'Tu prueba terminó el '+fecha:dias===0?'Tu prueba vence hoy':'Tu prueba vence el '+fecha+' · '+(dias===1?'queda 1 día':'quedan '+dias+' días');
+  const conLink=/^https:\/\/\S+$/.test(c.pago_link||'');
+  const link=conLink?c.pago_link:'https://wa.me/5492612502454?text='+encodeURIComponent('Hola! Somos '+(c.nombre||'')+' y queremos activar el plan de Sport Coaching 360.');
+  const d=document.createElement('div'); d.id='pago-aviso';
+  d.style.cssText='margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:'+col+'14;border:1px solid '+col+'66;border-radius:12px;padding:8px 12px';
+  d.innerHTML='<span style="font-size:12.5px;font-weight:700;color:'+col+'">⏳ '+txt+'</span>'+
+    '<a href="'+ccEsc(link)+'" target="_blank" rel="noopener" style="display:inline-block;font-size:12px;font-weight:800;padding:6px 14px;border-radius:20px;color:#04101f;background:#22c55e;text-decoration:none;white-space:nowrap">'+(conLink?'💳 Activar plan':'💬 Consultar para activar')+'</a>'+
+    (conLink?'<span style="flex-basis:100%;font-size:10.5px;color:#7c8fae">Suscripción mensual con tarjeta: se debita sola cada mes y la podés cancelar cuando quieras.</span>':'');
+  const viejo=document.getElementById('pago-aviso'); if(viejo) viejo.remove();
+  box.appendChild(d);
 }
 // ═══════════════════════════════════════════════════════════════
 // 02 · ¿QUÉ ESTÁ PASANDO? (Etapa 2 del rediseño, 05/11/2026)
