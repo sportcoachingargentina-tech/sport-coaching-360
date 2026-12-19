@@ -158,6 +158,24 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
       </div>
       <a href="javascript:void(0)" onclick="mostrarAcceso('datos')" style="display:block;text-align:center;margin-top:14px;font-size:13px;color:#8fa3bf">← Volver a mis datos</a>
     </div>
+    <div class="cover-card" id="libro-box" style="display:none">
+      <div style="text-align:center;font-size:34px;margin-bottom:4px">📖</div>
+      <h2 style="text-align:center">ANTES DE EMPEZAR</h2>
+      <p style="font-size:14.5px;color:#e8eff8;line-height:1.55;margin:0 0 10px">Tus respuestas se guardan en Sport Coaching 360 (SC360). Las usamos para dos cosas:</p>
+      <ul style="font-size:14px;color:#e8eff8;line-height:1.55;margin:0 0 10px 18px;padding:0">
+        <li>Devolverte tu resultado apenas terminás.</li>
+        <li>Mejorar el modelo, siempre de forma agregada y sin tu nombre.</li>
+      </ul>
+      <p style="font-size:12.5px;color:#8fa3bf;line-height:1.5;margin:0 0 12px">No se comparten con ningún club ni con terceros. No es un diagnóstico clínico. Si querés que borremos tus respuestas, escribinos a sportcoachingargentina@gmail.com. Este acceso es para mayores de 18 años.</p>
+      <label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;color:#e8eff8;line-height:1.45;margin-bottom:12px;cursor:pointer"><input type="checkbox" id="libro-check" onchange="libroValidar()" style="margin-top:3px;width:auto"/> <span>Leí el aviso y acepto que mis respuestas se guarden para esto.</span></label>
+      <button class="btn-start" id="libro-ok" disabled onclick="libroAceptar()" style="opacity:.5">ACEPTO Y SIGO</button>
+    </div>
+    <div class="cover-card" id="libro-menor" style="display:none;text-align:center">
+      <div style="font-size:40px;margin-bottom:6px">🙌</div>
+      <h2 style="margin-bottom:8px">ESTE ACCESO ES PARA MAYORES DE 18</h2>
+      <p style="font-size:14px;color:#8fa3bf;line-height:1.55">Si tenés menos de 18, podés hacer el test a través de tu club, con la autorización de un adulto. Pedile a tu entrenador o escribinos y te contamos cómo.</p>
+      <a href="https://wa.me/5492612502454?text=Hola%2C%20le%C3%AD%20ATRAPADO%20y%20quiero%20hacer%20el%20test%20SC360" target="_blank" rel="noopener" class="btn-start" style="display:block;text-decoration:none;text-align:center;margin-top:14px">ESCRIBIR POR WHATSAPP</a>
+    </div>
     <div class="cover-card" id="datos-box">
       <h2>TUS DATOS</h2>
       <div class="fg-row">
@@ -251,7 +269,21 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
       <div class="link-url" id="link-url"></div>
       <button class="btn-copy" onclick="copiarLink()">Copiar link</button>
     </div>
-    <div style="margin-top:1rem;padding:1rem;background:#141f3a;border:1px solid #1a3a6e;border-radius:14px;font-size:12px;color:#8fa3bf;line-height:1.6">
+    <div id="libro-final" style="display:none;margin:0 0 1rem;padding:1.25rem;border-radius:16px;background:radial-gradient(120% 80% at 50% 0%,rgba(212,168,48,.22),transparent 60%),#0d1b3e;border:1px solid #d4a83066">
+      <div style="font-size:11px;font-weight:800;color:#d4a830;letter-spacing:.12em">GRACIAS POR LEER ATRAPADO</div>
+      <div style="font-size:18px;font-weight:800;color:#fff;margin:6px 0 8px;line-height:1.3">Este es tu punto de partida</div>
+      <p style="font-size:13.5px;color:#b4c2d4;line-height:1.55;margin:0 0 6px">Tu disponibilidad no es fija: se entrena. Sacale una captura a esta pantalla para tener tu resultado a mano.</p>
+      <p style="font-size:13.5px;color:#b4c2d4;line-height:1.55;margin:0 0 14px">Seguí con un ejercicio de control de impulsos de 1 minuto:</p>
+      <a href="/libro/entrenar" class="btn-start" style="display:block;text-decoration:none;text-align:center">PROBAR EL ENTRENAMIENTO COGNITIVO</a>
+      <a href="/libro/cotizar" target="_blank" rel="noopener" style="display:block;margin-top:10px;padding:12px;border-radius:12px;border:1px solid #25d36688;color:#4ade80;font-weight:700;font-size:14px;text-decoration:none;text-align:center">Quiero SC360 para mi club</a>
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid #1a3a6e;font-size:12.5px;color:#8fa3bf;line-height:1.8;text-align:center">
+        Eduardo Meljin · Sport Coaching 360<br>
+        <a href="https://app.sportcoachingpro.com" style="color:#00c2ff;text-decoration:none">app.sportcoachingpro.com</a><br>
+        WhatsApp <a href="https://wa.me/5492612502454" target="_blank" rel="noopener" style="color:#00c2ff;text-decoration:none">261 250-2454</a><br>
+        <a href="mailto:sportcoachingargentina@gmail.com" style="color:#00c2ff;text-decoration:none">sportcoachingargentina@gmail.com</a>
+      </div>
+    </div>
+    <div id="r-nota-coach" style="margin-top:1rem;padding:1rem;background:#141f3a;border:1px solid #1a3a6e;border-radius:14px;font-size:12px;color:#8fa3bf;line-height:1.6">
       Este informe es un punto de partida. Tu coach analizará los resultados y diseñará un plan específico para vos.
     </div>
     <button class="btn-restart" onclick="reiniciar()">← Volver al inicio</button>
@@ -497,6 +529,7 @@ function mostrarAcceso(modo,msg){
   cod.style.display=modo==='codigo'?'':'none';
   cupo.style.display=modo==='cupo'?'':'none';
   var cons=document.getElementById('cons-box'); if(cons) cons.style.display=modo==='cons'?'':'none';
+  ['libro-box','libro-menor'].forEach(function(id){ var e=document.getElementById(id); if(e) e.style.display=modo===id?'':'none'; });
   datos.style.display=modo==='datos'?'':'none';
   btn.style.display=modo==='datos'?'':'none';
   var err=document.getElementById('codigo-err');
@@ -520,6 +553,8 @@ function startTest(){
     else mostrarAcceso('codigo');
     return;
   }
+  if(LIBRO_MODO&&!LIBRO_ACEPTO){ mostrarAcceso('libro-box'); return; }
+  if(LIBRO_MODO&&(fnac.edad==null||fnac.edad<18)){ mostrarAcceso('libro-menor'); return; }
   if(tokenActivo&&!startTest.cupoOk){
     if(VERIFICANDO_CUPO) return; VERIFICANDO_CUPO=true;
     var nomCompleto=nombre+' '+document.getElementById('f-apellido').value.trim();
@@ -543,7 +578,7 @@ function startTest(){
     return;
   }
   playerInfo={nombre:nombre+' '+document.getElementById('f-apellido').value.trim(),edad:fnac.edad,fnac:fnac.iso,pos:document.getElementById('f-pos').value,deporte:document.getElementById('f-deporte').value,club:document.getElementById('f-club').value,cat:document.getElementById('f-cat').value};
-  if(tokenActivo){ if(tokenActivo.club) playerInfo.club=tokenActivo.club; if(catDeGrupo(tokenActivo)) playerInfo.cat=catDeGrupo(tokenActivo); }
+  if(tokenActivo){ if(tokenActivo.club) playerInfo.club=tokenActivo.club; if(catDeGrupo(tokenActivo)) playerInfo.cat=catDeGrupo(tokenActivo); if(LIBRO_MODO) playerInfo.cat=''; }
   // Buscar si tiene evaluación previa habilitada para segunda evaluación
   if(tokenActivo&&playerInfo.nombre){
     sbRpc('sc_reeval_previa',{p_grupo_id:tokenActivo.id,p_nombre:playerInfo.nombre}).then(function(prev){
@@ -895,6 +930,7 @@ function guardarYmostrar(dims,disc,scores,disp,sem,primary,discInfo,sorted,modoM
       console.log('Supabase response:', JSON.stringify(data));
       if(data&&data.length&&data[0].id){
         vincularCandidato(data[0].id, disp, primary, modoMotivacional);
+        libroRegistrar(data[0].id);
         // Mi SC360 (16/12/2026): el jugador recibe su app al terminar, si su división la tiene prendida
         try{ if(tokenActivo&&tokenActivo.mi_sc360!==false){
           var miUrl=location.origin+'/mi.html?t='+encodeURIComponent(data[0].token_perfil||data[0].id);
@@ -909,6 +945,7 @@ function guardarYmostrar(dims,disc,scores,disp,sem,primary,discInfo,sorted,modoM
           linkCard.style.display='block';
           informeLink=newLink;
         }
+        libroResultado();
       } else {
         console.log('No ID returned. Data:', data);
       }
@@ -940,6 +977,7 @@ function mostrarResultados(dims,disc,scores,disp,sem,primary,discInfo,sorted,est
   document.getElementById('loading').style.display='none';
   document.getElementById('r-nombre').textContent=playerInfo.nombre;
   document.getElementById('r-meta').textContent=[playerInfo.pos,playerInfo.club,playerInfo.cat?'Cat. '+playerInfo.cat:''].filter(Boolean).join(' · ');
+  if(LIBRO_MODO) document.getElementById('r-meta').textContent=[playerInfo.pos,'Lector de ATRAPADO'].filter(Boolean).join(' · ');
   var sc=document.getElementById('sem-circle');sc.style.background=sem.color;sc.textContent=sem.emoji;
   document.getElementById('sem-title').textContent=sem.label;
   document.getElementById('sem-desc').textContent=sem.desc;
@@ -972,6 +1010,7 @@ function mostrarResultados(dims,disc,scores,disp,sem,primary,discInfo,sorted,est
     document.getElementById('radarChart').style.display='none';
   } else radarChart=new Chart(ctx,{type:'radar',data:{labels:DIMS.map(function(d){return d.label;}),datasets:[{label:'Perfil mental',data:scores,fill:true,backgroundColor:'rgba(0,194,255,0.12)',borderColor:'#00c2ff',pointBackgroundColor:DIMS.map(function(d){return d.color;}),pointRadius:5,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,scales:{r:{min:0,max:5,ticks:{stepSize:1,font:{size:9},color:'#8fa3bf',backdropColor:'transparent'},pointLabels:{font:{size:10},color:'#8fa3bf'},grid:{color:'rgba(255,255,255,0.06)'},angleLines:{color:'rgba(255,255,255,0.06)'}}},plugins:{legend:{display:false}}}});
   if(informeLink){document.getElementById('link-url').textContent=informeLink;document.getElementById('link-card').style.display='block';}
+  libroResultado();
   showScreen('s-results');
 }
 
@@ -1037,6 +1076,7 @@ function detectarGrupo(){
       return;
     }
     tokenActivo=g;
+    if(esGrupoLibro(g)) libroActivar();
     // Club y categoría salen del grupo y no se pueden cambiar (11/11/2026)
     fijarCampoGrupo('f-club',g.club);
     fijarCampoGrupo('f-cat',catDeGrupo(g));
@@ -1054,6 +1094,32 @@ function detectarGrupo(){
 }
 
 detectarGrupo();
+
+// ── ACCESO ABIERTO PARA LECTORES DE ATRAPADO (19/12/2026) ─────────────
+// El grupo "Libro ATRAPADO" se abre desde el QR del libro (/libro/test).
+// Antes de los datos, el lector acepta un aviso corto; solo mayores de 18.
+// Al terminar ve su resultado y el contacto, sin links a ningún panel.
+var LIBRO_MODO=false, LIBRO_ACEPTO=false, LIBRO_VERSION='libro-v1';
+function esGrupoLibro(g){ return !!g&&String(g.nombre||'').trim().toLowerCase()==='libro atrapado'; }
+function libroActivar(){
+  LIBRO_MODO=true;
+  ['f-club','f-cat'].forEach(function(id){ var e=document.getElementById(id); if(e&&e.closest('.fg')) e.closest('.fg').style.display='none'; });
+  var a=document.getElementById('f-nac-a'); if(a){ for(var y=1959;y>=1935;y--) a.insertAdjacentHTML('beforeend','<option value="'+y+'">'+y+'</option>'); }
+  var p=document.querySelector('#s-cover .cover > p'); if(p) p.textContent='Este es el mismo test que usan los clubes con SC360. Respondé con honestidad: no hay respuestas buenas ni malas. Al final te mostramos tu resultado.';
+  mostrarAcceso('libro-box');
+}
+function libroValidar(){ var ok=document.getElementById('libro-check').checked, b=document.getElementById('libro-ok'); b.disabled=!ok; b.style.opacity=ok?1:.5; }
+function libroAceptar(){ if(!document.getElementById('libro-check').checked) return; LIBRO_ACEPTO=true; mostrarAcceso('datos'); }
+function libroRegistrar(resultadoId){
+  if(!LIBRO_MODO||!tokenActivo) return;
+  var zona=''; try{ zona=Intl.DateTimeFormat().resolvedOptions().timeZone||''; }catch(e){}
+  sbRpc('sc_libro_registrar',{p_tipo:'test',p_grupo:tokenActivo.codigo,p_resultado:resultadoId,p_version:LIBRO_VERSION,p_cognitivo:null,p_zona:zona,p_idioma:navigator.language||'',p_user_agent:navigator.userAgent}).catch(function(){});
+}
+function libroResultado(){
+  if(!LIBRO_MODO) return;
+  ['link-card','mi-card','r-nota-coach'].forEach(function(id){ var e=document.getElementById(id); if(e) e.style.display='none'; });
+  var c=document.getElementById('libro-final'); if(c) c.style.display='block';
+}
 
 // ── SCOUTING: link index.html?candidato=ID ────────────────────────────
 // Precarga los datos del candidato y, al terminar el test, lo vincula:

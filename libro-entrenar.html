@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<title>Entrenamiento cognitivo · ATRAPADO × SC360</title>
+<meta property="og:title" content="Entrenamiento cognitivo · ATRAPADO × SC360"/>
+<meta property="og:description" content="Un ejercicio de control de impulsos de 1 minuto, el mismo que usan los clubes con Sport Coaching 360."/>
+<meta property="og:image" content="https://app.sportcoachingpro.com/og-mi.png"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-tap-highlight-color:transparent}
+  body{background:#060d1a;color:#e8eff8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;min-height:100vh}
+  .app{max-width:480px;margin:0 auto;padding:18px 16px 40px}
+  .top{text-align:center;padding:6px 0 18px}
+  .top b{font-size:12px;font-weight:800;letter-spacing:.16em;color:#00c2ff}
+  .top div{font-size:11px;color:#7c8fae;margin-top:3px}
+  .card{background:#0d1b3e;border:1px solid #1a3a6e;border-radius:16px;padding:20px 18px;margin-bottom:14px}
+  h1{font-size:22px;font-weight:800;color:#fff;line-height:1.25;margin-bottom:10px}
+  h2{font-size:13px;font-weight:800;color:#d4a830;letter-spacing:.12em;margin-bottom:8px}
+  p{font-size:14.5px;line-height:1.55;color:#b4c2d4;margin-bottom:10px}
+  ul{margin:0 0 10px 18px;font-size:14.5px;line-height:1.55;color:#e8eff8}
+  .chica{font-size:12.5px;color:#8fa3bf}
+  .btn{display:block;width:100%;padding:15px;border:none;border-radius:12px;background:#00c2ff;color:#04122b;font-size:15px;font-weight:800;letter-spacing:.04em;text-align:center;text-decoration:none;cursor:pointer}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn-sec{display:block;width:100%;margin-top:10px;padding:13px;border-radius:12px;border:1px solid #25d36688;background:transparent;color:#4ade80;font-size:14px;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+  .btn-ghost{display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1px solid #2a4a7e;background:transparent;color:#e8eff8;font-size:14px;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+  label.ck{display:flex;gap:9px;align-items:flex-start;font-size:14px;color:#e8eff8;line-height:1.45;margin:4px 0 14px;cursor:pointer}
+  label.ck input{margin-top:3px;width:18px;height:18px;flex-shrink:0}
+  .reglas{display:flex;gap:10px;margin:6px 0 14px}
+  .regla{flex:1;text-align:center;padding:12px 6px;border-radius:12px;background:#060d1a;border:1px solid #1a3a6e;font-size:13px;font-weight:700}
+  .bola{width:44px;height:44px;border-radius:50%;margin:0 auto 8px}
+  .juego{min-height:62vh;display:flex;flex-direction:column;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  .zona{width:100%;display:flex;align-items:center;justify-content:center;padding:30px 0;cursor:pointer}
+  .estimulo{width:170px;height:170px;border-radius:50%}
+  .cuenta{font-size:12px;font-weight:700;color:#8fa3bf;letter-spacing:.08em;margin-bottom:14px}
+  .stats{display:flex;gap:8px;margin:14px 0}
+  .stat{flex:1;text-align:center;background:#060d1a;border:1px solid #1a3a6e;border-radius:12px;padding:12px 4px}
+  .stat .v{font-size:24px;font-weight:900;color:#fff}
+  .stat .l{font-size:10.5px;font-weight:700;color:#8fa3bf;letter-spacing:.05em;margin-top:2px}
+  .contacto{margin-top:6px;padding-top:12px;border-top:1px solid #1a3a6e;font-size:12.5px;color:#8fa3bf;line-height:1.8;text-align:center}
+  .contacto a{color:#00c2ff;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><b>SPORT COACHING 360</b><div>ATRAPADO · Eduardo Meljin</div></div>
+  <div id="app"></div>
+</div>
+<script>
+// Entrenamiento cognitivo para lectores de ATRAPADO (19/12/2026).
+// Go / No-Go con los mismos parámetros que el ejercicio de los clubes
+// (jugador.html): 16 estímulos, 12 verdes y 4 rojos, 900 ms cada uno.
+// No hace falta el test: el resultado se muestra en el momento y se guarda
+// sin nombre (sc_libro_registrar), solo si el lector acepta el aviso.
+var SB_URL='https://gltqhcnusblfovhxljcs.supabase.co';
+var SK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdsdHFoY251c2JsZm92aHhsamNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2NzM4NDQsImV4cCI6MjA5MTI0OTg0NH0.FrRzvRzz0k4b3jgHpGsxA10enM9AuSSXTPo7PAgVAXI';
+var GRUPO=(new URLSearchParams(location.search).get('g')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+var VERSION='libro-v1', ACEPTO=false, G={};
+var CONTACTO='<div class="contacto">Eduardo Meljin · Sport Coaching 360<br><a href="https://app.sportcoachingpro.com">app.sportcoachingpro.com</a><br>WhatsApp <a href="https://wa.me/5492612502454" target="_blank" rel="noopener">261 250-2454</a><br><a href="mailto:sportcoachingargentina@gmail.com">sportcoachingargentina@gmail.com</a></div>';
+function $(id){ return document.getElementById(id); }
+function pintar(h){ $('app').innerHTML=h; window.scrollTo(0,0); }
+
+function aviso(){
+  pintar('<div class="card"><h2>ANTES DE EMPEZAR</h2>'+
+    '<p style="color:#e8eff8">Tu resultado de este ejercicio se guarda en Sport Coaching 360 (SC360). Lo usamos para dos cosas:</p>'+
+    '<ul><li>Mostrarte tu resultado apenas terminás.</li><li>Mejorar el modelo, siempre de forma agregada y sin tu nombre.</li></ul>'+
+    '<p class="chica">No te pedimos nombre ni datos personales. No es un diagnóstico clínico. Si tenés dudas, escribinos a sportcoachingargentina@gmail.com.</p>'+
+    '<label class="ck"><input type="checkbox" id="ck" onchange="$(\'ok\').disabled=!this.checked"> <span>Leí el aviso y acepto que mi resultado se guarde para esto.</span></label>'+
+    '<button class="btn" id="ok" disabled onclick="ACEPTO=true;instrucciones()">ACEPTO Y SIGO</button></div>');
+}
+function instrucciones(){
+  pintar('<div class="card"><h2>CONTROL DE IMPULSOS · 1 MINUTO</h2>'+
+    '<h1>Reaccioná rápido, pero solo cuando corresponde</h1>'+
+    '<p>Van a aparecer círculos de a uno. Tenés menos de un segundo para cada uno.</p>'+
+    '<div class="reglas"><div class="regla"><div class="bola" style="background:#16a34a"></div>VERDE<br><span style="color:#4ade80">tocá</span></div>'+
+    '<div class="regla"><div class="bola" style="background:#ef4444"></div>ROJO<br><span style="color:#f87171">no toques</span></div></div>'+
+    '<p class="chica">Hacelo en un lugar tranquilo, con el celular en la mano. Es el mismo ejercicio que usan los clubes con SC360: entrena frenar a tiempo, como cuando en el juego tenés que esperar la jugada.</p>'+
+    '<button class="btn" onclick="cuentaRegresiva(3)">EMPEZAR</button></div>');
+}
+function cuentaRegresiva(n){
+  if(n===0){ iniciar(); return; }
+  pintar('<div class="juego"><div style="font-size:72px;font-weight:900;color:#00c2ff">'+n+'</div><div class="chica" style="margin-top:8px">Verde: tocá · Rojo: no toques</div></div>');
+  setTimeout(function(){ cuentaRegresiva(n-1); },800);
+}
+function iniciar(){
+  var seq=[], i, j, t;
+  for(i=0;i<12;i++) seq.push('go');
+  for(i=0;i<4;i++) seq.push('nogo');
+  for(i=seq.length-1;i>0;i--){ j=Math.floor(Math.random()*(i+1)); t=seq[i]; seq[i]=seq[j]; seq[j]=t; }
+  G={seq:seq, i:-1, aciertosGo:0, totalGo:0, falsos:0, totalNogo:0, tiempos:[]};
+  siguiente();
+}
+function siguiente(){
+  G.i++;
+  if(G.i>=G.seq.length){ G.estado='fin'; finalizar(); return; }
+  var tipo=G.seq[G.i];
+  if(tipo==='go') G.totalGo++; else G.totalNogo++;
+  G.tocado=false;
+  pintar('<div class="juego"><div class="cuenta">ESTÍMULO '+(G.i+1)+' DE '+G.seq.length+'</div>'+
+    '<div class="zona" id="zona"><div class="estimulo" style="background:'+(tipo==='go'?'#16a34a':'#ef4444')+'"></div></div>'+
+    '<div class="chica">Verde: tocá. Rojo: NO toques.</div></div>');
+  $('zona').addEventListener('pointerdown', tocar);
+  G.estado='activo'; G.inicio=performance.now();
+  G.to=setTimeout(siguiente, 900);
+}
+function tocar(e){
+  if(e) e.preventDefault();
+  if(G.estado!=='activo'||G.tocado) return;
+  G.tocado=true; clearTimeout(G.to);
+  if(G.seq[G.i]==='go'){ G.tiempos.push(performance.now()-G.inicio); G.aciertosGo++; } else G.falsos++;
+  G.estado='pausa';
+  setTimeout(siguiente, 250);
+}
+function finalizar(){
+  var ts=G.tiempos, prom=ts.length?ts.reduce(function(a,b){return a+b;},0)/ts.length:0;
+  var precision=G.totalGo?Math.round(G.aciertosGo/G.totalGo*100):0;
+  var inhib=G.totalNogo?Math.round((G.totalNogo-G.falsos)/G.totalNogo*100):0;
+  var r={tipo:'go_nogo', promedio_ms:Math.round(prom), mejor_ms:ts.length?Math.round(Math.min.apply(null,ts)):null, peor_ms:ts.length?Math.round(Math.max.apply(null,ts)):null,
+         tiempos_ms:ts.map(function(t){return Math.round(t);}), aciertos_go:G.aciertosGo, total_go:G.totalGo, falsos_positivos:G.falsos, total_nogo:G.totalNogo,
+         precision_go_pct:precision, inhibicion_pct:inhib};
+  guardar(r);
+  var lectura = inhib===100&&precision>=90 ? 'Frenaste a tiempo en todos los rojos y respondiste a casi todos los verdes. Muy buen control.'
+    : inhib<75 ? 'Tocaste algunos rojos: el impulso se adelantó a la decisión. Es lo más común la primera vez, y es justamente lo que se entrena.'
+    : precision<75 ? 'Frenaste bien, pero se te escaparon algunos verdes. A veces, por miedo a equivocarnos, llegamos tarde.'
+    : 'Buen equilibrio entre reaccionar y frenar. Repetilo otro día a la misma hora y compará.';
+  pintar('<div class="card" style="text-align:center"><div style="font-size:40px">🎯</div><h1 style="margin-top:6px">Tu resultado</h1>'+
+    '<div class="stats"><div class="stat"><div class="v">'+inhib+'%</div><div class="l">CONTROL DE IMPULSOS</div></div>'+
+    '<div class="stat"><div class="v">'+precision+'%</div><div class="l">VERDES TOCADOS</div></div>'+
+    '<div class="stat"><div class="v">'+(ts.length?Math.round(prom):'—')+'</div><div class="l">MS PROMEDIO</div></div></div>'+
+    '<p style="text-align:left;color:#e8eff8">'+lectura+'</p>'+
+    '<p class="chica" style="text-align:left">Control de impulsos: rojos en los que no tocaste. Verdes tocados: los que llegaste a tocar a tiempo. Ms promedio: cuánto tardaste en tocar los verdes (menos es más rápido). Sacale una captura para comparar la próxima vez.</p>'+
+    '<button class="btn-ghost" onclick="cuentaRegresiva(3)">Repetir el ejercicio</button></div>'+
+    '<div class="card"><h2>¿SEGUIMOS?</h2><p>Hacé el test completo de Disponibilidad Competitiva (MDC), el mismo que usan los clubes. Tarda unos 10 minutos.</p>'+
+    '<a class="btn" href="/libro/test">HACER EL TEST COMPLETO</a>'+
+    '<a class="btn-sec" href="/libro/cotizar" target="_blank" rel="noopener">Quiero SC360 para mi club</a>'+CONTACTO+'</div>');
+}
+function guardar(r){
+  if(!ACEPTO||!GRUPO) return;
+  var zona=''; try{ zona=Intl.DateTimeFormat().resolvedOptions().timeZone||''; }catch(e){}
+  fetch(SB_URL+'/rest/v1/rpc/sc_libro_registrar',{method:'POST',headers:{'apikey':SK,'Authorization':'Bearer '+SK,'Content-Type':'application/json'},
+    body:JSON.stringify({p_tipo:'entrenar',p_grupo:GRUPO,p_resultado:null,p_version:VERSION,p_cognitivo:r,p_zona:zona,p_idioma:navigator.language||'',p_user_agent:navigator.userAgent})}).catch(function(){});
+}
+aviso();
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Links cortos del libro ATRAPADO (impresos en los QR). Se cambia el destino acá, sin reimprimir.
+# 302 (temporal) a propósito: los navegadores no lo guardan, así un cambio se ve enseguida.
+/libro/test      /index.html?grupo=7AVDW5H        302
+/libro/entrenar  /libro-entrenar.html?g=7AVDW5H   302
+/libro/cotizar   https://wa.me/5492612502454?text=Hola%2C%20le%C3%AD%20ATRAPADO%20y%20quiero%20cotizar%20SC360%20para%20mi%20club  302
