@@ -181,11 +181,17 @@ async function enviar(){
   document.getElementById('fin-txt').textContent=txt;
   const rc=document.getElementById('fin-racha'); if(n>=2){ rc.textContent='🔥 '+n+' días seguidos'; rc.style.display='inline-block'; } else rc.style.display='none';
   b.textContent='Enviar check-in'; enviando=false;
+  const tMi=(P.get('mi')||'').trim();
+  if(tMi&&ok){ document.getElementById('fin-txt').textContent='Listo, quedó sumado a tu semana.';
+    if(!document.getElementById('fin-volver')) document.getElementById('fin-txt').insertAdjacentHTML('afterend','<a id="fin-volver" href="/mi.html?t='+encodeURIComponent(tMi)+'" style="display:block;margin:18px auto 0;max-width:280px;padding:14px;border-radius:12px;background:#00c2ff;color:#04122b;font-weight:800;text-decoration:none;text-align:center">Volver a Mi SC360</a>'); }
   mostrar('p-fin');
 }
 
 (function iniciar(){
   try{ nombre=localStorage.getItem(K_NOM)||''; }catch(e){}
+  // Desde Mi SC360 (19/12/2026): llega con el nombre y vuelve a la app al terminar
+  const nMi=(P.get('n')||'').trim().replace(/\s+/g,' ');
+  if(nMi.length>=3&&nMi.length<=80){ nombre=nMi; try{ localStorage.setItem(K_NOM,nMi); }catch(e){} }
   if(!GRUPO){ mostrar('p-nombre'); document.getElementById('sin-grupo').style.display='block'; return; }
   if(nombre) irAlForm(); else { mostrar('p-nombre'); cargarLista(); }
 })();

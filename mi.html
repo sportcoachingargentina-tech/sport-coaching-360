@@ -130,6 +130,24 @@ button{font-family:inherit}
 .kp button{height:76px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:#fff;font-size:28px;font-weight:600;cursor:pointer}
 .kp button.x{background:none;border:none;font-size:15px;color:var(--tx2)}
 .olv{margin-top:22px;font-size:13px;color:var(--tx2)}
+
+/* Mi semana (19/12/2026) */
+.sem{background:linear-gradient(160deg,#0f2440,#0b1426);border:1px solid rgba(0,194,255,.35);border-radius:20px;padding:16px;margin-bottom:16px}
+.sem-h{display:flex;justify-content:space-between;align-items:center}
+.sem-h .lbl{font-family:var(--cond);font-weight:800;letter-spacing:.14em;font-size:13px;color:var(--cy)}
+.racha{font-size:12.5px;font-weight:800;color:var(--go);background:rgba(245,197,66,.12);border:1px solid rgba(245,197,66,.4);padding:4px 10px;border-radius:999px;white-space:nowrap}
+.sem-hoy{display:flex;align-items:center;gap:12px;margin-top:12px;text-decoration:none;color:inherit;background:rgba(0,194,255,.1);border:1px solid rgba(0,194,255,.35);border-radius:16px;padding:14px}
+.sem-hoy .ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:rgba(0,194,255,.18);flex-shrink:0}
+.sem-hoy b{display:block;font-family:var(--cond);font-size:22px;font-weight:900;line-height:1.05}
+.sem-hoy small{display:block;font-size:12.5px;color:var(--tx2);margin-top:3px}
+.sem-hoy .go{margin-left:auto;background:var(--cy);color:#04121f;font-weight:900;font-size:14px;padding:10px 14px;border-radius:12px;white-space:nowrap}
+.sem-tareas{display:flex;gap:8px;margin-top:12px}
+.sem-t{flex:1;text-align:center;padding:10px 4px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);text-decoration:none;color:var(--tx2);font-size:11.5px;font-weight:700;line-height:1.25}
+.sem-t i{display:block;font-style:normal;font-size:20px;margin-bottom:4px}
+.sem-t.ok{color:#8ff0c4;border-color:rgba(34,211,138,.5);background:rgba(34,211,138,.1)}
+.sem-fin{margin-top:12px;text-align:center;font-size:14px;font-weight:800;color:#8ff0c4}
+.sem-pie{display:flex;justify-content:space-between;gap:8px;margin-top:12px;font-size:12px}
+.sem-pie a,.sem-pie button{background:none;border:none;color:var(--tx2);font-weight:700;font-size:12px;cursor:pointer;text-decoration:none;padding:0}
 </style>
 </head>
 <body>
@@ -155,6 +173,7 @@ button{font-family:inherit}
 
   <!-- INICIO -->
   <section class="scr on" id="t-inicio">
+    <div class="sem" id="sem" style="display:none"></div>
     <div class="carta" id="carta">
       <div class="c-head">
         <div class="c-num" id="c-num">90<small>DISPONIBILIDAD</small></div>
@@ -170,8 +189,7 @@ button{font-family:inherit}
     </div>
     <button class="btn pri mt" onclick="compartir('carta')" id="btn-carta">📤 Compartir mi carta</button>
 
-    <div class="sec-t">Para hoy</div>
-    <div id="pend"></div>
+    <div id="pend-box" style="display:none"><div class="sec-t">Para hoy</div><div id="pend"></div></div>
   </section>
 
   <!-- DESTACADO -->
@@ -226,6 +244,7 @@ button{font-family:inherit}
       <input id="f-pin-n" type="password" inputmode="numeric" maxlength="4" placeholder="Nueva clave (4 números)" style="width:100%;margin-top:10px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:#fff;font-size:18px;letter-spacing:.4em;text-align:center">
       <button class="btn pri mt" onclick="cambiarClave()">Cambiar clave</button>
     </div>
+    <a class="item" id="yo-equipo" style="display:none;text-decoration:none;color:inherit" target="_blank" rel="noopener"><div class="ic" style="background:rgba(34,211,138,.14)">🤝</div><div><b>Llevalo a tu equipo</b><small>Contale a tu entrenador o a tu club</small></div><span class="go">Enviar →</span></a>
     <div class="item" onclick="pedirAyuda()"><div class="ic" style="background:rgba(0,194,255,.12)">💬</div><div><b>¿Querés hablar con alguien?</b><small>Pedí una charla, te contactamos por WhatsApp</small></div><span class="go">Pedir →</span></div>
     <div class="item" onclick="toggleForm('datos-form')"><div class="ic" style="background:rgba(255,255,255,.06)">📏</div><div><b>Mis datos</b><small>Altura y peso · elegís si aparecen en tu carta</small></div><span class="go">›</span></div>
     <div class="item" onclick="toggleForm('clave-form')"><div class="ic" style="background:rgba(255,255,255,.06)">🔒</div><div><b>Cambiar mi clave</b><small>Tus 4 números</small></div><span class="go">›</span></div>
@@ -322,6 +341,7 @@ function armar(R){
     fisUlt.push({n:P[0],v:fmt(u.valor),u:P[1]});
     if(L.length>1&&best===u&&Number(u.valor)!==Number(L[L.length-2].valor)) dest.push({c:'s3',k:'NUEVO RÉCORD',big:fmt(u.valor),u:P[1],t:P[0]+', mi mejor marca'});
     else if(L.length===1) dest.push({c:'s3',k:'MI MARCA',big:fmt(u.valor),u:P[1],t:P[0]}); });
+  if(R._racha>=1) dest.push({c:'s1',k:'MI SEMANA',big:String(R._racha),u:R._racha===1?' semana':' semanas',t:R._racha===1?'Primera semana completa entrenando mi cabeza':'Semanas seguidas entrenando mi cabeza'});
   if(R.reaccion&&R.reaccion.mejor) dest.push({c:'s4',k:'REACCIÓN',big:String(Math.round(R.reaccion.mejor)),u:'ms',t:'Mi tiempo de reacción más rápido'});
   let crec=[];
   if(ant&&ant.dims) crec=Object.keys(dims).filter(k=>DIM_L[k]&&ant.dims[k]!=null&&dims[k]-ant.dims[k]>0.15).sort((a,b)=>(dims[b]-ant.dims[b])-(dims[a]-ant.dims[a])).slice(0,2).map(k=>DIM_L[k]);
@@ -371,6 +391,59 @@ function pintar(){
   if(D.disc){ $('yo-est').textContent=D.disc[0]; $('yo-est-d').textContent=D.disc[1]; } else $('yo-est').closest('.yo-card').style.display='none';
   $('f-alt').value=D.fis.altura||''; $('f-peso').value=D.fis.peso||''; $('f-malt').checked=D.fis.mostrar_altura!==false; $('f-mpeso').checked=!!D.fis.mostrar_peso;
 }
+
+// ── Mi semana (19/12/2026): una acción por vez, casilleros que se marcan solos y racha ──
+// Tareas: ejercicio cognitivo (individuales: se habilita solo cada semana; club: si el
+// staff habilitó), cómo llegás (check-in) y Post Partido (solo si hubo partido).
+// Semana cumplida = todas las tareas visibles hechas. Racha = semanas seguidas cumplidas.
+let SEM=null;
+const lunesDe=f=>{ const d=new Date(f); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return d; };
+const kSem=f=>{ const d=lunesDe(f); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
+async function cargarSemana(){
+  const S=DEMO?DEMO_SEM:await rpc('sc_mi_semana',{p_token:TOKEN,p_pin:PIN_OK});
+  if(!S||S.__error||!S.ok){ $('pend-box').style.display=''; return; }   // sin semana: queda la lista de siempre
+  SEM=S; RAW.hab=S.hab||RAW.hab; pintarSemana();
+}
+function calcSemana(){
+  const por={}; (SEM.act||[]).forEach(a=>{ const k=kSem(a.f); (por[k]=por[k]||{})[a.t]=true; });
+  const hoy=new Date(), k0=kSem(hoy), cur=por[k0]||{}, ind=!!SEM.individual, y=RAW.yo||{};
+  const hab=(SEM.hab||[]).filter(t=>EJ_L[t]), ppP=(RAW.pend_pp||[])[0];
+  const T=[];
+  if(ppP||cur.pp) T.push({k:'pp',ic:'⚽',n:'Tu partido',ok:!!cur.pp,t:ppP?'Post Partido vs '+(ppP.rival||'—'):'Post Partido',s:'3 minutos',href:ppP?'/postpartido.html?partido='+encodeURIComponent(ppP.codigo):null});
+  if(ind||hab.length||cur.cog) T.push({k:'cog',ic:hab.length?EJ_L[hab[0]][0]:'🧠',n:'Entrená la cabeza',ok:!!cur.cog,t:hab.length?EJ_L[hab[0]][1]:'Ejercicio de la semana',s:hab.length?EJ_L[hab[0]][2]+' · 1 minuto':'Se habilita el lunes',href:hab.length?'/jugador.html?token='+encodeURIComponent(y.id)+'&entrenar=1':null});
+  T.push({k:'chk',ic:'💬',n:'Cómo llegás',ok:!!cur.chk,t:'Cómo llegás',s:'5 preguntas · 30 segundos',href:y.grupo_codigo?'/checkin.html?g='+encodeURIComponent(y.grupo_codigo)+'&n='+encodeURIComponent(y.nombre||'')+'&mi='+encodeURIComponent(TOKEN):null});
+  const completa=T.every(t=>t.ok);
+  let racha=completa?1:0; const d=lunesDe(hoy);
+  for(let i=1;i<=11;i++){ d.setDate(d.getDate()-7); const g=por[kSem(d)]||{}; if(g.chk&&(!ind||g.cog)) racha++; else break; }
+  return {T,completa,racha,hechas:T.filter(t=>t.ok).length,ind};
+}
+function pintarSemana(){
+  const W=calcSemana(); RAW._racha=W.completa||W.racha>=2?W.racha:0; D=armar(RAW); pintar();
+  const sig=W.T.find(t=>!t.ok&&t.href);
+  const hoyHtml=W.completa
+    ?'<div class="sem-fin">✅ Semana cumplida. ¡Bien ahí!</div><button class="btn pri mt" onclick="compartirSemana()">📤 Compartir mi semana</button>'
+    :sig?'<a class="sem-hoy" href="'+sig.href+'"><div class="ic">'+sig.ic+'</div><div><small style="margin:0 0 2px;color:var(--cy);font-weight:800;letter-spacing:.08em">AHORA</small><b>'+esc(sig.t)+'</b><small>'+esc(sig.s)+'</small></div><span class="go">Hacer</span></a>'
+    :'<div class="sem-fin" style="color:var(--tx2)">Por ahora estás al día. El lunes arranca tu nueva semana.</div>';
+  $('sem').innerHTML='<div class="sem-h"><span class="lbl">MI SEMANA · '+W.hechas+' DE '+W.T.length+'</span>'+(W.racha>=2||(W.completa&&W.racha>=1)?'<span class="racha">🔥 '+W.racha+(W.racha===1?' semana':' semanas seguidas')+'</span>':'')+'</div>'+
+    '<div class="prog"><i style="width:'+Math.round(W.hechas/W.T.length*100)+'%"></i></div>'+hoyHtml+
+    '<div class="sem-tareas">'+W.T.map(t=>(t.href&&!t.ok?'<a':'<div')+' class="sem-t'+(t.ok?' ok':'')+'"'+(t.href&&!t.ok?' href="'+t.href+'"':'')+'><i>'+(t.ok?'✅':t.ic)+'</i>'+esc(t.n)+(t.href&&!t.ok?'</a>':'</div>')).join('')+'</div>'+
+    '<div class="sem-pie"><button onclick="recordatorio()">📅 Recordatorio semanal</button>'+(W.ind?'<button onclick="document.querySelector(\'[data-t=t-yo]\').click()">🤝 Llevalo a tu equipo</button>':'')+'</div>';
+  $('sem').style.display='block'; $('pend-box').style.display='none';
+  const eq=$('yo-equipo'); if(eq){ eq.style.display=W.ind?'flex':'none';
+    eq.href='https://wa.me/?text='+encodeURIComponent('Estoy entrenando mi rendimiento mental con Mi SC360 (Sport Coaching 360). Los clubes lo usan con todo el plantel: test, seguimiento de partidos y ejercicios. Si te interesa para el equipo, escribile a Eduardo Meljin: https://wa.me/5492612502454'); }
+}
+function compartirSemana(){ const i=(D.destacados||[]).findIndex(d=>d.k==='MI SEMANA'); if(i>=0) compartir('d'+i); }
+function recordatorio(){
+  const url=location.origin+'/mi.html?t='+encodeURIComponent(TOKEN), d=lunesDe(new Date()); d.setDate(d.getDate()+7);
+  const f=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SC360//Mi SC360//ES','BEGIN:VEVENT','UID:mi-sc360-'+Date.now()+'@sportcoachingpro.com',
+    'DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z','DTSTART:'+f+'T190000','DURATION:PT10M','RRULE:FREQ=WEEKLY;BYDAY=MO',
+    'SUMMARY:Mi SC360 · mi semana','DESCRIPTION:Entrená la cabeza: 3 tareas cortas. '+url,'URL:'+url,
+    'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Mi SC360 · mi semana','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'})); a.download='mi-sc360-semana.ics'; document.body.appendChild(a); a.click(); a.remove();
+}
+// Al volver de un ejercicio o del check-in, se actualiza sola
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&SEM&&PIN_OK) cargarSemana(); });
 
 // ── Imagen para compartir (historia 1080×1920 o carta 1080×1350) ──
 function img(src){ return new Promise(ok=>{ if(!src) return ok(null); const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>ok(i); i.onerror=()=>ok(null); i.src=src; }); }
@@ -508,7 +581,7 @@ async function entrar(p){
     if(R.motivo==='sin_pin'){ location.reload(); return false; }
     pinShake('Clave incorrecta'); return false; }
   PIN_OK=p; if($('pin-recordar').checked) LS.set(PIN_KEY,p);
-  RAW=R; D=armar(R); $('s-pin').style.display='none'; $('s-load').style.display='none'; $('app').style.display='block'; $('tabs').style.display='flex'; pintar(); return true;
+  RAW=R; D=armar(R); $('s-pin').style.display='none'; $('s-load').style.display='none'; $('app').style.display='block'; $('tabs').style.display='flex'; pintar(); cargarSemana(); return true;
 }
 function verPin(modo,nombre){
   MODO_PIN=modo; $('s-load').style.display='none'; $('s-pin').style.display='flex';
@@ -527,6 +600,8 @@ const DEMO_DATA={ok:true,yo:{id:'demo',nombre:'Tomás Rivero',club:'Club Demo',p
   pp:[{pct:72,rival:'Atlético Norte'},{pct:78,rival:'Sportivo Sur'},{pct:86,rival:'Mitre'},{pct:81,rival:'Unión'}],
   fisico:[{prueba:'sprint30',valor:4.85,fecha:'2026-10-01'},{prueba:'sprint30',valor:4.70,fecha:'2026-12-15'},{prueba:'cmj',valor:38,fecha:'2026-12-15'}],
   pend_pp:[{codigo:'X',rival:'Atlético Sur',fecha:'2026-12-14'}],reaccion:{mejor:245,n:6},hab:['seguimiento_multiple','cambio_regla'],obj:[{objetivo:'Pedir la pelota después de un error',meta:5,n:3}]};
+
+const DEMO_SEM={ok:true,individual:true,hab:['go_nogo'],act:(()=>{ const a=[], d=new Date(); for(let w=1;w<=3;w++){ const x=new Date(d); x.setDate(x.getDate()-7*w); a.push({t:'cog',f:x.toISOString()},{t:'chk',f:x.toISOString()}); } a.push({t:'chk',f:new Date().toISOString()}); return a; })()};
 
 (async function init(){
   if(DEMO){ verPin('entrar','Tomás Rivero'); if(QS.get('pin')==='no') await entrar('1234'); return; }
