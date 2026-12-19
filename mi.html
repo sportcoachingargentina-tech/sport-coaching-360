@@ -473,6 +473,7 @@ function pintarSemana(){
     '<div class="prog"><i style="width:'+Math.round(W.hechas/W.T.length*100)+'%"></i></div>'+hoyHtml+
     '<div class="sem-tareas">'+W.T.map(t=>(t.href&&!t.ok?'<a':'<div')+' class="sem-t'+(t.ok?' ok':'')+'"'+(t.href&&!t.ok?' href="'+t.href+'"':'')+'><i>'+(t.ok?'✅':t.ic)+'</i>'+esc(t.n)+(t.href&&!t.ok?'</a>':'</div>')).join('')+'</div>'+
     (INSTALADA?'':'<button class="btn mt" style="padding:11px;font-size:13.5px;background:rgba(0,194,255,.12);color:var(--cy);border:1px solid rgba(0,194,255,.35)" onclick="instalar()">📲 Poné Mi SC360 en tu pantalla</button>')+
+    (W.gratis&&!W.bloq?'<button onclick="verPlanes()" style="display:block;margin:12px auto 0;background:none;border:none;color:var(--go);font-weight:800;font-size:13px;cursor:pointer">⭐ Ver qué incluye cada plan</button>':'')+
     '<div class="sem-pie"><button onclick="recordatorio()">📅 Recordatorio semanal</button>'+(W.ind?'<button onclick="document.querySelector(\'[data-t=t-yo]\').click()">🤝 Llevalo a tu '+(RAW._gym?'gimnasio':'equipo')+'</button>':'')+'</div>';
   $('sem').style.display='block'; $('pend-box').style.display='none';
   pintarPlanYo(); mostrarInstalar(); pintarPerfil();
@@ -484,20 +485,45 @@ function pintarSemana(){
 }
 // Planes del grupo público (19/12/2026): Gratis (test + 1 ejercicio de prueba), Básico 4 USD (lanzamiento)
 function planLink(){ const y=RAW.yo||{}; return /^https:\/\/\S+$/.test(SEM&&SEM.pago_link||'')?SEM.pago_link:'https://wa.me/5492612502454?text='+encodeURIComponent('Hola! Quiero activar el plan Básico de Mi SC360. Mi nombre: '+(y.nombre||'')); }
+// Qué incluye cada plan (19/12/2026): para que el usuario elija sabiendo de qué se trata
+const PLANES=[
+  {k:'gratis',n:'Gratis',p:'0',u:'',c:'#93a4c0',it:['Test de Disponibilidad Competitiva y tu resultado','Mi perfil mental: tu forma, fortalezas y estilo','Tu carta y tus logros para compartir','1 ejercicio cognitivo de prueba']},
+  {k:'basico',n:'Básico',p:'4',u:'por mes · precio de lanzamiento',c:'#f5c542',it:['Todo lo del plan Gratis','Un ejercicio cognitivo nuevo cada semana (8 distintos)','"Cómo llegás": tu ánimo, energía y sueño en 30 segundos','Mi semana con racha y recordatorio','Reevaluación a las 8 semanas con tu % de mejora']},
+  {k:'pro',n:'Pro',p:'6',u:'por mes · muy pronto',c:'#a78bfa',it:['Todo lo del plan Básico','Tus partidos o entrenos: cómo jugaste en la cabeza','Pruebas físicas y tus marcas','Informe de evolución mensual para descargar']}];
+function verPlanes(){
+  const act=SEM&&SEM.plan;
+  let m=$('mo-planes'); if(m) m.remove();
+  m=document.createElement('div'); m.id='mo-planes'; m.style.cssText='position:fixed;inset:0;background:#000c;z-index:90;display:flex;align-items:flex-end;justify-content:center';
+  m.onclick=e=>{ if(e.target===m) m.remove(); };
+  m.innerHTML='<div style="width:100%;max-width:520px;max-height:88vh;overflow:auto;background:#0f1a2e;border:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px 16px 26px">'+
+    '<div style="font-family:var(--cond);font-size:24px;font-weight:900;margin-bottom:4px">Los planes de Mi SC360</div>'+
+    '<div style="font-size:13px;color:var(--tx2);margin-bottom:14px">Se paga por mes con tarjeta y se cancela cuando quieras.</div>'+
+    PLANES.map(P=>'<div style="border:1px solid '+P.c+(act===P.k?'':'55')+';background:'+P.c+'12;border-radius:16px;padding:14px;margin-bottom:10px">'+
+      '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-family:var(--cond);font-size:22px;color:'+P.c+'">'+P.n+'</b>'+
+      '<span style="font-family:var(--cond);font-size:24px;font-weight:900">'+(P.p==='0'?'0 USD':P.p+' USD')+'</span></div>'+
+      (P.u?'<div style="font-size:11.5px;color:var(--tx2);text-align:right;margin-top:-2px">'+P.u+'</div>':'')+
+      (act===P.k?'<div style="font-size:11.5px;font-weight:800;color:'+P.c+';margin-top:4px">✓ ES TU PLAN</div>':'')+
+      '<ul style="margin:8px 0 0 18px;padding:0;font-size:13.5px;line-height:1.55">'+P.it.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'+
+      (P.k==='basico'&&act==='gratis'?'<a class="btn pri mt" style="display:block;text-align:center;text-decoration:none" href="'+planLink()+'" target="_blank" rel="noopener">Activar plan Básico</a>':'')+
+      '</div>').join('')+
+    '<button class="btn mt" style="background:rgba(255,255,255,.06);color:var(--tx)" onclick="document.getElementById(\'mo-planes\').remove()">Cerrar</button></div>';
+  document.body.appendChild(m);
+}
 function planOferta(){
   return '<div style="margin-top:12px;padding:14px;border-radius:16px;background:rgba(245,197,66,.08);border:1px solid rgba(245,197,66,.45)">'+
     '<div style="font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--go)">🔓 PLAN BÁSICO · PRECIO DE LANZAMIENTO</div>'+
     '<div style="font-family:var(--cond);font-size:30px;font-weight:900;margin:4px 0 2px">4 USD <span style="font-size:16px;color:var(--tx2);font-weight:700">por mes</span></div>'+
     '<div style="font-size:13px;color:var(--tx2);line-height:1.5">Ya probaste tu primer ejercicio. Con el Básico tenés uno nuevo cada semana, "Cómo llegás" y tu reevaluación a las 8 semanas para ver cuánto mejoraste. Se cancela cuando quieras.</div>'+
-    '<a class="btn pri mt" style="display:block;text-align:center;text-decoration:none" href="'+planLink()+'" target="_blank" rel="noopener">Activar plan Básico</a></div>';
+    '<a class="btn pri mt" style="display:block;text-align:center;text-decoration:none" href="'+planLink()+'" target="_blank" rel="noopener">Activar plan Básico</a>'+
+    '<button onclick="verPlanes()" style="display:block;margin:10px auto 0;background:none;border:none;color:var(--cy);font-weight:700;font-size:13px;cursor:pointer">Ver qué incluye cada plan</button></div>';
 }
 function pintarPlanYo(){
   const el=$('yo-plan'); if(!el||!SEM) return;
   const p=SEM.plan; if(p==='completo'){ el.style.display='none'; return; }
   const h=SEM.plan_hasta?String(SEM.plan_hasta).slice(0,10).split('-').reverse().join('/'):'';
-  el.style.display='flex';
+  el.style.display='flex'; el.style.cursor='pointer'; el.onclick=verPlanes;
   el.innerHTML=p==='gratis'
-    ?'<div class="ic" style="background:rgba(245,197,66,.14)">🔓</div><div><b>Tu plan: Gratis</b><small>Activá el Básico: 4 USD por mes</small></div><a class="go" href="'+planLink()+'" target="_blank" rel="noopener" style="text-decoration:none">Activar →</a>'
+    ?'<div class="ic" style="background:rgba(245,197,66,.14)">🔓</div><div><b>Tu plan: Gratis</b><small>Mirá qué incluye cada plan</small></div><span class="go">Ver planes →</span>'
     :'<div class="ic" style="background:rgba(34,211,138,.14)">✅</div><div><b>Tu plan: '+(p==='pro'?'Pro':'Básico')+'</b><small>'+(h?'Activo hasta el '+h:'Activo')+'</small></div>';
 }
 function compartirSemana(){ const i=(D.destacados||[]).findIndex(d=>d.k==='MI SEMANA'); if(i>=0) compartir('d'+i); }
