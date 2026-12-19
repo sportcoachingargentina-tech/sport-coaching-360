@@ -160,6 +160,14 @@ var IDN_QS=[
   {dim:'habitos',text:'¿Qué cambiarías en tu alimentación si tuvieras acceso a un nutricionista deportivo?',opts:[{l:'Nada, creo que como bien',v:0},{l:'Me gustaría mejorar el timing de las comidas respecto al entrenamiento',v:3},{l:'Quiero saber exactamente cuánto comer de cada cosa según mi posición y carga de trabajo',v:4},{l:'Sumarle suplementos que me ayuden a rendir más',v:1},{l:'Otra',v:0}]},
 ];
 var current=0,answers=[],playerInfo={};
+// Desde Mi SC360 (19/12/2026): llega con nombre y club y vuelve a la app al terminar
+(function(){ try{
+  var P=new URLSearchParams(location.search), n=(P.get('n')||'').trim().replace(/\s+/g,' '), c=(P.get('c')||'').trim();
+  function pre(){ if(n){ var i=n.indexOf(' '); document.getElementById('f-nombre').value=i>0?n.slice(0,i):n; document.getElementById('f-apellido').value=i>0?n.slice(i+1):''; }
+    if(c) document.getElementById('f-club').value=c.split('—')[0].trim(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',pre); else pre();
+}catch(e){} })();
+function volverMi(){ var t=new URLSearchParams(location.search).get('mi'); return t?'<a href="/mi.html?t='+encodeURIComponent(t)+'" style="display:block;margin:18px auto 0;max-width:300px;padding:14px;border-radius:12px;background:#00c2ff;color:#04122b;font-weight:800;text-decoration:none;text-align:center;font-family:inherit">Volver a Mi SC360</a>':''; }
 
 function startTest(){
   var nombre=document.getElementById('f-nombre').value.trim();
@@ -314,7 +322,7 @@ function renderResultado(dimScores,dimMax,pctTotal,nivel,totalPts){
   var waMsg=encodeURIComponent('Hola! Completé el Test de Disponibilidad Nutricional en Sport Coaching 360. Mi resultado fue '+pctTotal+'% ('+(nivel.txt||nivel.label)+'). Quería consultar sobre mi alimentación.');
   html+='<a class="wa-btn" href="https://wa.me/'+WA_NUTRICIONISTA_DEFAULT+'?text='+waMsg+'" target="_blank">📲 Contactar a la nutricionista</a>';
 
-  el.innerHTML=html;
+  el.innerHTML=html+volverMi();
 }
 </script>
 </body>

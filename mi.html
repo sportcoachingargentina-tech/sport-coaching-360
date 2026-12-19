@@ -189,6 +189,7 @@ button{font-family:inherit}
     </div>
     <button class="btn pri mt" onclick="compartir('carta')" id="btn-carta">📤 Compartir mi carta</button>
     <div class="yo-card" id="perfil" style="display:none;margin-top:16px"></div>
+    <div id="completo" style="display:none"></div>
 
     <div id="pend-box" style="display:none"><div class="sec-t">Para hoy</div><div id="pend"></div></div>
   </section>
@@ -408,13 +409,14 @@ async function cargarSemana(){
   SEM=S; RAW.hab=S.hab||RAW.hab; RAW._gym=/gimnasio/i.test(S.deporte||''); pintarSemana();
 }
 function calcSemana(){
-  const por={}; (SEM.act||[]).forEach(a=>{ const k=kSem(a.f); (por[k]=por[k]||{})[a.t]=true; });
+  const por={}; (SEM.act||[]).forEach(a=>{ const k=kSem(a.f), g=(por[k]=por[k]||{}); g[a.t]=(g[a.t]||0)+1; });
   const hoy=new Date(), k0=kSem(hoy), cur=por[k0]||{}, ind=!!SEM.individual, y=RAW.yo||{};
   const hab=(SEM.hab||[]).filter(t=>EJ_L[t]), ppP=(RAW.pend_pp||[])[0];
   const plan=SEM.plan||'completo', gratis=plan==='gratis', conPP=plan==='completo'||plan==='pro';
   const T=[];
   if(conPP&&(ppP||cur.pp)) T.push({k:'pp',ic:'⚽',n:'Tu partido',ok:!!cur.pp,t:ppP?'Post Partido vs '+(ppP.rival||'—'):'Post Partido',s:'3 minutos',href:ppP?'/postpartido.html?partido='+encodeURIComponent(ppP.codigo):null});
-  if(ind||hab.length||cur.cog) T.push({k:'cog',ic:hab.length?EJ_L[hab[0]][0]:'🧠',n:'Entrená la cabeza',ok:!!cur.cog,t:hab.length?EJ_L[hab[0]][1]:'Ejercicio de la semana',s:hab.length?EJ_L[hab[0]][2]+' · 1 minuto':'Se habilita el lunes',href:hab.length?'/jugador.html?token='+encodeURIComponent(y.id)+'&entrenar=1':null});
+  const meta=SEM.cog_meta||1, nCog=cur.cog||0;
+  if(ind||hab.length||cur.cog) T.push({k:'cog',ic:hab.length?EJ_L[hab[0]][0]:'🧠',n:'Entrená la cabeza'+(meta>1?' · '+Math.min(nCog,meta)+' de '+meta:''),ok:nCog>=meta,t:hab.length?EJ_L[hab[0]][1]:'Ejercicio de la semana',s:hab.length?EJ_L[hab[0]][2]+' · 1 minuto':'Se habilita el lunes',href:hab.length?'/jugador.html?token='+encodeURIComponent(y.id)+'&entrenar=1':null});
   if(!gratis) T.push({k:'chk',ic:'💬',n:'Cómo llegás',ok:!!cur.chk,t:'Cómo llegás',s:'5 preguntas · 30 segundos',href:y.grupo_codigo?'/checkin.html?g='+encodeURIComponent(y.grupo_codigo)+'&n='+encodeURIComponent(y.nombre||'')+'&mi='+encodeURIComponent(TOKEN):null});
   const completa=T.every(t=>t.ok);
   let racha=completa?1:0; const d=lunesDe(hoy);
@@ -462,6 +464,18 @@ function discBarras(){
       '<span style="flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden"><i style="display:block;height:100%;width:'+p+'%;background:'+COL[k]+';border-radius:99px"></i></span>'+
       '<span style="width:36px;text-align:right;color:var(--tx2);font-weight:700">'+p+'%</span></div>'; }).join('')+'</div>';
 }
+// Lo completo (19/12/2026): diagnóstico, evolución y nutrición. Básico/Pro del grupo público; en Gratis, con candado.
+function pintarCompleto(){
+  const el=$('completo'); if(!el||!SEM||SEM.plan==='completo'){ if(el) el.style.display='none'; return; }
+  const lock=SEM.plan==='gratis', y=RAW.yo||{}, n=SEM.nutri;
+  const nutTxt=n&&n.pct!=null?'Tu disponibilidad nutricional: '+n.pct+'%'+(n.nivel?' · '+n.nivel:''):'8 minutos · hidratación, energía y hábitos';
+  const it=[
+    ['📄','rgba(0,194,255,.14)','Mi diagnóstico completo','El perfil del deportista con todas las dimensiones',"window.open('/informe.html?id="+encodeURIComponent(y.id||'')+"','_blank')"],
+    ['📈','rgba(34,211,138,.14)','Mi evolución','Cómo cambiaste test a test',"document.querySelector('[data-t=t-dest]').click()"],
+    ['🥗','rgba(245,197,66,.14)',n&&n.pct!=null?'Mi nutrición':'Test de nutrición deportiva',nutTxt,"location.href='/nutricion.html?n="+encodeURIComponent(y.nombre||'')+"&c="+encodeURIComponent(y.club||'')+"&mi="+encodeURIComponent(TOKEN)+"'"]];
+  el.innerHTML='<div class="sec-t">Lo completo'+(lock?' · plan Básico':'')+'</div>'+it.map(x=>'<div class="item" style="cursor:pointer" onclick="'+(lock?'verPlanes()':x[4])+'"><div class="ic" style="background:'+x[1]+'">'+x[0]+'</div><div><b>'+esc(x[2])+'</b><small>'+esc(x[3])+'</small></div><span class="go">'+(lock?'🔒':'Ver →')+'</span></div>').join('');
+  el.style.display='block';
+}
 function pintarSemana(){
   const W=calcSemana(); RAW._racha=W.completa||W.racha>=2?W.racha:0; D=armar(RAW); pintar();
   const sig=W.T.find(t=>!t.ok&&t.href);
@@ -476,7 +490,7 @@ function pintarSemana(){
     (W.gratis&&!W.bloq?'<button onclick="verPlanes()" style="display:block;margin:12px auto 0;background:none;border:none;color:var(--go);font-weight:800;font-size:13px;cursor:pointer">⭐ Ver qué incluye cada plan</button>':'')+
     '<div class="sem-pie"><button onclick="recordatorio()">📅 Recordatorio semanal</button>'+(W.ind?'<button onclick="document.querySelector(\'[data-t=t-yo]\').click()">🤝 Llevalo a tu '+(RAW._gym?'gimnasio':'equipo')+'</button>':'')+'</div>';
   $('sem').style.display='block'; $('pend-box').style.display='none';
-  pintarPlanYo(); mostrarInstalar(); pintarPerfil();
+  pintarPlanYo(); mostrarInstalar(); pintarPerfil(); pintarCompleto();
   const eq=$('yo-equipo'); if(eq){ eq.style.display=W.ind?'flex':'none'; const gym=!!RAW._gym;
     eq.querySelector('b').textContent=gym?'Llevalo a tu gimnasio':'Llevalo a tu equipo'; eq.querySelector('small').textContent=gym?'Contale a tu profe o a tu gimnasio':'Contale a tu entrenador o a tu club';
     eq.href='https://wa.me/?text='+encodeURIComponent(gym
@@ -488,7 +502,7 @@ function planLink(){ const y=RAW.yo||{}; return /^https:\/\/\S+$/.test(SEM&&SEM.
 // Qué incluye cada plan (19/12/2026): para que el usuario elija sabiendo de qué se trata
 const PLANES=[
   {k:'gratis',n:'Gratis',p:'0',u:'',c:'#93a4c0',it:['Test de Disponibilidad Competitiva y tu resultado','Mi perfil mental: tu forma, fortalezas y estilo','Tu carta y tus logros para compartir','1 ejercicio cognitivo de prueba']},
-  {k:'basico',n:'Básico',p:'4',u:'por mes · precio de lanzamiento',c:'#f5c542',it:['Todo lo del plan Gratis','Un ejercicio cognitivo nuevo cada semana (8 distintos)','"Cómo llegás": tu ánimo, energía y sueño en 30 segundos','Mi semana con racha y recordatorio','Reevaluación a las 8 semanas con tu % de mejora']},
+  {k:'basico',n:'Básico',p:'4',u:'por mes · precio de lanzamiento',c:'#f5c542',it:['Todo lo del plan Gratis','Tu diagnóstico mental completo: el perfil del deportista con todas las dimensiones','Tu evolución test a test','Test de nutrición deportiva','2 ejercicios cognitivos nuevos cada semana (8 distintos)','"Cómo llegás": tu ánimo, energía y sueño en 30 segundos','Mi semana con racha y recordatorio','Reevaluación a las 8 semanas con tu % de mejora']},
   {k:'pro',n:'Pro',p:'6',u:'por mes · muy pronto',c:'#a78bfa',it:['Todo lo del plan Básico','Tus partidos o entrenos: cómo jugaste en la cabeza','Pruebas físicas y tus marcas','Informe de evolución mensual para descargar']}];
 function verPlanes(){
   const act=SEM&&SEM.plan;
@@ -513,7 +527,7 @@ function planOferta(){
   return '<div style="margin-top:12px;padding:14px;border-radius:16px;background:rgba(245,197,66,.08);border:1px solid rgba(245,197,66,.45)">'+
     '<div style="font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--go)">🔓 PLAN BÁSICO · PRECIO DE LANZAMIENTO</div>'+
     '<div style="font-family:var(--cond);font-size:30px;font-weight:900;margin:4px 0 2px">4 USD <span style="font-size:16px;color:var(--tx2);font-weight:700">por mes</span></div>'+
-    '<div style="font-size:13px;color:var(--tx2);line-height:1.5">Ya probaste tu primer ejercicio. Con el Básico tenés uno nuevo cada semana, "Cómo llegás" y tu reevaluación a las 8 semanas para ver cuánto mejoraste. Se cancela cuando quieras.</div>'+
+    '<div style="font-size:13px;color:var(--tx2);line-height:1.5">Ya probaste tu primer ejercicio. Con el Básico tenés tu diagnóstico mental completo, 2 ejercicios por semana, test de nutrición, tu evolución y la reevaluación a las 8 semanas. Se cancela cuando quieras.</div>'+
     '<a class="btn pri mt" style="display:block;text-align:center;text-decoration:none" href="'+planLink()+'" target="_blank" rel="noopener">Activar plan Básico</a>'+
     '<button onclick="verPlanes()" style="display:block;margin:10px auto 0;background:none;border:none;color:var(--cy);font-weight:700;font-size:13px;cursor:pointer">Ver qué incluye cada plan</button></div>';
 }
@@ -726,7 +740,7 @@ const DEMO_DATA={ok:true,yo:{id:'demo',nombre:'Tomás Rivero',club:'Club Demo',p
   fisico:[{prueba:'sprint30',valor:4.85,fecha:'2026-10-01'},{prueba:'sprint30',valor:4.70,fecha:'2026-12-15'},{prueba:'cmj',valor:38,fecha:'2026-12-15'}],
   pend_pp:[{codigo:'X',rival:'Atlético Sur',fecha:'2026-12-14'}],reaccion:{mejor:245,n:6},hab:['seguimiento_multiple','cambio_regla'],obj:[{objetivo:'Pedir la pelota después de un error',meta:5,n:3}]};
 
-const DEMO_SEM={ok:true,individual:true,disc:{D:4,I:3,S:1,C:1},deporte:(new URLSearchParams(location.search).get('gym')?'gimnasio':'futbol'),plan:(new URLSearchParams(location.search).get('plan')||'completo'),cog_total:(new URLSearchParams(location.search).get('plan')==='gratis'?1:5),hab:['go_nogo'],act:(()=>{ const a=[], d=new Date(); for(let w=1;w<=3;w++){ const x=new Date(d); x.setDate(x.getDate()-7*w); a.push({t:'cog',f:x.toISOString()},{t:'chk',f:x.toISOString()}); } a.push({t:'chk',f:new Date().toISOString()}); return a; })()};
+const DEMO_SEM={ok:true,individual:true,cog_meta:(new URLSearchParams(location.search).get('plan')==='basico'?2:1),nutri:{pct:72,nivel:'Buena'},disc:{D:4,I:3,S:1,C:1},deporte:(new URLSearchParams(location.search).get('gym')?'gimnasio':'futbol'),plan:(new URLSearchParams(location.search).get('plan')||'completo'),cog_total:(new URLSearchParams(location.search).get('plan')==='gratis'?1:5),hab:['go_nogo'],act:(()=>{ const a=[], d=new Date(); for(let w=1;w<=3;w++){ const x=new Date(d); x.setDate(x.getDate()-7*w); a.push({t:'cog',f:x.toISOString()},{t:'chk',f:x.toISOString()}); } a.push({t:'chk',f:new Date().toISOString()}); return a; })()};
 
 (async function init(){
   if(DEMO){ verPin('entrar','Tomás Rivero'); if(QS.get('pin')==='no') await entrar('1234'); return; }
