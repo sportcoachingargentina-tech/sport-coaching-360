@@ -319,6 +319,7 @@ const EJ_L={reaccion_simple:['⚡','Reacción','Tocá apenas aparece la señal']
   apuesta_confianza:['🎲','Apuesta de confianza','¿Te la jugás?'],resistencia:['🔋','Resistencia mental','Sostené el esfuerzo']};
 function posAbr(p){ const x=String(p||'').toLowerCase();
   const m=[['arquer','ARQ'],['portero','ARQ'],['central','DEF'],['defens','DEF'],['lateral','LAT'],['carrilero','LAT'],['volante','MED'],['medio','MED'],['enganche','ENG'],['extremo','EXT'],['punta','EXT'],['delanter','DEL'],
+    ['fuerza','FUE'],['funcional','FUN'],['running','RUN'],['ciclismo','CIC'],['personal','PT'],
     ['base','BAS'],['escolta','ESC'],['alero','ALE'],['ala-p','ALP'],['pívot','PIV'],['pivot','PIV'],['wing','WIN'],['pilar','PIL'],['hooker','HOO'],['apertura','APE'],['medio scrum','MSC']];
   for(const [k,v] of m) if(x.includes(k)) return v; return (p||'').slice(0,3).toUpperCase(); }
 
@@ -350,7 +351,7 @@ function armar(R){
   (R.pend_pp||[]).slice(0,2).forEach(p=>pend.push({ic:'⚽',bg:'rgba(34,211,138,.14)',t:'Post Partido vs '+(p.rival||'—'),s:'3 minutos',go:'Hacer →',href:'/postpartido.html?partido='+encodeURIComponent(p.codigo)}));
   const hab=(R.hab||[]).filter(t=>EJ_L[t]);
   if(hab.length) pend.push({ic:'🧠',bg:'rgba(0,194,255,.14)',t:hab.length>1?'Tus ejercicios de hoy':EJ_L[hab[0]][1],s:hab.length+' ejercicio'+(hab.length>1?'s':'')+' · unos '+(hab.length*3)+' minutos',go:'Entrenar →',href:'/jugador.html?token='+encodeURIComponent(y.id)+'&entrenar=1'});
-  return {nombre:y.nombre,club:y.club||'',pos:y.pos||'',posAbr:posAbr(y.pos),cat:y.cat||'',disp:y.disp,foto:y.foto_url,escudo:y.escudo,
+  return {gym:!!R._gym,nombre:y.nombre,club:y.club||'',pos:y.pos||'',posAbr:posAbr(y.pos),cat:y.cat||'',disp:y.disp,foto:y.foto_url,escudo:y.escudo,
     edad,altura:f.mostrar_altura?f.altura:null,peso:f.mostrar_peso?f.peso:null,fis:f,
     fortalezas:fort,consigna:CONSIGNA[baja]||CONSIGNA.regulacion,disc:DISC_P[String(y.disc||'').charAt(0)]||null,modo:MODO_P[y.modo]||null,
     ant,crec,pp,destacados:dest,fisUlt,pendientes:pend,hab,obj:R.obj||[],grupo:y.grupo_codigo};
@@ -359,10 +360,10 @@ function armar(R){
 function pintar(){
   $('hola').textContent='Hola, '+nom1(D.nombre);
   $('c-num').innerHTML=(D.disp!=null?D.disp:'—')+'<small>DISPONIBILIDAD</small>';
-  $('c-pos').textContent=D.cat||D.posAbr; $('c-cat').textContent=D.cat?'CATEGORÍA':'POSICIÓN';
+  $('c-pos').textContent=D.cat||D.posAbr; $('c-cat').textContent=D.cat?'CATEGORÍA':(D.gym?'ENTRENA':'POSICIÓN');
   $('c-foto').innerHTML=D.foto?'<img src="'+esc(D.foto)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">':esc(ini(D.nombre));
   $('c-nom').textContent=D.nombre; $('c-sub').textContent=[D.club,D.pos].filter(Boolean).join(' · ');
-  const st=[[D.edad,'EDAD'],[D.altura?(D.altura/100).toFixed(2).replace('.',','):null,'ALTURA'],[D.peso?String(D.peso).replace('.',','):null,'PESO'],[D.posAbr||null,'POSICIÓN']].filter(x=>x[0]!=null);
+  const st=[[D.edad,'EDAD'],[D.altura?(D.altura/100).toFixed(2).replace('.',','):null,'ALTURA'],[D.peso?String(D.peso).replace('.',','):null,'PESO'],[D.posAbr||null,D.gym?'ENTRENA':'POSICIÓN']].filter(x=>x[0]!=null);
   const stats=$('c-stats'); stats.style.gridTemplateColumns='repeat('+st.length+',1fr)'; stats.style.display=st.length?'grid':'none';
   stats.innerHTML=st.map(x=>'<div><b>'+esc(x[0])+'</b><span>'+x[1]+'</span></div>').join('');
   $('c-fort').innerHTML=D.fortalezas.map(f=>'<span class="chip g">💪 '+esc(f)+'</span>').join('');
@@ -403,7 +404,7 @@ const kSem=f=>{ const d=lunesDe(f); return d.getFullYear()+'-'+(d.getMonth()+1)+
 async function cargarSemana(){
   const S=DEMO?DEMO_SEM:await rpc('sc_mi_semana',{p_token:TOKEN,p_pin:PIN_OK});
   if(!S||S.__error||!S.ok){ $('pend-box').style.display=''; return; }   // sin semana: queda la lista de siempre
-  SEM=S; RAW.hab=S.hab||RAW.hab; pintarSemana();
+  SEM=S; RAW.hab=S.hab||RAW.hab; RAW._gym=/gimnasio/i.test(S.deporte||''); pintarSemana();
 }
 function calcSemana(){
   const por={}; (SEM.act||[]).forEach(a=>{ const k=kSem(a.f); (por[k]=por[k]||{})[a.t]=true; });
@@ -430,11 +431,14 @@ function pintarSemana(){
   $('sem').innerHTML='<div class="sem-h"><span class="lbl">MI SEMANA · '+W.hechas+' DE '+W.T.length+'</span>'+(W.racha>=2||(W.completa&&W.racha>=1)?'<span class="racha">🔥 '+W.racha+(W.racha===1?' semana':' semanas seguidas')+'</span>':'')+'</div>'+
     '<div class="prog"><i style="width:'+Math.round(W.hechas/W.T.length*100)+'%"></i></div>'+hoyHtml+
     '<div class="sem-tareas">'+W.T.map(t=>(t.href&&!t.ok?'<a':'<div')+' class="sem-t'+(t.ok?' ok':'')+'"'+(t.href&&!t.ok?' href="'+t.href+'"':'')+'><i>'+(t.ok?'✅':t.ic)+'</i>'+esc(t.n)+(t.href&&!t.ok?'</a>':'</div>')).join('')+'</div>'+
-    '<div class="sem-pie"><button onclick="recordatorio()">📅 Recordatorio semanal</button>'+(W.ind?'<button onclick="document.querySelector(\'[data-t=t-yo]\').click()">🤝 Llevalo a tu equipo</button>':'')+'</div>';
+    '<div class="sem-pie"><button onclick="recordatorio()">📅 Recordatorio semanal</button>'+(W.ind?'<button onclick="document.querySelector(\'[data-t=t-yo]\').click()">🤝 Llevalo a tu '+(RAW._gym?'gimnasio':'equipo')+'</button>':'')+'</div>';
   $('sem').style.display='block'; $('pend-box').style.display='none';
   pintarPlanYo();
-  const eq=$('yo-equipo'); if(eq){ eq.style.display=W.ind?'flex':'none';
-    eq.href='https://wa.me/?text='+encodeURIComponent('Estoy entrenando mi rendimiento mental con Mi SC360 (Sport Coaching 360). Los clubes lo usan con todo el plantel: test, seguimiento de partidos y ejercicios. Si te interesa para el equipo, escribile a Eduardo Meljin: https://wa.me/5492612502454'); }
+  const eq=$('yo-equipo'); if(eq){ eq.style.display=W.ind?'flex':'none'; const gym=!!RAW._gym;
+    eq.querySelector('b').textContent=gym?'Llevalo a tu gimnasio':'Llevalo a tu equipo'; eq.querySelector('small').textContent=gym?'Contale a tu profe o a tu gimnasio':'Contale a tu entrenador o a tu club';
+    eq.href='https://wa.me/?text='+encodeURIComponent(gym
+      ?'Estoy entrenando mi cabeza con Mi SC360 (Sport Coaching 360): test, ejercicios cognitivos y seguimiento semanal. Los gimnasios y entrenadores lo usan con sus alumnos. Si te interesa, escribile a Eduardo Meljin: https://wa.me/5492612502454'
+      :'Estoy entrenando mi rendimiento mental con Mi SC360 (Sport Coaching 360). Los clubes lo usan con todo el plantel: test, seguimiento de partidos y ejercicios. Si te interesa para el equipo, escribile a Eduardo Meljin: https://wa.me/5492612502454'); }
 }
 // Planes del grupo público (19/12/2026): Gratis (test + 1 ejercicio de prueba), Básico 4 USD (lanzamiento)
 function planLink(){ const y=RAW.yo||{}; return /^https:\/\/\S+$/.test(SEM&&SEM.pago_link||'')?SEM.pago_link:'https://wa.me/5492612502454?text='+encodeURIComponent('Hola! Quiero activar el plan Básico de Mi SC360. Mi nombre: '+(y.nombre||'')); }
@@ -491,10 +495,10 @@ async function lienzo(tipo){
     g.lineWidth=5; g.strokeStyle='rgba(0,194,255,.7)'; g.beginPath(); g.arc(cx,cy,R+26,0,7); g.stroke();
     g.textAlign='left'; g.fillStyle='#fff'; g.font='900 170px '+C; g.fillText(D.disp!=null?String(D.disp):'',70,380);
     g.fillStyle='#00c2ff'; g.font='800 32px '+C; g.fillText('DISPONIBILIDAD',78,424);
-    g.textAlign='right'; g.fillStyle='#fff'; g.font='900 84px '+C; g.fillText(D.cat||D.posAbr||'',W-70,370); g.fillStyle='#93a4c0'; g.font='800 30px '+C; g.fillText(D.cat?'CATEGORÍA':'POSICIÓN',W-72,412);
+    g.textAlign='right'; g.fillStyle='#fff'; g.font='900 84px '+C; g.fillText(D.cat||D.posAbr||'',W-70,370); g.fillStyle='#93a4c0'; g.font='800 30px '+C; g.fillText(D.cat?'CATEGORÍA':(D.gym?'ENTRENA':'POSICIÓN'),W-72,412);
     g.textAlign='center'; let fz=110; g.font='900 '+fz+'px '+C; const N=String(D.nombre||'').toUpperCase(); while(g.measureText(N).width>W-120&&fz>60){ fz-=4; g.font='900 '+fz+'px '+C; }
     g.fillStyle='#fff'; g.fillText(N,W/2,1060); g.fillStyle='#b8c6dc'; g.font='500 38px '+S; g.fillText([D.club,D.pos].filter(Boolean).join('  ·  '),W/2,1124);
-    const sts=[[D.edad,'EDAD'],[D.altura?(D.altura/100).toFixed(2).replace('.',','):null,'ALTURA'],[D.peso?String(D.peso).replace('.',','):null,'PESO'],[D.posAbr||null,'POSICIÓN']].filter(x=>x[0]!=null);
+    const sts=[[D.edad,'EDAD'],[D.altura?(D.altura/100).toFixed(2).replace('.',','):null,'ALTURA'],[D.peso?String(D.peso).replace('.',','):null,'PESO'],[D.posAbr||null,D.gym?'ENTRENA':'POSICIÓN']].filter(x=>x[0]!=null);
     const cw=(W-140)/Math.max(1,sts.length); g.strokeStyle='rgba(255,255,255,.15)'; g.lineWidth=2; g.beginPath(); g.moveTo(70,1180); g.lineTo(W-70,1180); g.moveTo(70,1350); g.lineTo(W-70,1350); g.stroke();
     sts.forEach((x,i)=>{ const xx=70+cw*i+cw/2; g.fillStyle='#fff'; g.font='900 86px '+C; g.fillText(String(x[0]),xx,1288); g.fillStyle='#93a4c0'; g.font='800 26px '+C; g.fillText(x[1],xx,1328);
       if(i){ g.beginPath(); g.moveTo(70+cw*i,1200); g.lineTo(70+cw*i,1330); g.stroke(); } });
@@ -623,7 +627,7 @@ const DEMO_DATA={ok:true,yo:{id:'demo',nombre:'Tomás Rivero',club:'Club Demo',p
   fisico:[{prueba:'sprint30',valor:4.85,fecha:'2026-10-01'},{prueba:'sprint30',valor:4.70,fecha:'2026-12-15'},{prueba:'cmj',valor:38,fecha:'2026-12-15'}],
   pend_pp:[{codigo:'X',rival:'Atlético Sur',fecha:'2026-12-14'}],reaccion:{mejor:245,n:6},hab:['seguimiento_multiple','cambio_regla'],obj:[{objetivo:'Pedir la pelota después de un error',meta:5,n:3}]};
 
-const DEMO_SEM={ok:true,individual:true,plan:(new URLSearchParams(location.search).get('plan')||'completo'),cog_total:(new URLSearchParams(location.search).get('plan')==='gratis'?1:5),hab:['go_nogo'],act:(()=>{ const a=[], d=new Date(); for(let w=1;w<=3;w++){ const x=new Date(d); x.setDate(x.getDate()-7*w); a.push({t:'cog',f:x.toISOString()},{t:'chk',f:x.toISOString()}); } a.push({t:'chk',f:new Date().toISOString()}); return a; })()};
+const DEMO_SEM={ok:true,individual:true,deporte:(new URLSearchParams(location.search).get('gym')?'gimnasio':'futbol'),plan:(new URLSearchParams(location.search).get('plan')||'completo'),cog_total:(new URLSearchParams(location.search).get('plan')==='gratis'?1:5),hab:['go_nogo'],act:(()=>{ const a=[], d=new Date(); for(let w=1;w<=3;w++){ const x=new Date(d); x.setDate(x.getDate()-7*w); a.push({t:'cog',f:x.toISOString()},{t:'chk',f:x.toISOString()}); } a.push({t:'chk',f:new Date().toISOString()}); return a; })()};
 
 (async function init(){
   if(DEMO){ verPin('entrar','Tomás Rivero'); if(QS.get('pin')==='no') await entrar('1234'); return; }

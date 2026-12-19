@@ -198,11 +198,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
             <option value="basquet">Básquet</option>
             <option value="hockey">Hockey</option>
             <option value="tenis">Tenis</option>
+            <option value="gimnasio">Gimnasio / entrenamiento</option>
             <option value="otro">Otro</option>
           </select>
         </div>
       </div>
-      <div class="fg"><label>Puesto / Posición</label>
+      <div class="fg"><label id="f-pos-lbl">Puesto / Posición</label>
         <select id="f-pos">
           <option value="">Primero elegí el deporte</option>
         </select>
@@ -482,12 +483,14 @@ var PUESTOS={
   basquet:['Base','Escolta','Alero','Ala-pivot','Pivot'],
   hockey:['Arquero','Defensa','Mediocampista','Delantera'],
   tenis:['Individual'],
+  gimnasio:['Fuerza / musculación','Funcional / crossfit','Running','Ciclismo','Entrenamiento personal','Otro'],
   otro:['Lider','Coordinador','Colaborador','Otro']
 };
 function actualizarPuestos(){
   var dep=document.getElementById('f-deporte').value;
   var sel=document.getElementById('f-pos');
-  sel.innerHTML='<option value="">Selecciona tu puesto</option>';
+  var gym=dep==='gimnasio', lbl=document.getElementById('f-pos-lbl'); if(lbl) lbl.textContent=gym?'Qué entrenás':'Puesto / Posición';
+  sel.innerHTML='<option value="">'+(gym?'Elegí qué entrenás':'Selecciona tu puesto')+'</option>';
   (PUESTOS[dep]||[]).forEach(function(p){sel.innerHTML+='<option value="'+p+'">'+p+'</option>';});
 }
 
