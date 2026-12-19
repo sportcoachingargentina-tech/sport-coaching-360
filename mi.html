@@ -522,11 +522,18 @@ let PROMPT_INST=null;
 if(!IOS&&!DEMO){ const l=document.createElement('link'); l.rel='manifest'; l.href='/manifest-mi.json'; document.head.appendChild(l); }
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); PROMPT_INST=e; });
 function mostrarInstalar(){ const el=$('yo-instalar'); if(el&&INSTALADA) el.style.display='none'; }
+async function copiarMiLink(b){
+  const url=location.origin+'/mi.html?t='+encodeURIComponent(TOKEN);
+  try{ await navigator.clipboard.writeText(url); b.textContent='✓ Link copiado. Pegalo en Safari o Chrome'; }
+  catch(e){ prompt('Copiá tu link:',url); }
+}
 async function instalar(){
   if(PROMPT_INST){ PROMPT_INST.prompt(); try{ await PROMPT_INST.userChoice; }catch(e){} PROMPT_INST=null; return; }
+  // Desde WhatsApp o Instagram el link se abre en un navegador interno que no deja crear el acceso:
+  // primero hay que pasarlo a Safari o Chrome (paso 1, con botón para copiar el link).
   const pasos=IOS
-    ?['Abrí este link en <b>Safari</b>.','Tocá el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).','Elegí <b>Agregar a pantalla de inicio</b> y tocá <b>Agregar</b>.']
-    :['Tocá los <b>tres puntitos</b> de arriba a la derecha de Chrome.','Elegí <b>Agregar a la pantalla principal</b> o <b>Instalar app</b>.','Confirmá. Queda el ícono <b>Mi SC360</b>.'];
+    ?['Si lo abriste desde WhatsApp o Instagram, tocá <b>Copiar mi link</b> (abajo), abrí <b>Safari</b> y pegalo en la barra de arriba.','En Safari, tocá el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).','Bajá y elegí <b>Agregar a pantalla de inicio</b>, y tocá <b>Agregar</b>.']
+    :['Si lo abriste desde WhatsApp o Instagram, tocá los <b>tres puntitos</b> y elegí <b>Abrir en Chrome</b>.','En Chrome, tocá los <b>tres puntitos</b> de arriba a la derecha.','Elegí <b>Agregar a la pantalla principal</b> o <b>Instalar app</b>, y confirmá.'];
   let m=$('mo-inst'); if(m) m.remove();
   m=document.createElement('div'); m.id='mo-inst'; m.style.cssText='position:fixed;inset:0;background:#000c;z-index:90;display:flex;align-items:flex-end;justify-content:center';
   m.onclick=e=>{ if(e.target===m) m.remove(); };
@@ -534,6 +541,7 @@ async function instalar(){
     '<div style="font-family:var(--cond);font-size:22px;font-weight:900;margin-bottom:12px">📲 Mi SC360 en tu pantalla</div>'+
     pasos.map((t,i)=>'<div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:12px"><span style="flex-shrink:0;width:26px;height:26px;border-radius:50%;background:var(--cy);color:#04121f;font-weight:900;display:grid;place-items:center;font-size:14px">'+(i+1)+'</span><span style="font-size:15px;line-height:1.45">'+t+'</span></div>').join('')+
     (IOS?'<div style="font-size:12.5px;color:var(--tx2);line-height:1.45;margin-top:4px">La primera vez que la abras desde el ícono te va a pedir tu clave.</div>':'')+
+    '<button class="btn mt" style="background:rgba(0,194,255,.12);color:var(--cy);border:1px solid rgba(0,194,255,.35)" onclick="copiarMiLink(this)">📋 Copiar mi link</button>'+
     '<button class="btn pri mt" onclick="document.getElementById(\'mo-inst\').remove()">Entendido</button></div>';
   document.body.appendChild(m);
 }
