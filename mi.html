@@ -628,7 +628,10 @@ async function entrar(p){
     if(R.motivo==='sin_pin'){ location.reload(); return false; }
     pinShake('Clave incorrecta'); return false; }
   PIN_OK=p; if($('pin-recordar').checked) LS.set(PIN_KEY,p);
-  RAW=R; D=armar(R); $('s-pin').style.display='none'; $('s-load').style.display='none'; $('app').style.display='block'; $('tabs').style.display='flex'; pintar(); cargarSemana(); return true;
+  RAW=R; D=armar(R); $('s-pin').style.display='none'; $('s-load').style.display='none'; $('app').style.display='block'; $('tabs').style.display='flex'; pintar(); cargarSemana();
+  // Primera vez en este celular: ofrecer ponerla en la pantalla (una sola vez)
+  if(!DEMO&&!INSTALADA&&!LS.get('mi_inst_visto')){ LS.set('mi_inst_visto','1'); setTimeout(instalar,900); }
+  return true;
 }
 function verPin(modo,nombre){
   MODO_PIN=modo; $('s-load').style.display='none'; $('s-pin').style.display='flex';

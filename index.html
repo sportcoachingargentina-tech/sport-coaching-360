@@ -1131,6 +1131,9 @@ function libroResultado(){
   var mi=esGrupoMi(tokenActivo);
   (mi?['link-card','r-nota-coach']:['link-card','mi-card','r-nota-coach']).forEach(function(id){ var e=document.getElementById(id); if(e) e.style.display='none'; });
   var c=document.getElementById('libro-final'); if(c) c.style.display=mi?'none':'block';
+  // Mi SC360: el paso siguiente va arriba de todo, que se vea sin buscarlo
+  var mc=document.getElementById('mi-card'), cont=document.querySelector('#s-results > div');
+  if(mi&&mc&&cont&&cont.firstElementChild!==mc){ cont.insertBefore(mc,cont.firstElementChild); }
 }
 
 // ── SCOUTING: link index.html?candidato=ID ────────────────────────────
