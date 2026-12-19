@@ -5134,6 +5134,7 @@ async function loadG(){
       <div class="grp-acciones" style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex-shrink:0">
         <span style="font-size:11px;font-weight:700;color:${c>0?'#22c55e':'#94a3b8'};background:${c>0?'#22c55e15':'#1a3a6e'};border:1px solid ${c>0?'#22c55e30':'#1a3a6e'};padding:2px 8px;border-radius:8px;white-space:nowrap">${c} resp.</span>
         ${planChipGrupo(g)}
+        ${esAdm&&g.codigo===MI_PUBLICO?`<button class="cb" onclick="miPlanesModal()" title="Planes de los usuarios de Mi SC360 (Gratis / Básico)" style="padding:4px 8px;font-size:11px;font-weight:800;color:#fbbf24;border-color:#fbbf2466">💳 Planes</button>`:''}
         ${esAdm&&('producto' in g)?`<button class="cb" onclick="grpCambiarProd('${g.id}','${prodDe(g)==='mi'?'club':'mi_sc360'}')" title="Tocar para pasar a ${prodDe(g)==='mi'?'SC360 Club':'Mi SC360'}" style="padding:4px 8px;font-size:11px;font-weight:800;${prodDe(g)==='mi'?'color:#a78bfa;border-color:#a78bfa66':'color:#22c55e;border-color:#22c55e55'}">${prodDe(g)==='mi'?'👤 Individual':'🏟 Club'}</button>`:''}
         <button class="cb" onclick="enviarLinkGrupo('${lk}','${nomJs}')" title="Enviar el link del test por WhatsApp u otra app" style="padding:4px 8px;font-size:11px;color:#22c55e;border-color:#22c55e55">📲 Enviar</button>
         <button class="cb" onclick="cop('${lk}')" title="Copiar link" style="padding:4px 8px;font-size:11px">Copiar</button>
@@ -5175,6 +5176,38 @@ async function loadG(){
   updSel('rg',gSort(gsFilt).map(g=>({v:g.codigo,l:gLbl(g)})),'Todos los planteles');
 }
 
+// Planes de Mi SC360 individual (19/12/2026): el admin activa el plan de cada usuario del grupo público
+// cuando le llega el pago de Mercado Pago. Gratis = test + 1 ejercicio de prueba; Básico = 4 USD (lanzamiento).
+const MI_PUBLICO='M0BDCSD';
+async function miPlanesModal(){
+  let L=[]; try{ L=await q('rpc/sc_mi_planes',{m:'POST',b:{},sinCache:true}); }catch(e){}
+  L=Array.isArray(L)?L:[];
+  const hoy=new Date().toISOString().slice(0,10), mes=new Date(Date.now()+31*864e5).toISOString().slice(0,10);
+  const ef=u=>(u.plan==='basico'||u.plan==='pro')&&(!u.plan_hasta||u.plan_hasta>=hoy)?u.plan:'gratis';
+  const nB=L.filter(u=>ef(u)!=='gratis').length;
+  let m=document.getElementById('mo-planes'); if(m) m.remove();
+  m=document.createElement('div'); m.id='mo-planes'; m.style.cssText='position:fixed;inset:0;background:#000b;z-index:400;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px';
+  m.onclick=e=>{ if(e.target===m) m.remove(); };
+  const fila=u=>{ const e=ef(u), h=u.plan_hasta?String(u.plan_hasta).split('-').reverse().join('/'):'';
+    return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #1a3a6e55">'+
+      '<div style="flex:1 1 160px;min-width:0"><div style="font-size:13px;font-weight:700;color:#e8eff8">'+decEsc(u.nombre||'')+'</div>'+
+      '<div style="font-size:11px;color:#94a3b8">Test '+String(u.fecha||'').slice(0,10).split('-').reverse().join('/')+(u.tiene_pin?' · entró a la app':' · sin clave todavía')+'</div></div>'+
+      '<span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:8px;'+(e==='gratis'?'color:#94a3b8;background:#1a3a6e':'color:#22c55e;background:#22c55e18')+'">'+(e==='gratis'?'GRATIS':(e==='pro'?'PRO':'BÁSICO')+(h?' hasta '+h:''))+'</span>'+
+      '<input type="date" id="mp-h-'+u.uid+'" value="'+(e!=='gratis'&&u.plan_hasta?u.plan_hasta:mes)+'" style="padding:5px;border-radius:7px;border:1px solid #1a3a6e;background:#0a1024;color:#e8eff8;font-size:12px">'+
+      '<button class="cb" onclick="miPlanSet(\''+u.uid+'\',\'basico\')" style="padding:5px 9px;font-size:11.5px;color:#22c55e;border-color:#22c55e66">Activar Básico</button>'+
+      (e!=='gratis'?'<button class="cb" onclick="miPlanSet(\''+u.uid+'\',\'gratis\')" style="padding:5px 9px;font-size:11.5px;color:#94a3b8">Pasar a Gratis</button>':'')+'</div>'; };
+  m.innerHTML='<div style="background:#0d1b3e;border:1px solid #1a3a6e;border-radius:14px;width:min(640px,100%);padding:18px">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px;color:#fff">💳 Planes · Mi SC360</b><button onclick="document.getElementById(\'mo-planes\').remove()" aria-label="Cerrar" style="background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer">✕</button></div>'+
+    '<div style="font-size:12px;color:#94a3b8;margin:2px 0 10px">'+L.length+' usuario'+(L.length===1?'':'s')+' · '+nB+' con plan pago. Cuando te llega el pago de Mercado Pago, elegí hasta cuándo y tocá Activar Básico.</div>'+
+    (L.length?L.map(fila).join(''):'<div class="es">Todavía nadie hizo el test por el link de Mi SC360.</div>')+'</div>';
+  document.body.appendChild(m);
+}
+async function miPlanSet(uid,plan){
+  const h=plan==='gratis'?null:((document.getElementById('mp-h-'+uid)||{}).value||null);
+  const r=await q('rpc/sc_mi_plan_set',{m:'POST',b:{p_uid:uid,p_plan:plan,p_hasta:h}});
+  if(r!==true){ alert('No se pudo guardar el plan.'); return; }
+  qLimpiarCache(); miPlanesModal();
+}
 let GRP_PROD=(()=>{ try{ return localStorage.getItem('sc360_grupos_producto')||'todos'; }catch(e){ return 'todos'; } })();
 function prodDe(g){ return g&&g.producto==='mi_sc360'?'mi':'club'; }
 function grpProd(k){ GRP_PROD=k; try{ localStorage.setItem('sc360_grupos_producto',k); }catch(e){} loadG(); }
@@ -22046,7 +22079,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='19/12/2026 · 2';
+const SC360_VERSION='19/12/2026 · 3';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────

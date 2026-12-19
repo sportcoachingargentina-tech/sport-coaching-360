@@ -977,7 +977,7 @@ function mostrarResultados(dims,disc,scores,disp,sem,primary,discInfo,sorted,est
   document.getElementById('loading').style.display='none';
   document.getElementById('r-nombre').textContent=playerInfo.nombre;
   document.getElementById('r-meta').textContent=[playerInfo.pos,playerInfo.club,playerInfo.cat?'Cat. '+playerInfo.cat:''].filter(Boolean).join(' · ');
-  if(LIBRO_MODO) document.getElementById('r-meta').textContent=[playerInfo.pos,'Lector de ATRAPADO'].filter(Boolean).join(' · ');
+  if(LIBRO_MODO) document.getElementById('r-meta').textContent=[playerInfo.pos,esGrupoMi(tokenActivo)?'Mi SC360':'Lector de ATRAPADO'].filter(Boolean).join(' · ');
   var sc=document.getElementById('sem-circle');sc.style.background=sem.color;sc.textContent=sem.emoji;
   document.getElementById('sem-title').textContent=sem.label;
   document.getElementById('sem-desc').textContent=sem.desc;
@@ -1100,12 +1100,14 @@ detectarGrupo();
 // Antes de los datos, el lector acepta un aviso corto; solo mayores de 18.
 // Al terminar ve su resultado y el contacto, sin links a ningún panel.
 var LIBRO_MODO=false, LIBRO_ACEPTO=false, LIBRO_VERSION='libro-v1';
-function esGrupoLibro(g){ return !!g&&String(g.nombre||'').trim().toLowerCase()==='libro atrapado'; }
+function esGrupoLibro(g){ var n=!!g&&String(g.nombre||'').trim().toLowerCase(); return n==='libro atrapado'||n==='mi sc360'; }
+// Grupo público Mi SC360 (19/12/2026): mismo acceso abierto que el libro, pero al final entra a su app
+function esGrupoMi(g){ return !!g&&String(g.nombre||'').trim().toLowerCase()==='mi sc360'; }
 function libroActivar(){
   LIBRO_MODO=true;
   ['f-club','f-cat'].forEach(function(id){ var e=document.getElementById(id); if(e&&e.closest('.fg')) e.closest('.fg').style.display='none'; });
   var a=document.getElementById('f-nac-a'); if(a){ for(var y=1959;y>=1935;y--) a.insertAdjacentHTML('beforeend','<option value="'+y+'">'+y+'</option>'); }
-  var p=document.querySelector('#s-cover .cover > p'); if(p) p.textContent='Este es el mismo test que usan los clubes con SC360. Respondé con honestidad: no hay respuestas buenas ni malas. Al final te mostramos tu resultado.';
+  var p=document.querySelector('#s-cover .cover > p'); if(p) p.textContent=esGrupoMi(tokenActivo)?'Este es el mismo test que usan los clubes con SC360. Respondé con honestidad: no hay respuestas buenas ni malas. Al final ves tu resultado y entrás a tu app Mi SC360.':'Este es el mismo test que usan los clubes con SC360. Respondé con honestidad: no hay respuestas buenas ni malas. Al final te mostramos tu resultado.';
   mostrarAcceso('libro-box');
 }
 function libroValidar(){ var ok=document.getElementById('libro-check').checked, b=document.getElementById('libro-ok'); b.disabled=!ok; b.style.opacity=ok?1:.5; }
@@ -1117,8 +1119,9 @@ function libroRegistrar(resultadoId){
 }
 function libroResultado(){
   if(!LIBRO_MODO) return;
-  ['link-card','mi-card','r-nota-coach'].forEach(function(id){ var e=document.getElementById(id); if(e) e.style.display='none'; });
-  var c=document.getElementById('libro-final'); if(c) c.style.display='block';
+  var mi=esGrupoMi(tokenActivo);
+  (mi?['link-card','r-nota-coach']:['link-card','mi-card','r-nota-coach']).forEach(function(id){ var e=document.getElementById(id); if(e) e.style.display='none'; });
+  var c=document.getElementById('libro-final'); if(c) c.style.display=mi?'none':'block';
 }
 
 // ── SCOUTING: link index.html?candidato=ID ────────────────────────────

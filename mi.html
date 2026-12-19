@@ -244,6 +244,7 @@ button{font-family:inherit}
       <input id="f-pin-n" type="password" inputmode="numeric" maxlength="4" placeholder="Nueva clave (4 números)" style="width:100%;margin-top:10px;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:#fff;font-size:18px;letter-spacing:.4em;text-align:center">
       <button class="btn pri mt" onclick="cambiarClave()">Cambiar clave</button>
     </div>
+ <div class="item" id="yo-plan" style="display:none"></div>
     <a class="item" id="yo-equipo" style="display:none;text-decoration:none;color:inherit" target="_blank" rel="noopener"><div class="ic" style="background:rgba(34,211,138,.14)">🤝</div><div><b>Llevalo a tu equipo</b><small>Contale a tu entrenador o a tu club</small></div><span class="go">Enviar →</span></a>
     <div class="item" onclick="pedirAyuda()"><div class="ic" style="background:rgba(0,194,255,.12)">💬</div><div><b>¿Querés hablar con alguien?</b><small>Pedí una charla, te contactamos por WhatsApp</small></div><span class="go">Pedir →</span></div>
     <div class="item" onclick="toggleForm('datos-form')"><div class="ic" style="background:rgba(255,255,255,.06)">📏</div><div><b>Mis datos</b><small>Altura y peso · elegís si aparecen en tu carta</small></div><span class="go">›</span></div>
@@ -408,19 +409,21 @@ function calcSemana(){
   const por={}; (SEM.act||[]).forEach(a=>{ const k=kSem(a.f); (por[k]=por[k]||{})[a.t]=true; });
   const hoy=new Date(), k0=kSem(hoy), cur=por[k0]||{}, ind=!!SEM.individual, y=RAW.yo||{};
   const hab=(SEM.hab||[]).filter(t=>EJ_L[t]), ppP=(RAW.pend_pp||[])[0];
+  const plan=SEM.plan||'completo', gratis=plan==='gratis', conPP=plan==='completo'||plan==='pro';
   const T=[];
-  if(ppP||cur.pp) T.push({k:'pp',ic:'⚽',n:'Tu partido',ok:!!cur.pp,t:ppP?'Post Partido vs '+(ppP.rival||'—'):'Post Partido',s:'3 minutos',href:ppP?'/postpartido.html?partido='+encodeURIComponent(ppP.codigo):null});
+  if(conPP&&(ppP||cur.pp)) T.push({k:'pp',ic:'⚽',n:'Tu partido',ok:!!cur.pp,t:ppP?'Post Partido vs '+(ppP.rival||'—'):'Post Partido',s:'3 minutos',href:ppP?'/postpartido.html?partido='+encodeURIComponent(ppP.codigo):null});
   if(ind||hab.length||cur.cog) T.push({k:'cog',ic:hab.length?EJ_L[hab[0]][0]:'🧠',n:'Entrená la cabeza',ok:!!cur.cog,t:hab.length?EJ_L[hab[0]][1]:'Ejercicio de la semana',s:hab.length?EJ_L[hab[0]][2]+' · 1 minuto':'Se habilita el lunes',href:hab.length?'/jugador.html?token='+encodeURIComponent(y.id)+'&entrenar=1':null});
-  T.push({k:'chk',ic:'💬',n:'Cómo llegás',ok:!!cur.chk,t:'Cómo llegás',s:'5 preguntas · 30 segundos',href:y.grupo_codigo?'/checkin.html?g='+encodeURIComponent(y.grupo_codigo)+'&n='+encodeURIComponent(y.nombre||'')+'&mi='+encodeURIComponent(TOKEN):null});
+  if(!gratis) T.push({k:'chk',ic:'💬',n:'Cómo llegás',ok:!!cur.chk,t:'Cómo llegás',s:'5 preguntas · 30 segundos',href:y.grupo_codigo?'/checkin.html?g='+encodeURIComponent(y.grupo_codigo)+'&n='+encodeURIComponent(y.nombre||'')+'&mi='+encodeURIComponent(TOKEN):null});
   const completa=T.every(t=>t.ok);
   let racha=completa?1:0; const d=lunesDe(hoy);
   for(let i=1;i<=11;i++){ d.setDate(d.getDate()-7); const g=por[kSem(d)]||{}; if(g.chk&&(!ind||g.cog)) racha++; else break; }
-  return {T,completa,racha,hechas:T.filter(t=>t.ok).length,ind};
+  const bloq=gratis&&!hab.length&&(SEM.cog_total||0)>0;
+  return {T,completa,racha,hechas:T.filter(t=>t.ok).length,ind,gratis,bloq};
 }
 function pintarSemana(){
   const W=calcSemana(); RAW._racha=W.completa||W.racha>=2?W.racha:0; D=armar(RAW); pintar();
   const sig=W.T.find(t=>!t.ok&&t.href);
-  const hoyHtml=W.completa
+  const hoyHtml=W.bloq?planOferta():W.completa
     ?'<div class="sem-fin">✅ Semana cumplida. ¡Bien ahí!</div><button class="btn pri mt" onclick="compartirSemana()">📤 Compartir mi semana</button>'
     :sig?'<a class="sem-hoy" href="'+sig.href+'"><div class="ic">'+sig.ic+'</div><div><small style="margin:0 0 2px;color:var(--cy);font-weight:800;letter-spacing:.08em">AHORA</small><b>'+esc(sig.t)+'</b><small>'+esc(sig.s)+'</small></div><span class="go">Hacer</span></a>'
     :'<div class="sem-fin" style="color:var(--tx2)">Por ahora estás al día. El lunes arranca tu nueva semana.</div>';
@@ -429,8 +432,27 @@ function pintarSemana(){
     '<div class="sem-tareas">'+W.T.map(t=>(t.href&&!t.ok?'<a':'<div')+' class="sem-t'+(t.ok?' ok':'')+'"'+(t.href&&!t.ok?' href="'+t.href+'"':'')+'><i>'+(t.ok?'✅':t.ic)+'</i>'+esc(t.n)+(t.href&&!t.ok?'</a>':'</div>')).join('')+'</div>'+
     '<div class="sem-pie"><button onclick="recordatorio()">📅 Recordatorio semanal</button>'+(W.ind?'<button onclick="document.querySelector(\'[data-t=t-yo]\').click()">🤝 Llevalo a tu equipo</button>':'')+'</div>';
   $('sem').style.display='block'; $('pend-box').style.display='none';
+  pintarPlanYo();
   const eq=$('yo-equipo'); if(eq){ eq.style.display=W.ind?'flex':'none';
     eq.href='https://wa.me/?text='+encodeURIComponent('Estoy entrenando mi rendimiento mental con Mi SC360 (Sport Coaching 360). Los clubes lo usan con todo el plantel: test, seguimiento de partidos y ejercicios. Si te interesa para el equipo, escribile a Eduardo Meljin: https://wa.me/5492612502454'); }
+}
+// Planes del grupo público (19/12/2026): Gratis (test + 1 ejercicio de prueba), Básico 4 USD (lanzamiento)
+function planLink(){ const y=RAW.yo||{}; return /^https:\/\/\S+$/.test(SEM&&SEM.pago_link||'')?SEM.pago_link:'https://wa.me/5492612502454?text='+encodeURIComponent('Hola! Quiero activar el plan Básico de Mi SC360. Mi nombre: '+(y.nombre||'')); }
+function planOferta(){
+  return '<div style="margin-top:12px;padding:14px;border-radius:16px;background:rgba(245,197,66,.08);border:1px solid rgba(245,197,66,.45)">'+
+    '<div style="font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--go)">🔓 PLAN BÁSICO · PRECIO DE LANZAMIENTO</div>'+
+    '<div style="font-family:var(--cond);font-size:30px;font-weight:900;margin:4px 0 2px">4 USD <span style="font-size:16px;color:var(--tx2);font-weight:700">por mes</span></div>'+
+    '<div style="font-size:13px;color:var(--tx2);line-height:1.5">Ya probaste tu primer ejercicio. Con el Básico tenés uno nuevo cada semana, "Cómo llegás" y tu reevaluación a las 8 semanas para ver cuánto mejoraste. Se cancela cuando quieras.</div>'+
+    '<a class="btn pri mt" style="display:block;text-align:center;text-decoration:none" href="'+planLink()+'" target="_blank" rel="noopener">Activar plan Básico</a></div>';
+}
+function pintarPlanYo(){
+  const el=$('yo-plan'); if(!el||!SEM) return;
+  const p=SEM.plan; if(p==='completo'){ el.style.display='none'; return; }
+  const h=SEM.plan_hasta?String(SEM.plan_hasta).slice(0,10).split('-').reverse().join('/'):'';
+  el.style.display='flex';
+  el.innerHTML=p==='gratis'
+    ?'<div class="ic" style="background:rgba(245,197,66,.14)">🔓</div><div><b>Tu plan: Gratis</b><small>Activá el Básico: 4 USD por mes</small></div><a class="go" href="'+planLink()+'" target="_blank" rel="noopener" style="text-decoration:none">Activar →</a>'
+    :'<div class="ic" style="background:rgba(34,211,138,.14)">✅</div><div><b>Tu plan: '+(p==='pro'?'Pro':'Básico')+'</b><small>'+(h?'Activo hasta el '+h:'Activo')+'</small></div>';
 }
 function compartirSemana(){ const i=(D.destacados||[]).findIndex(d=>d.k==='MI SEMANA'); if(i>=0) compartir('d'+i); }
 function recordatorio(){
@@ -601,7 +623,7 @@ const DEMO_DATA={ok:true,yo:{id:'demo',nombre:'Tomás Rivero',club:'Club Demo',p
   fisico:[{prueba:'sprint30',valor:4.85,fecha:'2026-10-01'},{prueba:'sprint30',valor:4.70,fecha:'2026-12-15'},{prueba:'cmj',valor:38,fecha:'2026-12-15'}],
   pend_pp:[{codigo:'X',rival:'Atlético Sur',fecha:'2026-12-14'}],reaccion:{mejor:245,n:6},hab:['seguimiento_multiple','cambio_regla'],obj:[{objetivo:'Pedir la pelota después de un error',meta:5,n:3}]};
 
-const DEMO_SEM={ok:true,individual:true,hab:['go_nogo'],act:(()=>{ const a=[], d=new Date(); for(let w=1;w<=3;w++){ const x=new Date(d); x.setDate(x.getDate()-7*w); a.push({t:'cog',f:x.toISOString()},{t:'chk',f:x.toISOString()}); } a.push({t:'chk',f:new Date().toISOString()}); return a; })()};
+const DEMO_SEM={ok:true,individual:true,plan:(new URLSearchParams(location.search).get('plan')||'completo'),cog_total:(new URLSearchParams(location.search).get('plan')==='gratis'?1:5),hab:['go_nogo'],act:(()=>{ const a=[], d=new Date(); for(let w=1;w<=3;w++){ const x=new Date(d); x.setDate(x.getDate()-7*w); a.push({t:'cog',f:x.toISOString()},{t:'chk',f:x.toISOString()}); } a.push({t:'chk',f:new Date().toISOString()}); return a; })()};
 
 (async function init(){
   if(DEMO){ verPin('entrar','Tomás Rivero'); if(QS.get('pin')==='no') await entrar('1234'); return; }
