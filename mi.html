@@ -188,6 +188,7 @@ button{font-family:inherit}
       <div class="c-fort" id="c-fort"></div>
     </div>
     <button class="btn pri mt" onclick="compartir('carta')" id="btn-carta">📤 Compartir mi carta</button>
+    <div class="yo-card" id="perfil" style="display:none;margin-top:16px"></div>
 
     <div id="pend-box" style="display:none"><div class="sec-t">Para hoy</div><div id="pend"></div></div>
   </section>
@@ -357,7 +358,7 @@ function armar(R){
     ant,crec,pp,destacados:dest,fisUlt,pendientes:pend,hab,obj:R.obj||[],grupo:y.grupo_codigo};
 }
 
-function pintar(){
+function pintar(){ try{ setTimeout(pintarPerfil,0); }catch(e){}
   $('hola').textContent='Hola, '+nom1(D.nombre);
   $('c-num').innerHTML=(D.disp!=null?D.disp:'—')+'<small>DISPONIBILIDAD</small>';
   $('c-pos').textContent=D.cat||D.posAbr; $('c-cat').textContent=D.cat?'CATEGORÍA':(D.gym?'ENTRENA':'POSICIÓN');
@@ -420,6 +421,36 @@ function calcSemana(){
   for(let i=1;i<=11;i++){ d.setDate(d.getDate()-7); const g=por[kSem(d)]||{}; if(g.chk&&(!ind||g.cog)) racha++; else break; }
   const bloq=gratis&&!hab.length&&(SEM.cog_total||0)>0;
   return {T,completa,racha,hechas:T.filter(t=>t.ok).length,ind,gratis,bloq};
+}
+// ── Mi perfil mental (19/12/2026): el resultado del test, en positivo y siempre a mano ──
+// La forma de su perfil (sin números ni rojos), con la anterior punteada si ya se reevaluó,
+// sus fortalezas, su estilo y cuánto falta para la próxima medición.
+const PERF_DIMS=['confianza','motivacion','competitividad','liderazgo','decision','atencion','regulacion','consistencia'];
+function pintarPerfil(){
+  const el=$('perfil'), y=(RAW&&RAW.yo)||{}, dm=y.dims||{}, ant=RAW&&RAW.antes;
+  const ks=PERF_DIMS.filter(k=>dm[k]!=null); if(!el||ks.length<5){ if(el) el.style.display='none'; return; }
+  const W=300, cx=150, cy=150, R=104, n=ks.length, ang=i=>-Math.PI/2+i*2*Math.PI/n;
+  const pt=(i,v)=>{ const r=R*Math.max(0,Math.min(5,v))/5; return [cx+r*Math.cos(ang(i)),cy+r*Math.sin(ang(i))]; };
+  const poly=vals=>vals.map((v,i)=>pt(i,v).map(x=>x.toFixed(1)).join(',')).join(' ');
+  const top=ks.slice().sort((a,b)=>dm[b]-dm[a]).slice(0,3);
+  let svg='<svg viewBox="-78 8 456 284" style="width:100%;max-width:420px;display:block;margin:4px auto 0" role="img" aria-label="Forma de tu perfil mental">';
+  [1,2,3,4,5].forEach(l=>{ svg+='<polygon points="'+poly(ks.map(()=>l))+'" fill="none" stroke="rgba(255,255,255,'+(l===5?.16:.07)+')" stroke-width="1"/>'; });
+  ks.forEach((k,i)=>{ const p=pt(i,5); svg+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p[0].toFixed(1)+'" y2="'+p[1].toFixed(1)+'" stroke="rgba(255,255,255,.07)"/>'; });
+  const ad=ant&&ant.dims; if(ad&&ks.every(k=>ad[k]!=null)) svg+='<polygon points="'+poly(ks.map(k=>ad[k]))+'" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.5" stroke-dasharray="4 4"/>';
+  svg+='<polygon points="'+poly(ks.map(k=>dm[k]))+'" fill="rgba(0,194,255,.22)" stroke="#00c2ff" stroke-width="2.5" stroke-linejoin="round"/>';
+  ks.forEach((k,i)=>{ const p=pt(i,dm[k]), t=top.includes(k); svg+='<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="'+(t?5:3)+'" fill="'+(t?'#22d38a':'#00c2ff')+'"/>';
+    const l=pt(i,6.35), a=Math.cos(ang(i)); svg+='<text x="'+l[0].toFixed(1)+'" y="'+(l[1]+4).toFixed(1)+'" text-anchor="'+(Math.abs(a)<.3?'middle':a>0?'start':'end')+'" font-size="11.5" font-weight="'+(t?800:600)+'" fill="'+(t?'#8ff0c4':'#93a4c0')+'" font-family="Inter,system-ui,sans-serif">'+esc(DIM_L[k]||k)+'</text>'; });
+  svg+='</svg>';
+  // Próxima medición: 8 semanas después del último test
+  const fu=y.fecha?new Date(String(y.fecha).slice(0,10)+'T12:00:00'):null, dias=fu?Math.round((Date.now()-fu)/864e5):null;
+  const falta=dias==null?null:Math.max(0,56-dias), pct=dias==null?0:Math.min(100,Math.round(dias/56*100));
+  el.innerHTML='<div class="lbl" style="color:var(--cy)">MI PERFIL MENTAL</div>'+
+    '<h3 style="margin-bottom:2px">Así está tu cabeza hoy</h3>'+
+    '<p style="margin:0">Tu forma según tu último test. En verde, tus fortalezas'+(ad?'; la línea punteada es cómo estabas antes':'')+'.</p>'+svg+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:2px 0 12px">'+top.map(k=>'<span class="chip g">💪 '+esc(DIM_L[k]||k)+'</span>').join('')+'</div>'+
+    (D.disc?'<div style="padding:10px 12px;border-radius:12px;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.35);margin-bottom:10px"><b style="color:var(--vi)">Tu estilo: '+esc(D.disc[0])+'.</b> <span style="color:var(--tx2);font-size:13.5px">'+esc(D.disc[1])+'</span></div>':'')+
+    (falta!=null?'<div style="font-size:13px;color:var(--tx2);margin-bottom:6px">'+(falta>0?'📈 En <b style="color:var(--tx)">'+falta+' día'+(falta===1?'':'s')+'</b> volvés a medirte y ves cuánto creciste.':'📈 <b style="color:var(--tx)">Ya podés volver a medirte</b> y ver cuánto creciste.')+'</div><div class="prog"><i style="width:'+pct+'%"></i></div>':'');
+  el.style.display='block';
 }
 function pintarSemana(){
   const W=calcSemana(); RAW._racha=W.completa||W.racha>=2?W.racha:0; D=armar(RAW); pintar();
@@ -643,7 +674,7 @@ function msg(t,d){ $('s-load').style.display='none'; $('s-msg').style.display='f
 $('kp').innerHTML=['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?'<button class="'+(k==='⌫'?'x':'')+'" onclick="pinTecla(\''+k+'\')" aria-label="'+(k==='⌫'?'Borrar':k)+'">'+k+'</button>':'<span></span>').join('');
 
 // ── Datos de ejemplo (?demo=1) ──
-const DEMO_DATA={ok:true,yo:{id:'demo',nombre:'Tomás Rivero',club:'Club Demo',pos:'Mediocampista',cat:'2010',edad:'16',disp:90,grupo_codigo:'DEMO',modo:'promocion',disc:'D',
+const DEMO_DATA={ok:true,yo:{id:'demo',nombre:'Tomás Rivero',club:'Club Demo',pos:'Mediocampista',cat:'2010',edad:'16',disp:90,grupo_codigo:'DEMO',modo:'promocion',disc:'D',fecha:'2026-11-20',
   dims:{competitividad:5,motivacion:4.8,confianza:4.6,atencion:4.3,regulacion:3.6,decision:4.1,liderazgo:4,consistencia:3.9,autoconocimiento:4.2,metacognicion:4,potencial:4.4,desempeno:4.1}},
   antes:{disp:84,fecha:'2026-07-20',dims:{competitividad:4.8,motivacion:4.7,confianza:4.1,atencion:3.8,regulacion:3.5,decision:4,liderazgo:4,consistencia:3.9,autoconocimiento:4.1,metacognicion:4,potencial:4.4,desempeno:4}},
   fis:{altura:174,peso:66,mostrar_altura:true,mostrar_peso:true},
