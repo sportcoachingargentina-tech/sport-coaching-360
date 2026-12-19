@@ -5108,6 +5108,15 @@ async function loadG(){
     <div style="font-size:12px;color:#94a3b8">Total respuestas: <strong style="color:#22c55e">${totalResp}</strong></div>
   </div>`;
   html+=cupoPedidosHtml(Array.isArray(peds)?peds:[],gs);
+  // Producto (19/12/2026): SC360 Club (equipos) o Mi SC360 (individual). Solo el admin filtra y cambia.
+  let gsVer=gsFilt;
+  if(esAdm&&gsFilt.some(g=>'producto' in g)){
+    const nMi=gsFilt.filter(g=>prodDe(g)==='mi').length, nCl=gsFilt.length-nMi, f=GRP_PROD;
+    const pill=(k,t,n,col)=>'<button onclick="grpProd(\''+k+'\')" style="padding:6px 12px;border-radius:999px;font-size:12px;font-weight:800;cursor:pointer;border:1px solid '+(f===k?col:'#1a3a6e')+';background:'+(f===k?col+'22':'transparent')+';color:'+(f===k?col:'#94a3b8')+'">'+t+' · '+n+'</button>';
+    html+='<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px">'+pill('todos','Todos',gsFilt.length,'#00c2ff')+pill('club','🏟 SC360 Club',nCl,'#22c55e')+pill('mi','👤 Mi SC360',nMi,'#a78bfa')+'</div>';
+    if(f!=='todos') gsVer=gsFilt.filter(g=>prodDe(g)===f);
+    if(!gsVer.length) html+='<div class="es">No hay divisiones en este producto.</div>';
+  }
   const filaG=g=>{
     const c=cnt[g.codigo]||0;
     const lk=TU+'?grupo='+g.codigo;
@@ -5125,6 +5134,7 @@ async function loadG(){
       <div class="grp-acciones" style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex-shrink:0">
         <span style="font-size:11px;font-weight:700;color:${c>0?'#22c55e':'#94a3b8'};background:${c>0?'#22c55e15':'#1a3a6e'};border:1px solid ${c>0?'#22c55e30':'#1a3a6e'};padding:2px 8px;border-radius:8px;white-space:nowrap">${c} resp.</span>
         ${planChipGrupo(g)}
+        ${esAdm&&('producto' in g)?`<button class="cb" onclick="grpCambiarProd('${g.id}','${prodDe(g)==='mi'?'club':'mi_sc360'}')" title="Tocar para pasar a ${prodDe(g)==='mi'?'SC360 Club':'Mi SC360'}" style="padding:4px 8px;font-size:11px;font-weight:800;${prodDe(g)==='mi'?'color:#a78bfa;border-color:#a78bfa66':'color:#22c55e;border-color:#22c55e55'}">${prodDe(g)==='mi'?'👤 Individual':'🏟 Club'}</button>`:''}
         <button class="cb" onclick="enviarLinkGrupo('${lk}','${nomJs}')" title="Enviar el link del test por WhatsApp u otra app" style="padding:4px 8px;font-size:11px;color:#22c55e;border-color:#22c55e55">📲 Enviar</button>
         <button class="cb" onclick="cop('${lk}')" title="Copiar link" style="padding:4px 8px;font-size:11px">Copiar</button>
         ${reevBoton(g,lk)}
@@ -5141,7 +5151,7 @@ async function loadG(){
   };
   // Agrupado por club: se toca el club y se abren sus divisiones
   const porClub={};
-  gsFilt.forEach(g=>{ const cl=g.club_id&&clubPorId[g.club_id]; const k=cl?cl.id:'txt:'+normClub(g.club||'Sin club');
+  gsVer.forEach(g=>{ const cl=g.club_id&&clubPorId[g.club_id]; const k=cl?cl.id:'txt:'+normClub(g.club||'Sin club');
     (porClub[k]=porClub[k]||{k,nombre:cl?cl.nombre:((g.club||'Sin club').split('—')[0].trim()),tipo:cl?cl.tipo:'club',activo:cl?cl.activo!==false:true,grupos:[]}).grupos.push(g); });
   const clubesG=Object.values(porClub).sort((a,b)=>(b.activo-a.activo)||((a.tipo==='club'?0:1)-(b.tipo==='club'?0:1))||a.nombre.localeCompare(b.nombre));
   let abiertos={}; try{ abiertos=JSON.parse(localStorage.getItem('sc360_grupos_abiertos')||'{}')||{}; }catch(e){}
@@ -5165,6 +5175,16 @@ async function loadG(){
   updSel('rg',gSort(gsFilt).map(g=>({v:g.codigo,l:gLbl(g)})),'Todos los planteles');
 }
 
+let GRP_PROD=(()=>{ try{ return localStorage.getItem('sc360_grupos_producto')||'todos'; }catch(e){ return 'todos'; } })();
+function prodDe(g){ return g&&g.producto==='mi_sc360'?'mi':'club'; }
+function grpProd(k){ GRP_PROD=k; try{ localStorage.setItem('sc360_grupos_producto',k); }catch(e){} loadG(); }
+async function grpCambiarProd(id,prod){
+  const g=(AG||[]).find(x=>x.id===id);
+  if(!confirm('¿Pasar '+(g?g.nombre:'esta división')+' a '+(prod==='mi_sc360'?'Mi SC360 (individual)':'SC360 Club (equipos)')+'?')) return;
+  const r=await q('grupos?id=eq.'+id,{m:'PATCH',b:{producto:prod}});
+  if(r&&r.message){ alert('No se pudo cambiar: '+r.message); return; }
+  qLimpiarCache&&qLimpiarCache(); loadG();
+}
 function grpGuardarAbiertos(){
   const ab={}; document.querySelectorAll('.grp-club-cuerpo').forEach(el=>{ if(el.style.display!=='none') ab[el.dataset.k]=1; });
   try{ localStorage.setItem('sc360_grupos_abiertos',JSON.stringify(ab)); }catch(e){}
@@ -22026,7 +22046,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='19/12/2026 · 1';
+const SC360_VERSION='19/12/2026 · 2';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
