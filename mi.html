@@ -189,6 +189,7 @@ button{font-family:inherit}
     </div>
     <button class="btn pri mt" onclick="compartir('carta')" id="btn-carta">📤 Compartir mi carta</button>
     <div class="yo-card" id="perfil" style="display:none;margin-top:16px"></div>
+    <div id="pildora" style="display:none"></div>
     <div id="completo" style="display:none"></div>
 
     <div id="pend-box" style="display:none"><div class="sec-t">Para hoy</div><div id="pend"></div></div>
@@ -476,6 +477,31 @@ function pintarCompleto(){
   el.innerHTML='<div class="sec-t">Lo completo'+(lock?' · plan Básico':'')+'</div>'+it.map(x=>'<div class="item" style="cursor:pointer" onclick="'+(lock?'verPlanes()':x[4])+'"><div class="ic" style="background:'+x[1]+'">'+x[0]+'</div><div><b>'+esc(x[2])+'</b><small>'+esc(x[3])+'</small></div><span class="go">'+(lock?'🔒':'Ver →')+'</span></div>').join('');
   el.style.display='block';
 }
+// ── Píldora mental de la semana (19/12/2026) ──
+// Una lectura corta por dimensión, en la voz de Eduardo Meljin (MDC). Rota cada semana entre
+// las 3 dimensiones que más puede crecer. Básico/Pro (y los 7 días de regalo); en Gratis, con candado.
+const PILDORAS={
+  confianza:['La confianza no se espera, se construye','Mucha gente espera sentirse segura para animarse. Es al revés: te animás, y después llega la seguridad. La confianza no es pensar que todo va a salir bien; es saber que vas a poder responder si sale mal. Cada vez que hacés algo difícil y lo sostenés, le dejás una prueba a tu cabeza. Juntá pruebas, no pensamientos.','Anotá cada día una cosa difícil que hiciste, aunque sea chica. El domingo leé la lista.'],
+  motivacion:['El para qué te sostiene cuando el ganas se va','Las ganas suben y bajan; si dependés de ellas, entrenás tres días y abandonás. Lo que te sostiene es el para qué: la razón por la que empezaste. Cuando el día es gris, no te preguntes si tenés ganas. Preguntate para qué estás haciendo esto. Si la respuesta es tuya, alcanza para dar el próximo paso.','Escribí en una línea tu para qué y ponela como fondo de pantalla toda la semana.'],
+  competitividad:['Competir es estar presente cuando cuesta','Competir no es ganar siempre. Es no irte de la jugada cuando se pone difícil. El que compite de verdad sigue disponible en el minuto 85, con el partido en contra y las piernas cansadas. Esa disponibilidad se entrena en los detalles chicos: el último pique, la última repetición, la pelota que parecía perdida.','En cada entrenamiento elegí un momento de cansancio y dale una vez más, con intensidad.'],
+  liderazgo:['Liderar es hacer más fácil el día del otro','No hace falta la cinta para liderar. Liderás cuando tu actitud le baja la presión al compañero que se equivocó, cuando ordenás con calma o cuando sos el primero en volver a la jugada. El equipo se contagia más de lo que hacés que de lo que decís. Tu energía es una decisión que impacta en todos.','Esta semana, después de cada error de un compañero, sé el primero en decirle algo que lo levante.'],
+  decision:['Decidir bien empieza antes de recibir','La mayoría de las malas decisiones no son malas: son tardías. Cuando la pelota ya te llegó, la presión decide por vos. Los que deciden bien miran antes, juntan información y llegan a la jugada con una idea. No se trata de pensar más rápido, sino de empezar a pensar antes.','Antes de cada acción importante del entrenamiento, hacé una mirada extra alrededor.'],
+  atencion:['Tu atención es un foco, no un reflector','No podés atender a todo; si lo intentás, no atendés a nada. La atención es un foco: lo ponés en un lugar y lo demás se apaga. En la cancha, el ruido de afuera, el error de recién y el resultado compiten por tu foco. Elegí uno solo, el de la próxima jugada, y volvé a él cada vez que te vayas.','Elegí una palabra ancla (por ejemplo, "ahora") y decila por dentro cada vez que te distraigas.'],
+  regulacion:['La emoción avisa, vos decidís','Enojarte o ponerte nervioso no es el problema: es información. El problema es cuando la emoción maneja la jugada siguiente. Entre lo que sentís y lo que hacés hay un espacio chiquito. Entrenar la cabeza es agrandar ese espacio: respirar, nombrar lo que te pasa y elegir la próxima acción.','Después de cada error, respirá una vez profundo antes de la siguiente jugada. Solo eso.'],
+  consistencia:['La constancia le gana al talento que no aparece','El talento que aparece un día sí y tres no, no alcanza. Los que llegan no son siempre los más dotados: son los más disponibles, los que repiten lo básico cuando nadie mira. La constancia no es motivación infinita; es tener una rutina que funcione incluso los días que no tenés ganas.','Armá una rutina de 2 minutos antes de entrenar y hacela igual los 7 días.']};
+function pintarPildora(){
+  const el=$('pildora'); if(!el||!SEM||SEM.plan==='completo'){ if(el) el.style.display='none'; return; }
+  const dm=(RAW.yo&&RAW.yo.dims)||{}, ks=Object.keys(PILDORAS).filter(k=>dm[k]!=null).sort((a,b)=>dm[a]-dm[b]).slice(0,3);
+  if(!ks.length){ el.style.display='none'; return; }
+  const sem=Math.floor(lunesDe(new Date()).getTime()/6048e5), k=ks[sem%ks.length], P=PILDORAS[k], lock=SEM.plan==='gratis';
+  el.innerHTML='<div class="yo-card" style="border-color:rgba(245,197,66,.4);background:linear-gradient(160deg,rgba(245,197,66,.08),transparent)">'+
+    '<div class="lbl" style="color:var(--go)">💊 TU PÍLDORA MENTAL DE LA SEMANA · '+esc((DIM_L[k]||k).toUpperCase())+'</div>'+
+    '<h3>'+esc(P[0])+'</h3>'+
+    (lock?'<p style="filter:blur(4px);user-select:none">'+esc(P[1].slice(0,140))+'…</p><button class="btn pri mt" onclick="verPlanes()">🔒 Leerla con el plan Básico</button>'
+         :'<p>'+esc(P[1])+'</p><div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);font-size:13.5px"><b style="color:var(--go)">Para esta semana:</b> '+esc(P[2])+'</div>'+
+          '<div style="font-size:11.5px;color:var(--tx2);margin-top:8px">— Eduardo Meljin · Modelo de Disponibilidad Competitiva</div>')+'</div>';
+  el.style.display='block';
+}
 function pintarSemana(){
   const W=calcSemana(); RAW._racha=W.completa||W.racha>=2?W.racha:0; D=armar(RAW); pintar();
   const sig=W.T.find(t=>!t.ok&&t.href);
@@ -483,14 +509,15 @@ function pintarSemana(){
     ?'<div class="sem-fin">✅ Semana cumplida. ¡Bien ahí!</div><button class="btn pri mt" onclick="compartirSemana()">📤 Compartir mi semana</button>'
     :sig?'<a class="sem-hoy" href="'+sig.href+'"><div class="ic">'+sig.ic+'</div><div><small style="margin:0 0 2px;color:var(--cy);font-weight:800;letter-spacing:.08em">AHORA</small><b>'+esc(sig.t)+'</b><small>'+esc(sig.s)+'</small></div><span class="go">Hacer</span></a>'
     :'<div class="sem-fin" style="color:var(--tx2)">Por ahora estás al día. El lunes arranca tu nueva semana.</div>';
-  $('sem').innerHTML='<div class="sem-h"><span class="lbl">MI SEMANA · '+W.hechas+' DE '+W.T.length+'</span>'+(W.racha>=2||(W.completa&&W.racha>=1)?'<span class="racha">🔥 '+W.racha+(W.racha===1?' semana':' semanas seguidas')+'</span>':'')+'</div>'+
+  const regaloHtml=SEM.regalo?'<div style="margin-bottom:10px;padding:8px 12px;border-radius:12px;background:rgba(245,197,66,.1);border:1px solid rgba(245,197,66,.4);font-size:13px;font-weight:700;color:var(--go)">🎁 Tenés el plan Básico de regalo hasta el '+String(SEM.plan_hasta||'').slice(0,10).split('-').reverse().join('/')+'</div>':'';
+  $('sem').innerHTML=regaloHtml+'<div class="sem-h"><span class="lbl">MI SEMANA · '+W.hechas+' DE '+W.T.length+'</span>'+(W.racha>=2||(W.completa&&W.racha>=1)?'<span class="racha">🔥 '+W.racha+(W.racha===1?' semana':' semanas seguidas')+'</span>':'')+'</div>'+
     '<div class="prog"><i style="width:'+Math.round(W.hechas/W.T.length*100)+'%"></i></div>'+hoyHtml+
     '<div class="sem-tareas">'+W.T.map(t=>(t.href&&!t.ok?'<a':'<div')+' class="sem-t'+(t.ok?' ok':'')+'"'+(t.href&&!t.ok?' href="'+t.href+'"':'')+'><i>'+(t.ok?'✅':t.ic)+'</i>'+esc(t.n)+(t.href&&!t.ok?'</a>':'</div>')).join('')+'</div>'+
     (INSTALADA?'':'<button class="btn mt" style="padding:11px;font-size:13.5px;background:rgba(0,194,255,.12);color:var(--cy);border:1px solid rgba(0,194,255,.35)" onclick="instalar()">📲 Poné Mi SC360 en tu pantalla</button>')+
     (W.gratis&&!W.bloq?'<button onclick="verPlanes()" style="display:block;margin:12px auto 0;background:none;border:none;color:var(--go);font-weight:800;font-size:13px;cursor:pointer">⭐ Ver qué incluye cada plan</button>':'')+
     '<div class="sem-pie"><button onclick="recordatorio()">📅 Recordatorio semanal</button>'+(W.ind?'<button onclick="document.querySelector(\'[data-t=t-yo]\').click()">🤝 Llevalo a tu '+(RAW._gym?'gimnasio':'equipo')+'</button>':'')+'</div>';
   $('sem').style.display='block'; $('pend-box').style.display='none';
-  pintarPlanYo(); mostrarInstalar(); pintarPerfil(); pintarCompleto();
+  pintarPlanYo(); mostrarInstalar(); pintarPerfil(); pintarPildora(); pintarCompleto();
   const eq=$('yo-equipo'); if(eq){ eq.style.display=W.ind?'flex':'none'; const gym=!!RAW._gym;
     eq.querySelector('b').textContent=gym?'Llevalo a tu gimnasio':'Llevalo a tu equipo'; eq.querySelector('small').textContent=gym?'Contale a tu profe o a tu gimnasio':'Contale a tu entrenador o a tu club';
     eq.href='https://wa.me/?text='+encodeURIComponent(gym
@@ -501,8 +528,8 @@ function pintarSemana(){
 function planLink(){ const y=RAW.yo||{}; return /^https:\/\/\S+$/.test(SEM&&SEM.pago_link||'')?SEM.pago_link:'https://wa.me/5492612502454?text='+encodeURIComponent('Hola! Quiero activar el plan Básico de Mi SC360. Mi nombre: '+(y.nombre||'')); }
 // Qué incluye cada plan (19/12/2026): para que el usuario elija sabiendo de qué se trata
 const PLANES=[
-  {k:'gratis',n:'Gratis',p:'0',u:'',c:'#93a4c0',it:['Test de Disponibilidad Competitiva y tu resultado','Mi perfil mental: tu forma, fortalezas y estilo','Tu carta y tus logros para compartir','1 ejercicio cognitivo de prueba']},
-  {k:'basico',n:'Básico',p:'4',u:'por mes · precio de lanzamiento',c:'#f5c542',it:['Todo lo del plan Gratis','Tu diagnóstico mental completo: el perfil del deportista con todas las dimensiones','Tu evolución test a test','Test de nutrición deportiva','2 ejercicios cognitivos nuevos cada semana (8 distintos)','"Cómo llegás": tu ánimo, energía y sueño en 30 segundos','Mi semana con racha y recordatorio','Reevaluación a las 8 semanas con tu % de mejora']},
+  {k:'gratis',n:'Gratis',p:'0',u:'',c:'#93a4c0',it:['Test de Disponibilidad Competitiva y tu resultado','Mi perfil mental: tu forma, fortalezas y estilo','Tu carta y tus logros para compartir','7 días del plan Básico de regalo']},
+  {k:'basico',n:'Básico',p:'4',u:'por mes · precio de lanzamiento',c:'#f5c542',it:['Todo lo del plan Gratis','Tu diagnóstico mental completo: el perfil del deportista con todas las dimensiones','Tu evolución test a test','Tu píldora mental de la semana, de Eduardo Meljin','Test de nutrición deportiva','2 ejercicios cognitivos nuevos cada semana (8 distintos)','"Cómo llegás": tu ánimo, energía y sueño en 30 segundos','Mi semana con racha y recordatorio','Reevaluación a las 8 semanas con tu % de mejora']},
   {k:'pro',n:'Pro',p:'6',u:'por mes · muy pronto',c:'#a78bfa',it:['Todo lo del plan Básico','Tus partidos o entrenos: cómo jugaste en la cabeza','Pruebas físicas y tus marcas','Informe de evolución mensual para descargar']}];
 function verPlanes(){
   const act=SEM&&SEM.plan;
@@ -516,9 +543,9 @@ function verPlanes(){
       '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-family:var(--cond);font-size:22px;color:'+P.c+'">'+P.n+'</b>'+
       '<span style="font-family:var(--cond);font-size:24px;font-weight:900">'+(P.p==='0'?'0 USD':P.p+' USD')+'</span></div>'+
       (P.u?'<div style="font-size:11.5px;color:var(--tx2);text-align:right;margin-top:-2px">'+P.u+'</div>':'')+
-      (act===P.k?'<div style="font-size:11.5px;font-weight:800;color:'+P.c+';margin-top:4px">✓ ES TU PLAN</div>':'')+
+      (act===P.k?'<div style="font-size:11.5px;font-weight:800;color:'+P.c+';margin-top:4px">'+(SEM&&SEM.regalo?'🎁 LO TENÉS DE REGALO HASTA EL '+String(SEM.plan_hasta||'').slice(0,10).split('-').reverse().join('/'):'✓ ES TU PLAN')+'</div>':'')+
       '<ul style="margin:8px 0 0 18px;padding:0;font-size:13.5px;line-height:1.55">'+P.it.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'+
-      (P.k==='basico'&&act==='gratis'?'<a class="btn pri mt" style="display:block;text-align:center;text-decoration:none" href="'+planLink()+'" target="_blank" rel="noopener">Activar plan Básico</a>':'')+
+      (P.k==='basico'&&(act==='gratis'||(SEM&&SEM.regalo))?'<a class="btn pri mt" style="display:block;text-align:center;text-decoration:none" href="'+planLink()+'" target="_blank" rel="noopener">Activar plan Básico</a>':'')+
       '</div>').join('')+
     '<button class="btn mt" style="background:rgba(255,255,255,.06);color:var(--tx)" onclick="document.getElementById(\'mo-planes\').remove()">Cerrar</button></div>';
   document.body.appendChild(m);
@@ -538,6 +565,7 @@ function pintarPlanYo(){
   el.style.display='flex'; el.style.cursor='pointer'; el.onclick=verPlanes;
   el.innerHTML=p==='gratis'
     ?'<div class="ic" style="background:rgba(245,197,66,.14)">🔓</div><div><b>Tu plan: Gratis</b><small>Mirá qué incluye cada plan</small></div><span class="go">Ver planes →</span>'
+    :SEM.regalo?'<div class="ic" style="background:rgba(245,197,66,.14)">🎁</div><div><b>Básico de regalo</b><small>Hasta el '+h+'. Después seguís con 4 USD por mes</small></div><span class="go">Ver planes →</span>'
     :'<div class="ic" style="background:rgba(34,211,138,.14)">✅</div><div><b>Tu plan: '+(p==='pro'?'Pro':'Básico')+'</b><small>'+(h?'Activo hasta el '+h:'Activo')+'</small></div>';
 }
 function compartirSemana(){ const i=(D.destacados||[]).findIndex(d=>d.k==='MI SEMANA'); if(i>=0) compartir('d'+i); }
@@ -740,7 +768,7 @@ const DEMO_DATA={ok:true,yo:{id:'demo',nombre:'Tomás Rivero',club:'Club Demo',p
   fisico:[{prueba:'sprint30',valor:4.85,fecha:'2026-10-01'},{prueba:'sprint30',valor:4.70,fecha:'2026-12-15'},{prueba:'cmj',valor:38,fecha:'2026-12-15'}],
   pend_pp:[{codigo:'X',rival:'Atlético Sur',fecha:'2026-12-14'}],reaccion:{mejor:245,n:6},hab:['seguimiento_multiple','cambio_regla'],obj:[{objetivo:'Pedir la pelota después de un error',meta:5,n:3}]};
 
-const DEMO_SEM={ok:true,individual:true,cog_meta:(new URLSearchParams(location.search).get('plan')==='basico'?2:1),nutri:{pct:72,nivel:'Buena'},disc:{D:4,I:3,S:1,C:1},deporte:(new URLSearchParams(location.search).get('gym')?'gimnasio':'futbol'),plan:(new URLSearchParams(location.search).get('plan')||'completo'),cog_total:(new URLSearchParams(location.search).get('plan')==='gratis'?1:5),hab:['go_nogo'],act:(()=>{ const a=[], d=new Date(); for(let w=1;w<=3;w++){ const x=new Date(d); x.setDate(x.getDate()-7*w); a.push({t:'cog',f:x.toISOString()},{t:'chk',f:x.toISOString()}); } a.push({t:'chk',f:new Date().toISOString()}); return a; })()};
+const DEMO_SEM={ok:true,individual:true,regalo:new URLSearchParams(location.search).get('regalo')==='1',plan_hasta:'2026-12-26',cog_meta:(new URLSearchParams(location.search).get('plan')==='basico'?2:1),nutri:{pct:72,nivel:'Buena'},disc:{D:4,I:3,S:1,C:1},deporte:(new URLSearchParams(location.search).get('gym')?'gimnasio':'futbol'),plan:(new URLSearchParams(location.search).get('plan')||'completo'),cog_total:(new URLSearchParams(location.search).get('plan')==='gratis'?1:5),hab:['go_nogo'],act:(()=>{ const a=[], d=new Date(); for(let w=1;w<=3;w++){ const x=new Date(d); x.setDate(x.getDate()-7*w); a.push({t:'cog',f:x.toISOString()},{t:'chk',f:x.toISOString()}); } a.push({t:'chk',f:new Date().toISOString()}); return a; })()};
 
 (async function init(){
   if(DEMO){ verPin('entrar','Tomás Rivero'); if(QS.get('pin')==='no') await entrar('1234'); return; }
