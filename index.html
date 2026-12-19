@@ -937,6 +937,7 @@ function guardarYmostrar(dims,disc,scores,disp,sem,primary,discInfo,sorted,modoM
         // Mi SC360 (16/12/2026): el jugador recibe su app al terminar, si su división la tiene prendida
         try{ if(tokenActivo&&tokenActivo.mi_sc360!==false){
           var miUrl=location.origin+'/mi.html?t='+encodeURIComponent(data[0].token_perfil||data[0].id);
+          try{ if(LIBRO_MODO) localStorage.setItem('sc360_mi_link',miUrl); }catch(e){}
           document.getElementById('mi-abrir').href=miUrl;
           document.getElementById('mi-wa').href='https://wa.me/?text='+encodeURIComponent('Mi app Mi SC360: '+miUrl);
           document.getElementById('mi-card').style.display='block'; } }catch(e){}
@@ -1112,6 +1113,11 @@ function libroActivar(){
   var a=document.getElementById('f-nac-a'); if(a){ for(var y=1959;y>=1935;y--) a.insertAdjacentHTML('beforeend','<option value="'+y+'">'+y+'</option>'); }
   var p=document.querySelector('#s-cover .cover > p'); if(p) p.textContent=esGrupoMi(tokenActivo)?'Este es el mismo test que usan los clubes con SC360. Respondé con honestidad: no hay respuestas buenas ni malas. Al final ves tu resultado y entrás a tu app Mi SC360.':'Este es el mismo test que usan los clubes con SC360. Respondé con honestidad: no hay respuestas buenas ni malas. Al final te mostramos tu resultado.';
   mostrarAcceso('libro-box');
+  // Si ya hizo el test en este celular, lo llevamos a su app en vez de repetirlo (19/12/2026)
+  var guardado=''; try{ guardado=localStorage.getItem('sc360_mi_link')||''; }catch(e){}
+  if(esGrupoMi(tokenActivo)&&/^https:\/\/[^\s]+\/mi\.html\?t=/.test(guardado)&&!document.getElementById('mi-ya')){
+    document.getElementById('libro-box').insertAdjacentHTML('beforebegin','<div class="cover-card" id="mi-ya" style="text-align:center;border-color:#00c2ff66"><div style="font-size:30px">📲</div><h2 style="margin:4px 0 6px">¿YA HICISTE TU TEST?</h2><p style="font-size:14px;color:#b4c2d4;line-height:1.5;margin:0 0 12px">Entrá directo a tu app. No hace falta repetirlo.</p><a class="btn-start" href="'+guardado.replace(/"/g,'')+'" style="display:block;text-decoration:none;text-align:center">ENTRAR A MI SC360</a><div style="font-size:12px;color:#8fa3bf;margin-top:10px">¿Es la primera vez? Seguí abajo.</div></div>');
+  }
 }
 function libroValidar(){ var ok=document.getElementById('libro-check').checked, b=document.getElementById('libro-ok'); b.disabled=!ok; b.style.opacity=ok?1:.5; }
 function libroAceptar(){ if(!document.getElementById('libro-check').checked) return; LIBRO_ACEPTO=true; mostrarAcceso('datos'); }
