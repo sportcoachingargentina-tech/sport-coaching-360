@@ -448,9 +448,19 @@ function pintarPerfil(){
     '<h3 style="margin-bottom:2px">Así está tu cabeza hoy</h3>'+
     '<p style="margin:0">Tu forma según tu último test. En verde, tus fortalezas'+(ad?'; la línea punteada es cómo estabas antes':'')+'.</p>'+svg+
     '<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:2px 0 12px">'+top.map(k=>'<span class="chip g">💪 '+esc(DIM_L[k]||k)+'</span>').join('')+'</div>'+
-    (D.disc?'<div style="padding:10px 12px;border-radius:12px;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.35);margin-bottom:10px"><b style="color:var(--vi)">Tu estilo: '+esc(D.disc[0])+'.</b> <span style="color:var(--tx2);font-size:13.5px">'+esc(D.disc[1])+'</span></div>':'')+
+    (D.disc?'<div style="padding:10px 12px;border-radius:12px;background:rgba(167,139,250,.1);border:1px solid rgba(167,139,250,.35);margin-bottom:10px"><b style="color:var(--vi)">Tu estilo: '+esc(D.disc[0])+'.</b> <span style="color:var(--tx2);font-size:13.5px">'+esc(D.disc[1])+'</span>'+discBarras()+'</div>':'')+
     (falta!=null?'<div style="font-size:13px;color:var(--tx2);margin-bottom:6px">'+(falta>0?'📈 En <b style="color:var(--tx)">'+falta+' día'+(falta===1?'':'s')+'</b> volvés a medirte y ves cuánto creciste.':'📈 <b style="color:var(--tx)">Ya podés volver a medirte</b> y ver cuánto creciste.')+'</div><div class="prog"><i style="width:'+pct+'%"></i></div>':'');
   el.style.display='block';
+}
+// Perfil DISC: la mezcla de los 4 estilos, con los nombres en positivo de Mi SC360
+function discBarras(){
+  const dc=(SEM&&SEM.disc)||(RAW&&RAW.yo&&RAW.yo.disc_mix); if(!dc||typeof dc!=='object') return '';
+  const L=['D','I','S','C'].filter(k=>dc[k]!=null), tot=L.reduce((a,k)=>a+Number(dc[k]||0),0); if(!tot) return '';
+  const COL={D:'#f87171',I:'#fbbf24',S:'#22d38a',C:'#60a5fa'};
+  return '<div style="margin-top:10px;display:grid;gap:7px">'+L.sort((a,b)=>dc[b]-dc[a]).map(k=>{ const p=Math.round(Number(dc[k]||0)/tot*100);
+    return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px"><span style="width:86px;flex-shrink:0;color:var(--tx);font-weight:700">'+esc((DISC_P[k]||[k])[0])+'</span>'+
+      '<span style="flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden"><i style="display:block;height:100%;width:'+p+'%;background:'+COL[k]+';border-radius:99px"></i></span>'+
+      '<span style="width:36px;text-align:right;color:var(--tx2);font-weight:700">'+p+'%</span></div>'; }).join('')+'</div>';
 }
 function pintarSemana(){
   const W=calcSemana(); RAW._racha=W.completa||W.racha>=2?W.racha:0; D=armar(RAW); pintar();
@@ -465,7 +475,7 @@ function pintarSemana(){
     (INSTALADA?'':'<button class="btn mt" style="padding:11px;font-size:13.5px;background:rgba(0,194,255,.12);color:var(--cy);border:1px solid rgba(0,194,255,.35)" onclick="instalar()">📲 Poné Mi SC360 en tu pantalla</button>')+
     '<div class="sem-pie"><button onclick="recordatorio()">📅 Recordatorio semanal</button>'+(W.ind?'<button onclick="document.querySelector(\'[data-t=t-yo]\').click()">🤝 Llevalo a tu '+(RAW._gym?'gimnasio':'equipo')+'</button>':'')+'</div>';
   $('sem').style.display='block'; $('pend-box').style.display='none';
-  pintarPlanYo(); mostrarInstalar();
+  pintarPlanYo(); mostrarInstalar(); pintarPerfil();
   const eq=$('yo-equipo'); if(eq){ eq.style.display=W.ind?'flex':'none'; const gym=!!RAW._gym;
     eq.querySelector('b').textContent=gym?'Llevalo a tu gimnasio':'Llevalo a tu equipo'; eq.querySelector('small').textContent=gym?'Contale a tu profe o a tu gimnasio':'Contale a tu entrenador o a tu club';
     eq.href='https://wa.me/?text='+encodeURIComponent(gym
@@ -682,7 +692,7 @@ const DEMO_DATA={ok:true,yo:{id:'demo',nombre:'Tomás Rivero',club:'Club Demo',p
   fisico:[{prueba:'sprint30',valor:4.85,fecha:'2026-10-01'},{prueba:'sprint30',valor:4.70,fecha:'2026-12-15'},{prueba:'cmj',valor:38,fecha:'2026-12-15'}],
   pend_pp:[{codigo:'X',rival:'Atlético Sur',fecha:'2026-12-14'}],reaccion:{mejor:245,n:6},hab:['seguimiento_multiple','cambio_regla'],obj:[{objetivo:'Pedir la pelota después de un error',meta:5,n:3}]};
 
-const DEMO_SEM={ok:true,individual:true,deporte:(new URLSearchParams(location.search).get('gym')?'gimnasio':'futbol'),plan:(new URLSearchParams(location.search).get('plan')||'completo'),cog_total:(new URLSearchParams(location.search).get('plan')==='gratis'?1:5),hab:['go_nogo'],act:(()=>{ const a=[], d=new Date(); for(let w=1;w<=3;w++){ const x=new Date(d); x.setDate(x.getDate()-7*w); a.push({t:'cog',f:x.toISOString()},{t:'chk',f:x.toISOString()}); } a.push({t:'chk',f:new Date().toISOString()}); return a; })()};
+const DEMO_SEM={ok:true,individual:true,disc:{D:4,I:3,S:1,C:1},deporte:(new URLSearchParams(location.search).get('gym')?'gimnasio':'futbol'),plan:(new URLSearchParams(location.search).get('plan')||'completo'),cog_total:(new URLSearchParams(location.search).get('plan')==='gratis'?1:5),hab:['go_nogo'],act:(()=>{ const a=[], d=new Date(); for(let w=1;w<=3;w++){ const x=new Date(d); x.setDate(x.getDate()-7*w); a.push({t:'cog',f:x.toISOString()},{t:'chk',f:x.toISOString()}); } a.push({t:'chk',f:new Date().toISOString()}); return a; })()};
 
 (async function init(){
   if(DEMO){ verPin('entrar','Tomás Rivero'); if(QS.get('pin')==='no') await entrar('1234'); return; }
