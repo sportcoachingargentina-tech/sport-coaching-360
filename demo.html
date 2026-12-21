@@ -5181,29 +5181,73 @@ async function loadG(){
 const MI_PUBLICO='M0BDCSD';
 async function miPlanesModal(){
   let L=[]; try{ L=await q('rpc/sc_mi_planes',{m:'POST',b:{},sinCache:true}); }catch(e){}
-  L=Array.isArray(L)?L:[];
-  const hoy=new Date().toISOString().slice(0,10), mes=new Date(Date.now()+31*864e5).toISOString().slice(0,10);
+  L=Array.isArray(L)?L:[]; MI_PLANES_L=L;
+  const loc=d=>{ const x=new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); };
+  const hoy=loc(Date.now()), mes=loc(Date.now()+31*864e5), mesAct=hoy.slice(0,7);
   const ef=u=>(u.plan==='basico'||u.plan==='pro')&&(!u.plan_hasta||u.plan_hasta>=hoy)?u.plan:'gratis';
   const nB=L.filter(u=>ef(u)!=='gratis').length;
+  const fF=d=>d?String(d).slice(0,10).split('-').reverse().join('/'):'';
+  const fM=(v,mo)=>(mo||'ARS')+' '+Number(v||0).toLocaleString('es-AR',{maximumFractionDigits:2});
+  // Totales por moneda: este mes y acumulado
+  const tot={}, totMes={}; let nMes=0;
+  L.forEach(u=>(u.pagos||[]).forEach(p=>{ const mo=p.moneda||'ARS'; tot[mo]=(tot[mo]||0)+Number(p.monto||0); if(String(p.fecha).slice(0,7)===mesAct){ totMes[mo]=(totMes[mo]||0)+Number(p.monto||0); nMes++; } }));
+  const lista=o=>Object.keys(o).length?Object.keys(o).map(mo=>fM(o[mo],mo)).join(' + '):'—';
+  const ultMonto=(()=>{ for(const u of L) for(const p of (u.pagos||[])) return p; return null; })();
   let m=document.getElementById('mo-planes'); if(m) m.remove();
   m=document.createElement('div'); m.id='mo-planes'; m.style.cssText='position:fixed;inset:0;background:#000b;z-index:400;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 12px';
   m.onclick=e=>{ if(e.target===m) m.remove(); };
-  const fila=u=>{ const e=ef(u), h=u.plan_hasta?String(u.plan_hasta).split('-').reverse().join('/'):'';
-    return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid #1a3a6e55">'+
-      '<div style="flex:1 1 160px;min-width:0"><div style="font-size:13px;font-weight:700;color:#e8eff8">'+decEsc(u.nombre||'')+'</div>'+
-      '<div style="font-size:11px;color:#94a3b8">Test '+String(u.fecha||'').slice(0,10).split('-').reverse().join('/')+(u.tiene_pin?' · entró a la app':' · sin clave todavía')+'</div></div>'+
+  const inp='padding:6px;border-radius:7px;border:1px solid #1a3a6e;background:#0a1024;color:#e8eff8;font-size:12px';
+  const fila=u=>{ const e=ef(u), h=fF(u.plan_hasta), pg=u.pagos||[], up=pg[0];
+    return '<div style="padding:10px 0;border-bottom:1px solid #1a3a6e55">'+
+      '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'+
+      '<div style="flex:1 1 170px;min-width:0"><div style="font-size:13px;font-weight:700;color:#e8eff8">'+decEsc(u.nombre||'')+'</div>'+
+      '<div style="font-size:11px;color:#94a3b8">Test '+fF(u.fecha)+(u.tiene_pin?' · entró a la app':' · sin clave todavía')+(up?' · último pago '+fF(up.fecha)+' ('+fM(up.monto,up.moneda)+')':'')+'</div></div>'+
       '<span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:8px;'+(e==='gratis'?'color:#94a3b8;background:#1a3a6e':'color:#22c55e;background:#22c55e18')+'">'+(e==='gratis'?'GRATIS':(e==='pro'?'PRO':'BÁSICO')+(h?' hasta '+h:''))+'</span>'+
-      '<input type="date" id="mp-h-'+u.uid+'" value="'+(e!=='gratis'&&u.plan_hasta?u.plan_hasta:mes)+'" style="padding:5px;border-radius:7px;border:1px solid #1a3a6e;background:#0a1024;color:#e8eff8;font-size:12px">'+
-      '<button class="cb" onclick="miPlanSet(\''+u.uid+'\',\'basico\')" style="padding:5px 9px;font-size:11.5px;color:#22c55e;border-color:#22c55e66">Activar Básico</button>'+
-      (e!=='gratis'?'<button class="cb" onclick="miPlanSet(\''+u.uid+'\',\'gratis\')" style="padding:5px 9px;font-size:11.5px;color:#94a3b8">Pasar a Gratis</button>':'')+'</div>'; };
-  m.innerHTML='<div style="background:#0d1b3e;border:1px solid #1a3a6e;border-radius:14px;width:min(640px,100%);padding:18px">'+
-    '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px;color:#fff">💳 Planes · Mi SC360</b><button onclick="document.getElementById(\'mo-planes\').remove()" aria-label="Cerrar" style="background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer">✕</button></div>'+
-    '<div style="font-size:12px;color:#94a3b8;margin:2px 0 10px">'+L.length+' usuario'+(L.length===1?'':'s')+' · '+nB+' con plan pago. Cuando te llega el pago de Mercado Pago, elegí hasta cuándo y tocá Activar Básico.</div>'+
+      '<button class="cb" onclick="miPagoForm(\''+u.uid+'\')" style="padding:5px 9px;font-size:11.5px;color:#22c55e;border-color:#22c55e66">💵 Cargar pago</button>'+
+      '<button class="cb" onclick="miPlanSet(\''+u.uid+'\',\'basico\')" title="Activa el Básico sin registrar cobro (por ejemplo, para alguien de prueba)" style="padding:5px 9px;font-size:11.5px;color:#fbbf24;border-color:#fbbf2466">🎁 Sin cobro</button>'+
+      (e!=='gratis'?'<button class="cb" onclick="miPlanSet(\''+u.uid+'\',\'gratis\')" style="padding:5px 9px;font-size:11.5px;color:#94a3b8">Pasar a Gratis</button>':'')+'</div>'+
+      '<div id="mp-f-'+u.uid+'" style="display:none;margin-top:8px;padding:10px;border-radius:10px;background:#0a1024;border:1px solid #1a3a6e">'+
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end">'+
+        '<label style="font-size:10.5px;color:#94a3b8">FECHA<br><input type="date" id="mp-fe-'+u.uid+'" value="'+hoy+'" style="'+inp+'"></label>'+
+        '<label style="font-size:10.5px;color:#94a3b8">MONTO<br><input type="number" min="0" step="0.01" id="mp-mo-'+u.uid+'" value="'+(ultMonto?ultMonto.monto:'')+'" style="'+inp+';width:100px"></label>'+
+        '<label style="font-size:10.5px;color:#94a3b8">MONEDA<br><select id="mp-mn-'+u.uid+'" style="'+inp+'">'+['ARS','USD','CLP','EUR'].map(x=>'<option'+((ultMonto?ultMonto.moneda:'ARS')===x?' selected':'')+'>'+x+'</option>').join('')+'</select></label>'+
+        '<label style="font-size:10.5px;color:#94a3b8">PLAN<br><select id="mp-pl-'+u.uid+'" style="'+inp+'"><option value="basico">Básico</option><option value="pro">Pro</option></select></label>'+
+        '<label style="font-size:10.5px;color:#94a3b8">ACTIVO HASTA<br><input type="date" id="mp-ha-'+u.uid+'" value="'+(e!=='gratis'&&u.plan_hasta&&u.plan_hasta>=hoy?loc(new Date(u.plan_hasta+'T12:00:00').getTime()+31*864e5):mes)+'" style="'+inp+'"></label>'+
+        '<label style="font-size:10.5px;color:#94a3b8">N.º OPERACIÓN (opcional)<br><input id="mp-re-'+u.uid+'" maxlength="80" placeholder="Mercado Pago" style="'+inp+';width:140px"></label>'+
+        '<button class="cb" onclick="miPagoGuardar(\''+u.uid+'\')" style="padding:7px 12px;font-size:12px;font-weight:800;color:#04101f;background:#22c55e;border-color:#22c55e">Guardar pago</button></div>'+
+        (pg.length?'<div style="margin-top:8px;font-size:11.5px;color:#94a3b8">Pagos: '+pg.map(p=>fF(p.fecha)+' · '+fM(p.monto,p.moneda)+' · '+(p.plan==='pro'?'Pro':'Básico')+' hasta '+fF(p.hasta)+(p.ref?' · op. '+decEsc(p.ref):'')).join('<br>')+'</div>':'')+
+      '</div></div>'; };
+  m.innerHTML='<div style="background:#0d1b3e;border:1px solid #1a3a6e;border-radius:14px;width:min(720px,100%);padding:18px">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px;color:#fff">💳 Planes y pagos · Mi SC360</b><button onclick="document.getElementById(\'mo-planes\').remove()" aria-label="Cerrar" style="background:none;border:none;color:#94a3b8;font-size:20px;cursor:pointer">✕</button></div>'+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">'+
+      '<div style="flex:1 1 150px;padding:10px;border-radius:10px;background:#22c55e12;border:1px solid #22c55e44"><div style="font-size:10.5px;color:#94a3b8;font-weight:700">COBRADO ESTE MES</div><div style="font-size:15px;font-weight:800;color:#22c55e">'+lista(totMes)+'</div><div style="font-size:11px;color:#94a3b8">'+nMes+' pago'+(nMes===1?'':'s')+'</div></div>'+
+      '<div style="flex:1 1 150px;padding:10px;border-radius:10px;background:#1a3a6e44;border:1px solid #1a3a6e"><div style="font-size:10.5px;color:#94a3b8;font-weight:700">TOTAL COBRADO</div><div style="font-size:15px;font-weight:800;color:#e8eff8">'+lista(tot)+'</div></div>'+
+      '<div style="flex:1 1 150px;padding:10px;border-radius:10px;background:#1a3a6e44;border:1px solid #1a3a6e"><div style="font-size:10.5px;color:#94a3b8;font-weight:700">USUARIOS</div><div style="font-size:15px;font-weight:800;color:#e8eff8">'+L.length+'</div><div style="font-size:11px;color:#94a3b8">'+nB+' con plan activo</div></div></div>'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px"><div style="font-size:12px;color:#94a3b8">Cuando te llega un pago de Mercado Pago: <b style="color:#e8eff8">💵 Cargar pago</b> en ese usuario. Guarda el pago y activa el plan.</div>'+
+    '<button class="cb" onclick="miPagosCsv()" style="padding:5px 10px;font-size:11.5px">⬇️ Descargar pagos</button></div>'+
     (L.length?L.map(fila).join(''):'<div class="es">Todavía nadie hizo el test por el link de Mi SC360.</div>')+'</div>';
   document.body.appendChild(m);
 }
+let MI_PLANES_L=[];
+function miPagoForm(uid){ const f=document.getElementById('mp-f-'+uid); if(f) f.style.display=f.style.display==='none'?'block':'none'; }
+async function miPagoGuardar(uid){
+  const v=id=>((document.getElementById(id+uid)||{}).value||'').trim();
+  const monto=parseFloat(v('mp-mo-')), hasta=v('mp-ha-');
+  if(!(monto>=0)||!hasta){ alert('Completá el monto y hasta cuándo queda activo.'); return; }
+  const r=await q('rpc/sc_mi_pago_registrar',{m:'POST',b:{p_uid:uid,p_plan:v('mp-pl-')||'basico',p_monto:monto,p_moneda:v('mp-mn-')||'ARS',p_fecha:v('mp-fe-')||null,p_hasta:hasta,p_ref:v('mp-re-')||null}});
+  if(r!==true){ alert('No se pudo guardar el pago.'); return; }
+  qLimpiarCache(); miPlanesModal();
+}
+function miPagosCsv(){
+  const filas=[['Fecha','Usuario','Plan','Monto','Moneda','Activo hasta','N.º operación']];
+  (MI_PLANES_L||[]).forEach(u=>(u.pagos||[]).forEach(p=>filas.push([p.fecha,u.nombre||'',p.plan==='pro'?'Pro':'Básico',String(p.monto).replace('.',','),p.moneda||'ARS',p.hasta,p.ref||''])));
+  if(filas.length===1){ alert('Todavía no hay pagos cargados.'); return; }
+  const csv='\ufeff'+filas.sort((a,b)=>a===filas[0]?-1:b===filas[0]?1:String(b[0]).localeCompare(String(a[0]))).map(f=>f.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='pagos-mi-sc360-'+new Date().toISOString().slice(0,10)+'.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
 async function miPlanSet(uid,plan){
-  const h=plan==='gratis'?null:((document.getElementById('mp-h-'+uid)||{}).value||null);
+  const hoy=new Date(), h=plan==='gratis'?null:new Date(hoy.getFullYear()+1,11,31).toISOString().slice(0,10);
+  if(plan!=='gratis'&&!confirm('¿Activar el plan Básico sin registrar cobro hasta el 31/12/'+(hoy.getFullYear()+1)+'? (para alguien de prueba o invitado)')) return;
   const r=await q('rpc/sc_mi_plan_set',{m:'POST',b:{p_uid:uid,p_plan:plan,p_hasta:h}});
   if(r!==true){ alert('No se pudo guardar el plan.'); return; }
   qLimpiarCache(); miPlanesModal();
@@ -22079,7 +22123,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='19/12/2026 · 3';
+const SC360_VERSION='20/12/2026 · 1';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────

@@ -5,3 +5,5 @@
 /libro/cotizar   https://wa.me/5492612502454?text=Hola%2C%20le%C3%AD%20ATRAPADO%20y%20quiero%20cotizar%20SC360%20para%20mi%20club  302
 # Mi SC360 individual (grupo público)
 /mi-sc360/test   /mi-sc360-test.html              200
+/mi-sc360         /mi.html                         302
+/mi-sc360/       /mi.html                         302

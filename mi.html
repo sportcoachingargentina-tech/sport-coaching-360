@@ -129,6 +129,11 @@ button{font-family:inherit}
 .kp{display:grid;grid-template-columns:repeat(3,76px);gap:14px}
 .kp button{height:76px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:#fff;font-size:28px;font-weight:600;cursor:pointer}
 .kp button.x{background:none;border:none;font-size:15px;color:var(--tx2)}
+.lg-l{display:block;font-size:12px;font-weight:700;color:var(--tx2);letter-spacing:.03em}
+.lg-l input,#s-login select{display:block;width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1px solid #24406f;background:#0b1730;color:#fff;font-size:16px}
+#s-login select{flex:1;margin-top:0}
+.lg-btn{margin-top:4px;padding:14px;border-radius:14px;border:none;background:var(--cy);color:#04101f;font-weight:900;font-size:16px;cursor:pointer;font-family:inherit}
+.lg-btn:disabled{opacity:.6}
 .olv{margin-top:22px;font-size:13px;color:var(--tx2)}
 
 /* Mi semana (19/12/2026) */
@@ -161,8 +166,22 @@ button{font-family:inherit}
   <p id="pin-sub">Ingresá tu clave de 4 números</p>
   <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
   <div class="kp" id="kp"></div>
-  <div class="olv" id="pin-olv">¿Te olvidaste la clave? Pedile a tu coordinador que te la resetee.</div>
+  <div class="olv" id="pin-olv">¿Te olvidaste la clave? Pedile a tu coordinador que te la resetee.<br><a href="/mi.html?login=1" style="color:var(--tx2);text-decoration:underline">¿No sos vos? Entrá con tu cuenta</a></div>
   <label id="pin-rec" style="display:flex;gap:8px;align-items:center;margin-top:16px;font-size:13px;color:var(--tx2)"><input type="checkbox" id="pin-recordar" checked style="width:18px;height:18px"> Recordarme en este celular</label>
+</div>
+<div id="s-login" class="pin" style="display:none">
+  <img class="logo" src="/logo-sc360.png" alt="Sport Coaching 360">
+  <div class="marca">MI <b>SC360</b></div>
+  <h1 style="margin-top:0">Ingresá a tu panel</h1>
+  <p>Con los mismos datos que pusiste en el test.</p>
+  <div style="width:100%;text-align:left;margin-top:18px;display:flex;flex-direction:column;gap:12px">
+    <label class="lg-l">Nombre y apellido<input id="lg-nom" autocomplete="name" maxlength="120" placeholder="Como lo escribiste en el test"></label>
+    <div class="lg-l">Fecha de nacimiento<div style="display:flex;gap:6px;margin-top:6px"><select id="lg-d" aria-label="Día"></select><select id="lg-m" aria-label="Mes" style="flex:1.6"></select><select id="lg-a" aria-label="Año" style="flex:1.2"></select></div></div>
+    <label class="lg-l">Tu clave de 4 números<input id="lg-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password" placeholder="••••"></label>
+    <div id="lg-err" role="alert" style="display:none;color:#f87171;font-size:13px;font-weight:600"></div>
+    <button id="lg-btn" onclick="loginEntrar()" class="lg-btn">Entrar</button>
+  </div>
+  <div class="olv">¿Nunca creaste tu clave? Abrí el link que te quedó al terminar el test.<br>¿Todavía no lo hiciste? <a href="/mi-sc360/test" style="color:var(--cy);font-weight:700">Hacé el test gratis</a></div>
 </div>
 <div id="s-msg" class="pin" style="display:none"><img class="logo" src="/logo-sc360.png" alt=""><div style="font-size:34px;margin-top:6px">🔒</div><h1 id="msg-t" style="font-size:26px">No encontramos tu perfil</h1><p id="msg-d">Pedile a tu coordinador que te reenvíe el link.</p></div>
 <div id="s-load" class="pin"><img class="logo" src="/logo-sc360.png" alt="" style="width:84px;height:84px;animation:in .6s ease infinite alternate"><div class="marca" style="margin-top:8px">MI <b>SC360</b></div></div>
@@ -763,6 +782,30 @@ function verPin(modo,nombre){
   $('pin-sub').textContent=modo==='crear'?'Elegí una clave de 4 números para tu app':'Ingresá tu clave de 4 números';
   $('pin-olv').style.display=modo==='crear'?'none':'';
 }
+function verLogin(err){
+  ['s-load','s-msg','s-pin'].forEach(i=>{ const e=$(i); if(e) e.style.display='none'; });
+  $('s-login').style.display='flex';
+  const d=$('lg-d'), m=$('lg-m'), a=$('lg-a');
+  if(!d.options.length){
+    d.innerHTML='<option value="">Día</option>'+Array.from({length:31},(_,i)=>'<option>'+(i+1)+'</option>').join('');
+    m.innerHTML='<option value="">Mes</option>'+MESES.map((x,i)=>'<option value="'+(i+1)+'">'+x+'</option>').join('');
+    const y=new Date().getFullYear(); a.innerHTML='<option value="">Año</option>'+Array.from({length:80},(_,i)=>'<option>'+(y-12-i)+'</option>').join('');
+  }
+  if(err) loginErr(err);
+}
+function loginErr(t){ const e=$('lg-err'); e.textContent=t; e.style.display=t?'block':'none'; }
+async function loginEntrar(){
+  const nom=$('lg-nom').value.trim(), d=$('lg-d').value, m=$('lg-m').value, a=$('lg-a').value, pin=$('lg-pin').value.trim();
+  if(!nom||!d||!m||!a){ loginErr('Completá tu nombre y tu fecha de nacimiento.'); return; }
+  if(!/^\d{4}$/.test(pin)){ loginErr('La clave tiene 4 números.'); return; }
+  const nac=a+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+  const b=$('lg-btn'); b.disabled=true; b.textContent='Entrando…'; loginErr('');
+  const r=DEMO?(nom.toLowerCase()==='tomás rivero'&&pin==='1234'?{ok:true,t:'demo'}:{ok:false,motivo:'datos'}):await rpc('sc_mi_login',{p_nombre:nom,p_nac:nac,p_pin:pin});
+  b.disabled=false; b.textContent='Entrar';
+  if(r&&r.ok&&r.t){ LS.set('mi_sc360_t',r.t); LS.set('mi_sc360_'+r.t,pin); location.replace('/mi.html?t='+encodeURIComponent(r.t)+(DEMO?'&demo=1&pin=no':'')); return; }
+  if(!r||r.__error){ loginErr('Sin conexión. Revisá tu internet y probá de nuevo.'); return; }
+  loginErr(r.motivo==='bloqueado'?'Muchos intentos. Esperá 15 minutos y probá de nuevo.':'Los datos o la clave no coinciden. Revisá que el nombre y la fecha sean los mismos del test.');
+}
 function msg(t,d){ $('s-load').style.display='none'; $('s-msg').style.display='flex'; $('msg-t').textContent=t; $('msg-d').textContent=d; }
 $('kp').innerHTML=['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?'<button class="'+(k==='⌫'?'x':'')+'" onclick="pinTecla(\''+k+'\')" aria-label="'+(k==='⌫'?'Borrar':k)+'">'+k+'</button>':'<span></span>').join('');
 
@@ -778,11 +821,12 @@ const DEMO_DATA={ok:true,yo:{id:'demo',nombre:'Tomás Rivero',club:'Club Demo',p
 const DEMO_SEM={ok:true,individual:true,regalo:new URLSearchParams(location.search).get('regalo')==='1',plan_hasta:'2026-12-26',cog_meta:(new URLSearchParams(location.search).get('plan')==='basico'?2:1),nutri:{pct:72,nivel:'Buena'},disc:{D:4,I:3,S:1,C:1},deporte:(new URLSearchParams(location.search).get('gym')?'gimnasio':'futbol'),plan:(new URLSearchParams(location.search).get('plan')||'completo'),cog_total:(new URLSearchParams(location.search).get('plan')==='gratis'?1:5),hab:['go_nogo'],act:(()=>{ const a=[], d=new Date(); for(let w=1;w<=3;w++){ const x=new Date(d); x.setDate(x.getDate()-7*w); a.push({t:'cog',f:x.toISOString()},{t:'chk',f:x.toISOString()}); } a.push({t:'chk',f:new Date().toISOString()}); return a; })()};
 
 (async function init(){
+  if(QS.get('login')==='1'){ verLogin(); return; }
   if(DEMO){ verPin('entrar','Tomás Rivero'); if(QS.get('pin')==='no') await entrar('1234'); return; }
-  if(!TOKEN){ msg('Falta tu link personal','Abrí el link de Mi SC360 que guardaste en tu WhatsApp, o pedíselo a tu coordinador. Si todavía no hiciste el test: app.sportcoachingpro.com/mi-sc360/test'); return; }
+  if(!TOKEN){ verLogin(); return; }
   const E=await rpc('sc_mi_estado',{p_token:TOKEN});
   if(!E||E.__error){ msg('Sin conexión','Revisá tu conexión y volvé a abrir el link.'); return; }
-  if(!E.ok){ msg('No encontramos tu perfil','Pedile a tu coordinador que te reenvíe el link.'); return; }
+  if(!E.ok){ LS.del('mi_sc360_t'); verLogin('No encontramos ese link. Ingresá con tus datos.'); return; }
   LS.set('mi_sc360_t',TOKEN);
   if(E.habilitado===false){ msg('Muy pronto','Tu club todavía no habilitó Mi SC360 para tu división.'); return; }
   if(!E.tiene_pin){ verPin('crear',E.nombre); return; }
