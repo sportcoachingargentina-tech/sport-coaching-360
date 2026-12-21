@@ -599,17 +599,25 @@ function verPlanes(){
       (P.u?'<div style="font-size:11.5px;color:var(--tx2);text-align:right;margin-top:-2px">'+P.u+'</div>':'')+
       (act===P.k?'<div style="font-size:11.5px;font-weight:800;color:'+P.c+';margin-top:4px">'+(SEM&&SEM.regalo?'🎁 LO TENÉS DE REGALO HASTA EL '+String(SEM.plan_hasta||'').slice(0,10).split('-').reverse().join('/'):'✓ ES TU PLAN')+'</div>':'')+
       '<ul style="margin:8px 0 0 18px;padding:0;font-size:13.5px;line-height:1.55">'+P.it.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>'+
-      (P.k==='basico'&&(act==='gratis'||(SEM&&SEM.regalo))?'<a class="btn pri mt" style="display:block;text-align:center;text-decoration:none" href="'+planLink()+'" target="_blank" rel="noopener">Activar plan Básico</a>':'')+
+      (P.k==='basico'&&(act==='gratis'||(SEM&&SEM.regalo))?''+planBoton()+'':'')+
       '</div>').join('')+
     '<button class="btn mt" style="background:rgba(255,255,255,.06);color:var(--tx)" onclick="document.getElementById(\'mo-planes\').remove()">Cerrar</button></div>';
   document.body.appendChild(m);
+}
+// Menores (21/12/2026): el plan lo paga un adulto; el botón le manda el link por WhatsApp
+function esMenor(){ const e=parseInt(String(((RAW&&RAW.yo)||{}).edad||'').replace(/\D/g,''),10); return !!e&&e<18; }
+function planBoton(){
+  if(!esMenor()) return '<a class="btn pri mt" style="display:block;text-align:center;text-decoration:none" href="'+planLink()+'" target="_blank" rel="noopener">Activar plan Básico</a>';
+  const txt='Hola! Quiero seguir con Mi SC360, mi app de entrenamiento mental. El plan Básico sale 4 USD por mes. ¿Me lo activás acá? '+planLink();
+  return '<a class="btn pri mt" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/?text='+encodeURIComponent(txt)+'" target="_blank" rel="noopener">Pedile a un adulto que lo active</a>'+
+    '<div style="font-size:12px;color:var(--tx2);text-align:center;margin-top:6px">Le llega por WhatsApp el link para pagarlo.</div>';
 }
 function planOferta(){
   return '<div style="margin-top:12px;padding:14px;border-radius:16px;background:rgba(245,197,66,.08);border:1px solid rgba(245,197,66,.45)">'+
     '<div style="font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--go)">🔓 PLAN BÁSICO · PRECIO DE LANZAMIENTO</div>'+
     '<div style="font-family:var(--cond);font-size:30px;font-weight:900;margin:4px 0 2px">4 USD <span style="font-size:16px;color:var(--tx2);font-weight:700">por mes</span></div>'+
     '<div style="font-size:13px;color:var(--tx2);line-height:1.5">Ya probaste tu primer ejercicio. Con el Básico tenés tu diagnóstico mental completo, 2 ejercicios por semana, test de nutrición, tu evolución y la reevaluación a las 8 semanas. Se cancela cuando quieras.</div>'+
-    '<a class="btn pri mt" style="display:block;text-align:center;text-decoration:none" href="'+planLink()+'" target="_blank" rel="noopener">Activar plan Básico</a>'+
+    ''+planBoton()+''+
     '<button onclick="verPlanes()" style="display:block;margin:10px auto 0;background:none;border:none;color:var(--cy);font-weight:700;font-size:13px;cursor:pointer">Ver qué incluye cada plan</button></div>';
 }
 function pintarPlanYo(){

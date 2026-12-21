@@ -166,7 +166,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
         <li>Devolverte tu resultado apenas terminás.</li>
         <li>Mejorar el modelo, siempre de forma agregada y sin tu nombre.</li>
       </ul>
-      <p style="font-size:12.5px;color:#8fa3bf;line-height:1.5;margin:0 0 12px">No se comparten con ningún club ni con terceros. No es un diagnóstico clínico. Si querés que borremos tus respuestas, escribinos a sportcoachingargentina@gmail.com. Este acceso es para mayores de 18 años.</p>
+      <p style="font-size:12.5px;color:#8fa3bf;line-height:1.5;margin:0 0 12px">No se comparten con ningún club ni con terceros. No es un diagnóstico clínico. Si querés que borremos tus respuestas, escribinos a sportcoachingargentina@gmail.com. Si tenés menos de 18, antes del test te vamos a pedir la autorización de un adulto.</p>
       <label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;color:#e8eff8;line-height:1.45;margin-bottom:12px;cursor:pointer"><input type="checkbox" id="libro-check" onchange="libroValidar()" style="margin-top:3px;width:auto"/> <span>Leí el aviso y acepto que mis respuestas se guarden para esto.</span></label>
       <button class="btn-start" id="libro-ok" disabled onclick="libroAceptar()" style="opacity:.5">ACEPTO Y SIGO</button>
     </div>
@@ -557,7 +557,8 @@ function startTest(){
     return;
   }
   if(LIBRO_MODO&&!LIBRO_ACEPTO){ mostrarAcceso('libro-box'); return; }
-  if(LIBRO_MODO&&(fnac.edad==null||fnac.edad<18)){ mostrarAcceso('libro-menor'); return; }
+  // Menores (21/12/2026): en el acceso abierto pasan con la autorización de un adulto, como en los clubes
+  if(LIBRO_MODO&&fnac.edad==null){ alert('Completá tu fecha de nacimiento.'); return; }
   if(tokenActivo&&!startTest.cupoOk){
     if(VERIFICANDO_CUPO) return; VERIFICANDO_CUPO=true;
     var nomCompleto=nombre+' '+document.getElementById('f-apellido').value.trim();
@@ -1102,7 +1103,7 @@ detectarGrupo();
 
 // ── ACCESO ABIERTO PARA LECTORES DE ATRAPADO (19/12/2026) ─────────────
 // El grupo "Libro ATRAPADO" se abre desde el QR del libro (/libro/test).
-// Antes de los datos, el lector acepta un aviso corto; solo mayores de 18.
+// Antes de los datos, el lector acepta un aviso corto; los menores siguen con la autorización de un adulto.
 // Al terminar ve su resultado y el contacto, sin links a ningún panel.
 var LIBRO_MODO=false, LIBRO_ACEPTO=false, LIBRO_VERSION='libro-v1';
 function esGrupoLibro(g){ var n=!!g&&String(g.nombre||'').trim().toLowerCase(); return n==='libro atrapado'||n==='mi sc360'; }
