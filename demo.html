@@ -6112,6 +6112,7 @@ async function loadD(){
   } else {
     document.getElementById('dash-admin-view').style.display='block';
     document.getElementById('dash-club-view').style.display='none';
+    dashMiInicio();
   }
 
   const [gs,rs,pp,alertasRaw,usuarios,leads,ppNombresRaw,cogNombresRaw]=await Promise.all([
@@ -22131,7 +22132,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='21/12/2026 · 2';
+const SC360_VERSION='21/12/2026 · 3';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
@@ -23817,7 +23818,6 @@ async function dashCentroDecisiones(jugs,res,D,cods,rL){
     dashProximoRival(cods);
     dashDTPendiente(cods);
     dashPlanInicio(cods);
-    dashMiInicio();
     dashReevaluar(jugs);
     dashFatiga(cods);
     dashPulsoInicio(cods);
@@ -23876,10 +23876,10 @@ async function dashPlanInicio(cods){
 }
 // Mi SC360 en el Inicio (21/12/2026): solo el administrador ve el resumen del producto individual
 async function dashMiInicio(){
-  const hero=document.getElementById('dash-hero'); if(!hero) return;
+  const vista=document.getElementById('dash-admin-view'); if(!vista) return;
   let box=document.getElementById('dash-mi');
   if(!planEsAdmin()){ if(box) box.remove(); return; }
-  if(!box){ box=document.createElement('div'); box.id='dash-mi'; hero.insertAdjacentElement('afterend',box); }
+  if(!box){ box=document.createElement('div'); box.id='dash-mi'; vista.insertBefore(box,vista.firstChild); }
   let L=[], E=null;
   try{ [L,E]=await Promise.all([q('rpc/sc_mi_planes',{m:'POST',b:{},sinCache:true}),q('rpc/sc_mi_embudo',{m:'POST',b:{p_dias:30},sinCache:true})]); }catch(e){}
   L=Array.isArray(L)?L:[]; E=E||{};
