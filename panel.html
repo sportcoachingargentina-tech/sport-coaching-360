@@ -21237,7 +21237,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='21/12/2026 · 1';
+const SC360_VERSION='21/12/2026 · 2';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
@@ -22923,6 +22923,7 @@ async function dashCentroDecisiones(jugs,res,D,cods,rL){
     dashProximoRival(cods);
     dashDTPendiente(cods);
     dashPlanInicio(cods);
+    dashMiInicio();
     dashReevaluar(jugs);
     dashFatiga(cods);
     dashPulsoInicio(cods);
@@ -22978,6 +22979,34 @@ async function dashPlanInicio(cods){
   }
   box.innerHTML=h;
   pagoAviso(box);
+}
+// Mi SC360 en el Inicio (21/12/2026): solo el administrador ve el resumen del producto individual
+async function dashMiInicio(){
+  const hero=document.getElementById('dash-hero'); if(!hero) return;
+  let box=document.getElementById('dash-mi');
+  if(!planEsAdmin()){ if(box) box.remove(); return; }
+  if(!box){ box=document.createElement('div'); box.id='dash-mi'; hero.insertAdjacentElement('afterend',box); }
+  let L=[], E=null;
+  try{ [L,E]=await Promise.all([q('rpc/sc_mi_planes',{m:'POST',b:{},sinCache:true}),q('rpc/sc_mi_embudo',{m:'POST',b:{p_dias:30},sinCache:true})]); }catch(e){}
+  L=Array.isArray(L)?L:[]; E=E||{};
+  const loc=d=>{ const x=new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); };
+  const hoy=loc(Date.now()), mes=hoy.slice(0,7), hace7=loc(Date.now()-7*864e5);
+  const act=L.filter(u=>(u.plan==='basico'||u.plan==='pro')&&(!u.plan_hasta||u.plan_hasta>=hoy)).length;
+  const nuevos=L.filter(u=>String(u.fecha||'').slice(0,10)>=hace7).length;
+  const tot={}; L.forEach(u=>(u.pagos||[]).forEach(p=>{ if(String(p.fecha).slice(0,7)===mes){ const m=p.moneda||'ARS'; tot[m]=(tot[m]||0)+Number(p.monto||0); } }));
+  const cob=Object.keys(tot).length?Object.keys(tot).map(m=>m+' '+tot[m].toLocaleString('es-AR',{maximumFractionDigits:0})).join(' + '):'—';
+  const k=(v,l,c)=>'<div style="flex:1 1 100px;min-width:0;padding:8px 10px;border-radius:10px;background:#0a1024;border:1px solid #1a3a6e"><div style="font-size:18px;font-weight:900;color:'+c+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+v+'</div><div style="font-size:10.5px;color:#94a3b8">'+l+'</div></div>';
+  const pc=(a,b)=>b?' ('+Math.round(a*100/b)+'%)':'';
+  box.innerHTML='<div style="margin:0 0 12px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#1a1240 0%,#0d1b3e 100%);border:1px solid #a78bfa55">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px"><div style="font-size:12px;font-weight:800;color:#c4b5fd;letter-spacing:0.06em">👤 MI SC360 · INDIVIDUAL</div>'+
+    '<button onclick="miPlanesModal()" style="font-size:11.5px;font-weight:800;padding:5px 11px;border-radius:7px;cursor:pointer;color:#0a0f1e;background:#a78bfa;border:none">Ver detalle →</button></div>'+
+    '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
+      k(E.abre!=null?E.abre:'—','abrieron el link (30 d)','#e8eff8')+
+      k(E.termina!=null?E.termina:'—','terminaron el test'+(E.abre?pc(E.termina,E.abre):''),'#22c55e')+
+      k(L.length,'usuarios'+(nuevos?' · '+nuevos+' esta semana':''),'#e8eff8')+
+      k(act,'con plan activo','#c4b5fd')+
+      k(cob,'cobrado este mes','#22c55e')+
+    '</div></div>';
 }
 // Botón de pago (19/12/2026): si el club está en prueba (clubes.prueba_hasta),
 // el Inicio muestra cuándo vence y el botón para activar la suscripción
