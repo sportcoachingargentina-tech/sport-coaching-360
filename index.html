@@ -580,6 +580,7 @@ function startTest(){
     });
     return;
   }
+  if(LIBRO_MODO) miVisita('inicia');
   playerInfo={nombre:nombre+' '+document.getElementById('f-apellido').value.trim(),edad:fnac.edad,fnac:fnac.iso,pos:document.getElementById('f-pos').value,deporte:document.getElementById('f-deporte').value,club:document.getElementById('f-club').value,cat:document.getElementById('f-cat').value};
   if(tokenActivo){ if(tokenActivo.club) playerInfo.club=tokenActivo.club; if(catDeGrupo(tokenActivo)) playerInfo.cat=catDeGrupo(tokenActivo); if(LIBRO_MODO) playerInfo.cat=''; }
   // Buscar si tiene evaluación previa habilitada para segunda evaluación
@@ -1107,12 +1108,27 @@ var LIBRO_MODO=false, LIBRO_ACEPTO=false, LIBRO_VERSION='libro-v1';
 function esGrupoLibro(g){ var n=!!g&&String(g.nombre||'').trim().toLowerCase(); return n==='libro atrapado'||n==='mi sc360'; }
 // Grupo público Mi SC360 (19/12/2026): mismo acceso abierto que el libro, pero al final entra a su app
 function esGrupoMi(g){ return !!g&&String(g.nombre||'').trim().toLowerCase()==='mi sc360'; }
+// Embudo del link público (21/12/2026): solo cuenta abre / empieza / termina, sin datos personales
+function miVisita(ev){
+  try{
+    if(!esGrupoMi(tokenActivo)) return;
+    var ss=window.sessionStorage, k='sc360_vis', v=null; try{ v=JSON.parse(ss.getItem(k)||'null'); }catch(e){}
+    if(!v){
+      var q=new URLSearchParams(location.search), o=(q.get('o')||'').toLowerCase(), ua=navigator.userAgent||'';
+      if(!/^(instagram|facebook|whatsapp|tiktok)$/.test(o)) o=/Instagram/i.test(ua)?'instagram':/FBAN|FBAV|FB_IAB/i.test(ua)?'facebook':/WhatsApp/i.test(ua)?'whatsapp':/TikTok|musical_ly|BytedanceWebview/i.test(ua)?'tiktok':'otro';
+      var id=''; for(var i=0;i<16;i++) id+='abcdefghijklmnopqrstuvwxyz0123456789'.charAt(Math.floor(Math.random()*36));
+      v={s:id,o:o}; try{ ss.setItem(k,JSON.stringify(v)); }catch(e){}
+    }
+    sbRpc('sc_mi_visita',{p_evento:ev,p_origen:v.o,p_sesion:v.s});
+  }catch(e){}
+}
 function libroActivar(){
   LIBRO_MODO=true;
   ['f-club','f-cat'].forEach(function(id){ var e=document.getElementById(id); if(e&&e.closest('.fg')) e.closest('.fg').style.display='none'; });
   var a=document.getElementById('f-nac-a'); if(a){ for(var y=1959;y>=1935;y--) a.insertAdjacentHTML('beforeend','<option value="'+y+'">'+y+'</option>'); }
   var p=document.querySelector('#s-cover .cover > p'); if(p) p.textContent=esGrupoMi(tokenActivo)?'Este es el mismo test que usan los clubes con SC360. Respondé con honestidad: no hay respuestas buenas ni malas. Al final ves tu resultado y entrás a tu app Mi SC360.':'Este es el mismo test que usan los clubes con SC360. Respondé con honestidad: no hay respuestas buenas ni malas. Al final te mostramos tu resultado.';
   mostrarAcceso('libro-box');
+  miVisita('abre');
   // Si ya hizo el test en este celular, lo llevamos a su app en vez de repetirlo (19/12/2026)
   var guardado=''; try{ guardado=localStorage.getItem('sc360_mi_link')||''; }catch(e){}
   if(esGrupoMi(tokenActivo)&&/^https:\/\/[^\s]+\/mi\.html\?t=/.test(guardado)&&!document.getElementById('mi-ya')){
@@ -1125,6 +1141,7 @@ function libroValidar(){ var ok=document.getElementById('libro-check').checked, 
 function libroAceptar(){ if(!document.getElementById('libro-check').checked) return; LIBRO_ACEPTO=true; mostrarAcceso('datos'); }
 function libroRegistrar(resultadoId){
   if(!LIBRO_MODO||!tokenActivo) return;
+  miVisita('termina');
   var zona=''; try{ zona=Intl.DateTimeFormat().resolvedOptions().timeZone||''; }catch(e){}
   sbRpc('sc_libro_registrar',{p_tipo:'test',p_grupo:tokenActivo.codigo,p_resultado:resultadoId,p_version:LIBRO_VERSION,p_cognitivo:null,p_zona:zona,p_idioma:navigator.language||'',p_user_agent:navigator.userAgent}).catch(function(){});
 }

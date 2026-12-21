@@ -5182,6 +5182,7 @@ const MI_PUBLICO='M0BDCSD';
 async function miPlanesModal(){
   let L=[]; try{ L=await q('rpc/sc_mi_planes',{m:'POST',b:{},sinCache:true}); }catch(e){}
   L=Array.isArray(L)?L:[]; MI_PLANES_L=L;
+  let EMB=null; try{ EMB=await q('rpc/sc_mi_embudo',{m:'POST',b:{p_dias:30},sinCache:true}); }catch(e){}
   const loc=d=>{ const x=new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); };
   const hoy=loc(Date.now()), mes=loc(Date.now()+31*864e5), mesAct=hoy.slice(0,7);
   const ef=u=>(u.plan==='basico'||u.plan==='pro')&&(!u.plan_hasta||u.plan_hasta>=hoy)?u.plan:'gratis';
@@ -5223,6 +5224,13 @@ async function miPlanesModal(){
       '<div style="flex:1 1 150px;padding:10px;border-radius:10px;background:#22c55e12;border:1px solid #22c55e44"><div style="font-size:10.5px;color:#94a3b8;font-weight:700">COBRADO ESTE MES</div><div style="font-size:15px;font-weight:800;color:#22c55e">'+lista(totMes)+'</div><div style="font-size:11px;color:#94a3b8">'+nMes+' pago'+(nMes===1?'':'s')+'</div></div>'+
       '<div style="flex:1 1 150px;padding:10px;border-radius:10px;background:#1a3a6e44;border:1px solid #1a3a6e"><div style="font-size:10.5px;color:#94a3b8;font-weight:700">TOTAL COBRADO</div><div style="font-size:15px;font-weight:800;color:#e8eff8">'+lista(tot)+'</div></div>'+
       '<div style="flex:1 1 150px;padding:10px;border-radius:10px;background:#1a3a6e44;border:1px solid #1a3a6e"><div style="font-size:10.5px;color:#94a3b8;font-weight:700">USUARIOS</div><div style="font-size:15px;font-weight:800;color:#e8eff8">'+L.length+'</div><div style="font-size:11px;color:#94a3b8">'+nB+' con plan activo</div></div></div>'+
+    (EMB&&EMB.abre!=null?(()=>{ const pc=(a,b)=>b?Math.round(a*100/b)+'%':'—', OR={instagram:'Instagram',whatsapp:'WhatsApp',facebook:'Facebook',tiktok:'TikTok',otro:'Otros'};
+      const paso=(n,l,c)=>'<div style="flex:1 1 90px;text-align:center"><div style="font-size:20px;font-weight:800;color:'+c+'">'+n+'</div><div style="font-size:11px;color:#94a3b8">'+l+'</div></div>';
+      const fl='<div style="align-self:center;color:#475569">›</div>';
+      const og=Object.entries(EMB.origen||{}).sort((x,y)=>y[1].abre-x[1].abre).map(([k,v])=>(OR[k]||k)+' '+v.abre+(v.termina?' → '+v.termina+(v.termina===1?' test':' tests'):'')).join(' · ');
+      return '<div style="padding:10px 12px;border-radius:10px;background:#1a3a6e33;border:1px solid #1a3a6e;margin-bottom:10px"><div style="font-size:10.5px;color:#94a3b8;font-weight:700;margin-bottom:6px">LINK DEL TEST · ÚLTIMOS 30 DÍAS</div>'+
+        '<div style="display:flex;gap:4px">'+paso(EMB.abre,'abrieron el link','#e8eff8')+fl+paso(EMB.inicia,'empezaron ('+pc(EMB.inicia,EMB.abre)+')','#fbbf24')+fl+paso(EMB.termina,'terminaron ('+pc(EMB.termina,EMB.abre)+')','#22c55e')+'</div>'+
+        (og?'<div style="font-size:11.5px;color:#94a3b8;margin-top:6px">De dónde vienen: '+og+'</div>':'')+'</div>'; })():'')+
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px"><div style="font-size:12px;color:#94a3b8">Cuando te llega un pago de Mercado Pago: <b style="color:#e8eff8">💵 Cargar pago</b> en ese usuario. Guarda el pago y activa el plan.</div>'+
     '<button class="cb" onclick="miPagosCsv()" style="padding:5px 10px;font-size:11.5px">⬇️ Descargar pagos</button></div>'+
     (L.length?L.map(fila).join(''):'<div class="es">Todavía nadie hizo el test por el link de Mi SC360.</div>')+'</div>';
@@ -22123,7 +22131,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='20/12/2026 · 1';
+const SC360_VERSION='21/12/2026 · 1';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
