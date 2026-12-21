@@ -368,6 +368,10 @@ function armar(R){
     else if(L.length===1) dest.push({c:'s3',k:'MI MARCA',big:fmt(u.valor),u:P[1],t:P[0]}); });
   if(R._racha>=1) dest.push({c:'s1',k:'MI SEMANA',big:String(R._racha),u:R._racha===1?' semana':' semanas',t:R._racha===1?'Primera semana completa entrenando mi cabeza':'Semanas seguidas entrenando mi cabeza'});
   if(R.reaccion&&R.reaccion.mejor) dest.push({c:'s4',k:'REACCIÓN',big:String(Math.round(R.reaccion.mejor)),u:'ms',t:'Mi tiempo de reacción más rápido'});
+  // Un logro por cada ejercicio hecho (20/12/2026): su mejor resultado entre las dos últimas veces
+  (R.cog||[]).forEach((c,i)=>{ if(c.tipo==='reaccion_simple'||!EJ_L[c.tipo]) return;
+    const a=cogTxt(c.tipo,c.ult), b=c.ant?cogTxt(c.tipo,c.ant):null, x=b&&a&&b.m>a.m?b:a; if(!x) return;
+    dest.push({c:['s2','s3','s1','s4'][i%4],k:EJ_L[c.tipo][1].toUpperCase(),big:(x.pre||'')+x.v,u:x.u,t:x.yo||x.s}); });
   let crec=[];
   if(ant&&ant.dims) crec=Object.keys(dims).filter(k=>DIM_L[k]&&ant.dims[k]!=null&&dims[k]-ant.dims[k]>0.15).sort((a,b)=>(dims[b]-ant.dims[b])-(dims[a]-ant.dims[a])).slice(0,2).map(k=>DIM_L[k]);
   const pend=[];
@@ -385,12 +389,12 @@ function cogTxt(t,e){
   const d=(e&&e.detalle)||{}, n=v=>v==null?null:Math.round(Number(v));
   switch(t){
     case 'reaccion_simple': return e.mejor_ms?{v:n(e.mejor_ms),u:'ms',s:'Tu toque más rápido'+(e.promedio_ms?' · promedio '+n(e.promedio_ms)+' ms':''),m:-n(e.mejor_ms)}:null;
-    case 'seguimiento_multiple': return d.precision_pct!=null?{v:n(d.precision_pct),u:'%',s:'Seguiste bien '+(d.aciertos!=null?d.aciertos+' de '+d.objetivos+' pelotas':'las pelotas marcadas'),m:n(d.precision_pct)}:null;
-    case 'go_nogo': return d.inhibicion_pct!=null?{v:n(d.inhibicion_pct),u:'%',s:'Frenaste a tiempo cuando no había que tocar'+(d.precision_go_pct!=null?' · acertaste el '+n(d.precision_go_pct)+'% de las que sí':''),m:n(d.inhibicion_pct)+n(d.precision_go_pct||0)}:null;
-    case 'stroop': return d.precision_pct!=null?{v:n(d.precision_pct),u:'%',s:'Respuestas correctas'+(d.total?' ('+d.aciertos+' de '+d.total+')':''),m:n(d.precision_pct)}:null;
-    case 'memoria_trabajo': return d.nivel_alcanzado!=null?{v:d.nivel_alcanzado,u:'',pre:'Nivel ',s:'La secuencia más larga que recordaste',m:n(d.nivel_alcanzado)}:null;
-    case 'resistencia': return d.nivel_alcanzado!=null?{v:d.nivel_alcanzado,u:'',pre:'Nivel ',s:'Hasta dónde sostuviste el esfuerzo',m:n(d.nivel_alcanzado)}:null;
-    case 'apuesta_confianza': return d.aciertos!=null?{v:d.aciertos+' de '+(d.aciertos+(d.fallos||0)),u:'',s:'Aciertos'+(d.apuestas_aceptadas!=null?' · te la jugaste '+d.apuestas_aceptadas+' veces':''),m:n(d.aciertos)}:null;
+    case 'seguimiento_multiple': return d.precision_pct!=null?{v:n(d.precision_pct),u:'%',s:'Seguiste bien '+(d.aciertos!=null?d.aciertos+' de '+d.objetivos+' pelotas':'las pelotas marcadas'),yo:'Seguí '+(d.aciertos!=null?d.aciertos+' de '+d.objetivos+' pelotas en el Radar de juego':'las pelotas en el Radar de juego'),m:n(d.precision_pct)}:null;
+    case 'go_nogo': return d.inhibicion_pct!=null?{v:n(d.inhibicion_pct),u:'%',yo:'Frené a tiempo cuando no había que tocar',s:'Frenaste a tiempo cuando no había que tocar'+(d.precision_go_pct!=null?' · acertaste el '+n(d.precision_go_pct)+'% de las que sí':''),m:n(d.inhibicion_pct)+n(d.precision_go_pct||0)}:null;
+    case 'stroop': return d.precision_pct!=null?{v:n(d.precision_pct),u:'%',yo:'Respuestas correctas en Stroop',s:'Respuestas correctas'+(d.total?' ('+d.aciertos+' de '+d.total+')':''),m:n(d.precision_pct)}:null;
+    case 'memoria_trabajo': return d.nivel_alcanzado!=null?{v:d.nivel_alcanzado,u:'',pre:'Nivel ',s:'La secuencia más larga que recordaste',yo:'Mi mejor nivel de memoria de juego',m:n(d.nivel_alcanzado)}:null;
+    case 'resistencia': return d.nivel_alcanzado!=null?{v:d.nivel_alcanzado,u:'',pre:'Nivel ',s:'Hasta dónde sostuviste el esfuerzo',yo:'Hasta dónde sostuve el esfuerzo',m:n(d.nivel_alcanzado)}:null;
+    case 'apuesta_confianza': return d.aciertos!=null?{v:d.aciertos+' de '+(d.aciertos+(d.fallos||0)),u:'',yo:'Aciertos en Apuesta de confianza',s:'Aciertos'+(d.apuestas_aceptadas!=null?' · te la jugaste '+d.apuestas_aceptadas+' veces':''),m:n(d.aciertos)}:null;
     default: return d.precision_pct!=null?{v:n(d.precision_pct),u:'%',s:'Respuestas correctas',m:n(d.precision_pct)}:(e.mejor_ms?{v:n(e.mejor_ms),u:'ms',s:'Tu mejor tiempo',m:-n(e.mejor_ms)}:null);
   }
 }
