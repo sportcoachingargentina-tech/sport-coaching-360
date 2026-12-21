@@ -193,6 +193,7 @@ button{font-family:inherit}
   <!-- INICIO -->
   <section class="scr on" id="t-inicio">
     <div class="sem" id="sem" style="display:none"></div>
+    <div id="cogres" style="display:none;margin-top:16px"></div>
     <div class="carta" id="carta">
       <div class="c-head">
         <div class="c-num" id="c-num">90<small>DISPONIBILIDAD</small></div>
@@ -379,7 +380,30 @@ function armar(R){
     ant,crec,pp,destacados:dest,fisUlt,pendientes:pend,hab,obj:R.obj||[],grupo:y.grupo_codigo};
 }
 
-function pintar(){ try{ setTimeout(pintarPerfil,0); }catch(e){}
+// ── Mis resultados (20/12/2026): cada ejercicio hecho, con su resultado en palabras simples ──
+function cogTxt(t,e){
+  const d=(e&&e.detalle)||{}, n=v=>v==null?null:Math.round(Number(v));
+  switch(t){
+    case 'reaccion_simple': return e.mejor_ms?{v:n(e.mejor_ms),u:'ms',s:'Tu toque más rápido'+(e.promedio_ms?' · promedio '+n(e.promedio_ms)+' ms':''),m:-n(e.mejor_ms)}:null;
+    case 'seguimiento_multiple': return d.precision_pct!=null?{v:n(d.precision_pct),u:'%',s:'Seguiste bien '+(d.aciertos!=null?d.aciertos+' de '+d.objetivos+' pelotas':'las pelotas marcadas'),m:n(d.precision_pct)}:null;
+    case 'go_nogo': return d.inhibicion_pct!=null?{v:n(d.inhibicion_pct),u:'%',s:'Frenaste a tiempo cuando no había que tocar'+(d.precision_go_pct!=null?' · acertaste el '+n(d.precision_go_pct)+'% de las que sí':''),m:n(d.inhibicion_pct)+n(d.precision_go_pct||0)}:null;
+    case 'stroop': return d.precision_pct!=null?{v:n(d.precision_pct),u:'%',s:'Respuestas correctas'+(d.total?' ('+d.aciertos+' de '+d.total+')':''),m:n(d.precision_pct)}:null;
+    case 'memoria_trabajo': return d.nivel_alcanzado!=null?{v:d.nivel_alcanzado,u:'',pre:'Nivel ',s:'La secuencia más larga que recordaste',m:n(d.nivel_alcanzado)}:null;
+    case 'resistencia': return d.nivel_alcanzado!=null?{v:d.nivel_alcanzado,u:'',pre:'Nivel ',s:'Hasta dónde sostuviste el esfuerzo',m:n(d.nivel_alcanzado)}:null;
+    case 'apuesta_confianza': return d.aciertos!=null?{v:d.aciertos+' de '+(d.aciertos+(d.fallos||0)),u:'',s:'Aciertos'+(d.apuestas_aceptadas!=null?' · te la jugaste '+d.apuestas_aceptadas+' veces':''),m:n(d.aciertos)}:null;
+    default: return d.precision_pct!=null?{v:n(d.precision_pct),u:'%',s:'Respuestas correctas',m:n(d.precision_pct)}:(e.mejor_ms?{v:n(e.mejor_ms),u:'ms',s:'Tu mejor tiempo',m:-n(e.mejor_ms)}:null);
+  }
+}
+function pintarCogRes(){
+  const el=$('cogres'); if(!el) return; const L=((RAW&&RAW.cog)||[]).filter(c=>EJ_L[c.tipo]);
+  if(!L.length){ el.style.display='none'; return; }
+  el.innerHTML='<div class="sec-t">Mis resultados</div>'+L.map(c=>{ const x=cogTxt(c.tipo,c.ult), a=c.ant?cogTxt(c.tipo,c.ant):null, L0=EJ_L[c.tipo];
+    const fl=x&&a&&x.m!=null&&a.m!=null?(x.m>a.m?'<span style="color:#22d38a;font-weight:800;font-size:12px">▲ mejoraste</span>':x.m<a.m?'<span style="color:var(--tx2);font-size:12px">la vez anterior te fue mejor</span>':''):'';
+    return '<div class="item" style="cursor:default"><div class="ic" style="background:rgba(0,194,255,.12)">'+L0[0]+'</div><div style="flex:1;min-width:0"><b>'+esc(L0[1])+'</b><small>'+esc(x?x.s:'Hecho')+(c.n>1?' · '+c.n+' veces':'')+'</small>'+(fl?'<div style="margin-top:2px">'+fl+'</div>':'')+'</div>'+
+      (x?'<div style="font-family:var(--cond);font-weight:900;font-size:24px;color:var(--cy);white-space:nowrap;flex-shrink:0">'+esc((x.pre||'')+x.v)+'<small style="display:inline;font-size:13px;color:var(--tx2);margin-left:2px">'+esc(x.u)+'</small></div>':'<span class="go">✓</span>')+'</div>'; }).join('');
+  el.style.display='';
+}
+function pintar(){ try{ setTimeout(pintarPerfil,0); setTimeout(pintarCogRes,0); }catch(e){}
   $('hola').textContent='Hola, '+nom1(D.nombre);
   $('c-num').innerHTML=(D.disp!=null?D.disp:'—')+'<small>DISPONIBILIDAD</small>';
   $('c-pos').textContent=D.cat||D.posAbr; $('c-cat').textContent=D.cat?'CATEGORÍA':(D.gym?'ENTRENA':'POSICIÓN');
@@ -816,7 +840,8 @@ const DEMO_DATA={ok:true,yo:{id:'demo',nombre:'Tomás Rivero',club:'Club Demo',p
   fis:{altura:174,peso:66,mostrar_altura:true,mostrar_peso:true},
   pp:[{pct:72,rival:'Atlético Norte'},{pct:78,rival:'Sportivo Sur'},{pct:86,rival:'Mitre'},{pct:81,rival:'Unión'}],
   fisico:[{prueba:'sprint30',valor:4.85,fecha:'2026-10-01'},{prueba:'sprint30',valor:4.70,fecha:'2026-12-15'},{prueba:'cmj',valor:38,fecha:'2026-12-15'}],
-  pend_pp:[{codigo:'X',rival:'Atlético Sur',fecha:'2026-12-14'}],reaccion:{mejor:245,n:6},hab:['seguimiento_multiple','cambio_regla'],obj:[{objetivo:'Pedir la pelota después de un error',meta:5,n:3}]};
+  pend_pp:[{codigo:'X',rival:'Atlético Sur',fecha:'2026-12-14'}],reaccion:{mejor:245,n:6},hab:['seguimiento_multiple','cambio_regla'],obj:[{objetivo:'Pedir la pelota después de un error',meta:5,n:3}],
+  cog:[{tipo:'seguimiento_multiple',n:1,ult:{detalle:{aciertos:32,objetivos:40,precision_pct:80}}},{tipo:'reaccion_simple',n:2,ult:{mejor_ms:360,promedio_ms:436},ant:{mejor_ms:381,promedio_ms:450}}]};
 
 const DEMO_SEM={ok:true,individual:true,regalo:new URLSearchParams(location.search).get('regalo')==='1',plan_hasta:'2026-12-26',cog_meta:(new URLSearchParams(location.search).get('plan')==='basico'?2:1),nutri:{pct:72,nivel:'Buena'},disc:{D:4,I:3,S:1,C:1},deporte:(new URLSearchParams(location.search).get('gym')?'gimnasio':'futbol'),plan:(new URLSearchParams(location.search).get('plan')||'completo'),cog_total:(new URLSearchParams(location.search).get('plan')==='gratis'?1:5),hab:['go_nogo'],act:(()=>{ const a=[], d=new Date(); for(let w=1;w<=3;w++){ const x=new Date(d); x.setDate(x.getDate()-7*w); a.push({t:'cog',f:x.toISOString()},{t:'chk',f:x.toISOString()}); } a.push({t:'chk',f:new Date().toISOString()}); return a; })()};
 
