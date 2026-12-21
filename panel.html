@@ -22984,7 +22984,8 @@ async function dashPlanInicio(cods){
 async function dashMiInicio(){
   const vista=document.getElementById('dash-admin-view'); if(!vista) return;
   let box=document.getElementById('dash-mi');
-  if(!planEsAdmin()){ if(box) box.remove(); return; }
+  const enDemo=/demo/i.test(location.pathname)||/^demo@/i.test((USUARIO_ACTUAL&&USUARIO_ACTUAL.email)||'');
+  if(!planEsAdmin()||enDemo){ if(box) box.remove(); return; }
   if(!box){ box=document.createElement('div'); box.id='dash-mi'; vista.insertBefore(box,vista.firstChild); }
   let L=[], E=null;
   try{ [L,E]=await Promise.all([q('rpc/sc_mi_planes',{m:'POST',b:{},sinCache:true}),q('rpc/sc_mi_embudo',{m:'POST',b:{p_dias:30},sinCache:true})]); }catch(e){}
