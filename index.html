@@ -943,6 +943,8 @@ function guardarYmostrar(dims,disc,scores,disp,sem,primary,discInfo,sorted,modoM
           document.getElementById('mi-abrir').href=miUrl;
           document.getElementById('mi-wa').href='https://wa.me/?text='+encodeURIComponent('Mi app Mi SC360: '+miUrl);
           document.getElementById('mi-card').style.display='block'; } }catch(e){}
+        // Clave al terminar (21/12/2026): en el acceso abierto de Mi SC360 todos salen con su clave
+        try{ if(LIBRO_MODO&&esGrupoMi(tokenActivo)) miClaveAbrir(data[0].token_perfil||data[0].id); }catch(e){}
         var linkUrl=document.getElementById('link-url');
         var linkCard=document.getElementById('link-card');
         if(linkUrl&&linkCard){
@@ -1145,6 +1147,39 @@ function libroRegistrar(resultadoId){
   miVisita('termina');
   var zona=''; try{ zona=Intl.DateTimeFormat().resolvedOptions().timeZone||''; }catch(e){}
   sbRpc('sc_libro_registrar',{p_tipo:'test',p_grupo:tokenActivo.codigo,p_resultado:resultadoId,p_version:LIBRO_VERSION,p_cognitivo:null,p_zona:zona,p_idioma:navigator.language||'',p_user_agent:navigator.userAgent}).catch(function(){});
+}
+// ── Clave al terminar el test (Mi SC360 abierto) ──
+var MI_CLAVE_T='';
+function miClaveAbrir(t){
+  MI_CLAVE_T=t; if(document.getElementById('mi-clave')) return;
+  var nom=(playerInfo&&playerInfo.nombre||'').split(' ')[0];
+  var d=document.createElement('div'); d.id='mi-clave';
+  d.style.cssText='position:fixed;inset:0;z-index:999;background:rgba(5,9,20,.88);display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML='<div style="width:100%;max-width:380px;background:#0f1d3a;border:1px solid #00c2ff66;border-radius:18px;padding:22px 18px;text-align:center;color:#e8eff8">'+
+    '<div style="font-size:36px">🔑</div><div style="font-size:12px;font-weight:800;letter-spacing:.12em;color:#00c2ff;margin-top:4px">ÚLTIMO PASO</div>'+
+    '<h2 style="margin:6px 0 6px;font-size:21px">'+(nom?nom+', elegí':'Elegí')+' tu clave</h2>'+
+    '<p style="font-size:14px;color:#a9b8cc;line-height:1.5;margin:0 0 14px">4 números para entrar a tu app Mi SC360 desde cualquier celular. Anotala.</p>'+
+    '<input id="mi-clave-1" type="tel" inputmode="numeric" maxlength="4" placeholder="••••" autocomplete="new-password" style="width:100%;text-align:center;font-size:28px;letter-spacing:.5em;padding:12px;border-radius:12px;border:1px solid #24406f;background:#0a1430;color:#fff;margin-bottom:8px">'+
+    '<input id="mi-clave-2" type="tel" inputmode="numeric" maxlength="4" placeholder="Repetila" autocomplete="new-password" style="width:100%;text-align:center;font-size:18px;padding:11px;border-radius:12px;border:1px solid #24406f;background:#0a1430;color:#fff">'+
+    '<div id="mi-clave-err" style="display:none;color:#f87171;font-size:13px;font-weight:600;margin-top:8px"></div>'+
+    '<button id="mi-clave-ok" onclick="miClaveGuardar()" class="btn-start" style="margin-top:14px;width:100%">GUARDAR Y VER MI RESULTADO</button>'+
+    '<div style="font-size:12px;color:#7c8fae;margin-top:10px">Después entrás en <b style="color:#e8eff8">app.sportcoachingpro.com/mi-sc360</b> con tu nombre, fecha de nacimiento y esta clave.</div>'+
+    '<button onclick="miClaveCerrar()" style="margin-top:10px;background:none;border:none;color:#7c8fae;font-size:12px;text-decoration:underline;cursor:pointer">Ahora no</button></div>';
+  document.body.appendChild(d);
+}
+function miClaveCerrar(){ var d=document.getElementById('mi-clave'); if(d) d.remove(); }
+function miClaveGuardar(){
+  var a=document.getElementById('mi-clave-1').value.trim(), b=document.getElementById('mi-clave-2').value.trim(), er=document.getElementById('mi-clave-err');
+  var err=function(t){ er.textContent=t; er.style.display='block'; };
+  if(!/^\d{4}$/.test(a)) return err('La clave tiene que ser de 4 números.');
+  if(a!==b) return err('Las dos claves no coinciden.');
+  var btn=document.getElementById('mi-clave-ok'); btn.disabled=true; btn.textContent='Guardando…';
+  sbRpc('sc_mi_crear_pin',{p_token:MI_CLAVE_T,p_pin:a}).then(function(r){
+    btn.disabled=false; btn.textContent='GUARDAR Y VER MI RESULTADO';
+    if(r===true){ try{ localStorage.setItem('mi_sc360_t',MI_CLAVE_T); localStorage.setItem('mi_sc360_'+MI_CLAVE_T,a); }catch(e){} miClaveCerrar(); return; }
+    if(r===false){ err('Ya tenías una clave de antes: usá esa para entrar.'); setTimeout(miClaveCerrar,2500); return; }
+    err('No se pudo guardar. Revisá tu conexión y probá de nuevo.');
+  });
 }
 function libroResultado(){
   if(!LIBRO_MODO) return;
