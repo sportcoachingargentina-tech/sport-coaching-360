@@ -375,7 +375,7 @@ function armar(R){
   let crec=[];
   if(ant&&ant.dims) crec=Object.keys(dims).filter(k=>DIM_L[k]&&ant.dims[k]!=null&&dims[k]-ant.dims[k]>0.15).sort((a,b)=>(dims[b]-ant.dims[b])-(dims[a]-ant.dims[a])).slice(0,2).map(k=>DIM_L[k]);
   const pend=[];
-  (R.pend_pp||[]).slice(0,2).forEach(p=>pend.push({ic:'⚽',bg:'rgba(34,211,138,.14)',t:'Post Partido vs '+(p.rival||'—'),s:'3 minutos',go:'Hacer →',href:'/postpartido.html?partido='+encodeURIComponent(p.codigo)}));
+  (R.pend_pp||[]).slice(0,2).forEach(p=>pend.push({ic:'⚽',bg:'rgba(34,211,138,.14)',t:'Post Partido vs '+(p.rival||'—'),s:'3 minutos',go:'Hacer →',href:ppLink(p.codigo)}));
   const hab=(R.hab||[]).filter(t=>EJ_L[t]);
   if(hab.length) pend.push({ic:'🧠',bg:'rgba(0,194,255,.14)',t:hab.length>1?'Tus ejercicios de hoy':EJ_L[hab[0]][1],s:hab.length+' ejercicio'+(hab.length>1?'s':'')+' · unos '+(hab.length*3)+' minutos',go:'Entrenar →',href:'/jugador.html?token='+encodeURIComponent(y.id)+'&entrenar=1'});
   return {gym:!!R._gym,nombre:y.nombre,club:y.club||'',pos:y.pos||'',posAbr:posAbr(y.pos),cat:y.cat||'',disp:y.disp,foto:y.foto_url,escudo:y.escudo,
@@ -460,9 +460,9 @@ function calcSemana(){
   const por={}; (SEM.act||[]).forEach(a=>{ const k=kSem(a.f), g=(por[k]=por[k]||{}); g[a.t]=(g[a.t]||0)+1; });
   const hoy=new Date(), k0=kSem(hoy), cur=por[k0]||{}, ind=!!SEM.individual, y=RAW.yo||{};
   const hab=(SEM.hab||[]).filter(t=>EJ_L[t]), ppP=(RAW.pend_pp||[])[0];
-  const plan=SEM.plan||'completo', gratis=plan==='gratis', conPP=plan==='completo'||plan==='pro';
+  const plan=SEM.plan||'completo', gratis=plan==='gratis', conPP=plan!=='gratis';
   const T=[];
-  if(conPP&&(ppP||cur.pp)) T.push({k:'pp',ic:'⚽',n:'Tu partido',ok:!!cur.pp,t:ppP?'Post Partido vs '+(ppP.rival||'—'):'Post Partido',s:'3 minutos',href:ppP?'/postpartido.html?partido='+encodeURIComponent(ppP.codigo):null});
+  if(conPP&&(ppP||cur.pp)) T.push({k:'pp',ic:'⚽',n:'Tu partido',ok:!!cur.pp,t:ppP?'Post Partido vs '+(ppP.rival||'—'):'Post Partido',s:'3 minutos',href:ppP?ppLink(ppP.codigo):null});
   const meta=SEM.cog_meta||1, nCog=cur.cog||0;
   if(ind||hab.length||cur.cog) T.push({k:'cog',ic:hab.length?EJ_L[hab[0]][0]:'🧠',n:'Entrená la cabeza'+(meta>1?' · '+Math.min(nCog,meta)+' de '+meta:''),ok:nCog>=meta,t:hab.length?EJ_L[hab[0]][1]:'Ejercicio de la semana',s:hab.length?EJ_L[hab[0]][2]+' · 1 minuto':'Se habilita el lunes',href:hab.length?'/jugador.html?token='+encodeURIComponent(y.id)+'&entrenar=1':null});
   if(!gratis) T.push({k:'chk',ic:'💬',n:'Cómo llegás',ok:!!cur.chk,t:'Cómo llegás',s:'5 preguntas · 30 segundos',href:y.grupo_codigo?'/checkin.html?g='+encodeURIComponent(y.grupo_codigo)+'&n='+encodeURIComponent(y.nombre||'')+'&mi='+encodeURIComponent(TOKEN):null});
@@ -513,12 +513,44 @@ function discBarras(){
       '<span style="width:36px;text-align:right;color:var(--tx2);font-weight:700">'+p+'%</span></div>'; }).join('')+'</div>';
 }
 // Lo completo (19/12/2026): diagnóstico, evolución y nutrición. Básico/Pro del grupo público; en Gratis, con candado.
+// ── Cargar mi partido (22/12/2026): Post Partido para el deportista individual (Básico) ──
+function ppLink(cod){ const y=(RAW&&RAW.yo)||{}; return '/postpartido.html?partido='+encodeURIComponent(cod)+'&n='+encodeURIComponent(y.nombre||'')+'&mi='+encodeURIComponent(TOKEN||''); }
+function cargarPartido(){
+  if(SEM&&SEM.plan==='gratis'){ verPlanes(); return; }
+  let m=$('mo-pp'); if(m) m.remove();
+  const dias=['Hoy','Ayer','Hace 2 días','Hace 3 días','Hace 4 días','Hace 5 días'];
+  m=document.createElement('div'); m.id='mo-pp'; m.style.cssText='position:fixed;inset:0;background:#000c;z-index:90;display:flex;align-items:flex-end;justify-content:center';
+  m.onclick=e=>{ if(e.target===m) m.remove(); };
+  m.innerHTML='<div style="width:100%;max-width:520px;background:#0f1a2e;border:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px 16px 26px">'+
+    '<div style="font-family:var(--cond);font-size:24px;font-weight:900">⚽ Cargar mi partido</div>'+
+    '<div style="font-size:13px;color:var(--tx2);margin:4px 0 14px">Después de jugar, contestá el Post Partido: 3 minutos para ver cómo jugaste en la cabeza.</div>'+
+    '<label class="lg-l">Rival o competencia<input id="pp-rival" maxlength="60" placeholder="Ej: Club Atlético Sur"></label>'+
+    '<label class="lg-l" style="margin-top:12px">¿Cuándo jugaste?<select id="pp-dia" style="display:block;width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1px solid #24406f;background:#0b1730;color:#fff;font-size:16px">'+dias.map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('')+'</select></label>'+
+    '<div id="pp-err" style="display:none;color:#f87171;font-size:13px;font-weight:600;margin-top:10px"></div>'+
+    '<button id="pp-btn" class="btn pri mt" style="width:100%" onclick="crearPartido()">Empezar el Post Partido →</button>'+
+    '<button class="btn mt" style="width:100%;background:rgba(255,255,255,.06);color:var(--tx)" onclick="document.getElementById(\'mo-pp\').remove()">Cancelar</button></div>';
+  document.body.appendChild(m); setTimeout(()=>{ const i=$('pp-rival'); if(i) i.focus(); },100);
+}
+async function crearPartido(){
+  const rival=$('pp-rival').value.trim(), d=parseInt($('pp-dia').value,10)||0, err=t=>{ const e=$('pp-err'); e.textContent=t; e.style.display='block'; };
+  if(!rival) return err('Escribí contra quién jugaste.');
+  const f=new Date(Date.now()-d*864e5), fecha=f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0')+'-'+String(f.getDate()).padStart(2,'0');
+  if(DEMO){ alert('Demo: acá empezaría el Post Partido vs '+rival+'.'); $('mo-pp').remove(); return; }
+  const b=$('pp-btn'); b.disabled=true; b.textContent='Preparando…';
+  const r=await rpc('sc_mi_partido_crear',{p_token:TOKEN,p_pin:PIN_OK,p_rival:rival,p_fecha:fecha});
+  b.disabled=false; b.textContent='Empezar el Post Partido →';
+  if(r&&r.ok&&r.codigo){ location.href=ppLink(r.codigo); return; }
+  const M={plan:'El Post Partido es del plan Básico.',limite:'Ya cargaste 3 partidos hoy. Probá mañana.',fecha:'Elegí una fecha de los últimos 5 días.',rival:'Revisá el nombre del rival.'};
+  err((r&&M[r.motivo])||'No se pudo cargar. Revisá tu conexión y probá de nuevo.');
+  if(r&&r.motivo==='plan') setTimeout(verPlanes,1200);
+}
 function pintarCompleto(){
   const el=$('completo'); if(!el||!SEM||SEM.plan==='completo'){ if(el) el.style.display='none'; return; }
   const lock=SEM.plan==='gratis', y=RAW.yo||{}, n=SEM.nutri;
   const nutTxt=n&&n.pct!=null?'Tu disponibilidad nutricional: '+n.pct+'%'+(n.nivel?' · '+n.nivel:''):'8 minutos · hidratación, energía y hábitos';
   const it=[
     ['📄','rgba(0,194,255,.14)','Mi diagnóstico completo','El perfil del deportista con todas las dimensiones',"window.open('/informe.html?id="+encodeURIComponent(y.id||'')+"','_blank')"],
+    ['⚽','rgba(34,211,138,.14)','Cargar mi partido','Después de jugar · 3 minutos','cargarPartido()'],
     ['📈','rgba(34,211,138,.14)','Mi evolución','Cómo cambiaste test a test',"document.querySelector('[data-t=t-dest]').click()"],
     ['🥗','rgba(245,197,66,.14)',n&&n.pct!=null?'Mi nutrición':'Test de nutrición deportiva',nutTxt,"location.href='/nutricion.html?n="+encodeURIComponent(y.nombre||'')+"&c="+encodeURIComponent(y.club||'')+"&mi="+encodeURIComponent(TOKEN)+"'"]];
   el.innerHTML='<div class="sec-t">Lo completo'+(lock?' · plan Básico':'')+'</div>'+it.map(x=>'<div class="item" style="cursor:pointer" onclick="'+(lock?'verPlanes()':x[4])+'"><div class="ic" style="background:'+x[1]+'">'+x[0]+'</div><div><b>'+esc(x[2])+'</b><small>'+esc(x[3])+'</small></div><span class="go">'+(lock?'🔒':'Ver →')+'</span></div>').join('');
@@ -583,8 +615,9 @@ function planLink(){ const y=RAW.yo||{}; return /^https:\/\/\S+$/.test(SEM&&SEM.
 // Qué incluye cada plan (19/12/2026): para que el usuario elija sabiendo de qué se trata
 const PLANES=[
   {k:'gratis',n:'Gratis',p:'0',u:'',c:'#93a4c0',it:['Test de Disponibilidad Competitiva y tu resultado','Mi perfil mental: tu forma, fortalezas y estilo','Tu carta y tus logros para compartir','7 días del plan Básico de regalo']},
-  {k:'basico',n:'Básico',p:'4',u:'por mes · precio de lanzamiento',c:'#f5c542',it:['Todo lo del plan Gratis','Tu diagnóstico mental completo: el perfil del deportista con todas las dimensiones','Tu evolución test a test','Tu píldora mental de la semana, de Eduardo Meljin','Test de nutrición deportiva','2 ejercicios cognitivos nuevos cada semana (8 distintos)','"Cómo llegás": tu ánimo, energía y sueño en 30 segundos','Mi semana con racha y recordatorio','Reevaluación a las 8 semanas con tu % de mejora']},
-  {k:'pro',n:'Pro',p:'6',u:'por mes · muy pronto',c:'#a78bfa',it:['Todo lo del plan Básico','Tus partidos o entrenos: cómo jugaste en la cabeza','Pruebas físicas y tus marcas','Informe de evolución mensual para descargar']}];
+  {k:'basico',n:'Básico',p:'4',u:'por mes · precio de lanzamiento',c:'#f5c542',it:['Todo lo del plan Gratis','Tu diagnóstico mental completo: el perfil del deportista con todas las dimensiones','Tu evolución test a test','Tu píldora mental de la semana, de Eduardo Meljin','Test de nutrición deportiva','2 ejercicios cognitivos nuevos cada semana (8 distintos)','"Cómo llegás": tu ánimo, energía y sueño en 30 segundos','Post Partido: cargá cada partido y mirá cómo jugaste en la cabeza','Mi semana con racha y recordatorio','Reevaluación a las 8 semanas con tu % de mejora']},
+  // Pro: fuera de la pantalla por ahora (22/12/2026); se vende solo el Básico
+  ];
 function verPlanes(){
   const act=SEM&&SEM.plan;
   let m=$('mo-planes'); if(m) m.remove();
