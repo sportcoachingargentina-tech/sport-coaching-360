@@ -603,7 +603,7 @@ function pintarSemana(){
     (W.gratis&&!W.bloq?'<button onclick="verPlanes()" style="display:block;margin:12px auto 0;background:none;border:none;color:var(--go);font-weight:800;font-size:13px;cursor:pointer">⭐ Ver qué incluye cada plan</button>':'')+
     '<div class="sem-pie"><button onclick="recordatorio()">📅 Recordatorio semanal</button>'+(W.ind?'<button onclick="document.querySelector(\'[data-t=t-yo]\').click()">🤝 Llevalo a tu '+(RAW._gym?'gimnasio':'equipo')+'</button>':'')+'</div>';
   $('sem').style.display='block'; $('pend-box').style.display='none';
-  pintarPlanYo(); mostrarInstalar(); pintarPerfil(); pintarPildora(); pintarCompleto();
+  pintarPlanYo(); avisoPago(); mostrarInstalar(); pintarPerfil(); pintarPildora(); pintarCompleto();
   const eq=$('yo-equipo'); if(eq){ eq.style.display=W.ind?'flex':'none'; const gym=!!RAW._gym;
     eq.querySelector('b').textContent=gym?'Llevalo a tu gimnasio':'Llevalo a tu equipo'; eq.querySelector('small').textContent=gym?'Contale a tu profe o a tu gimnasio':'Contale a tu entrenador o a tu club';
     eq.href='https://wa.me/?text='+encodeURIComponent(gym
@@ -640,10 +640,39 @@ function verPlanes(){
 // Menores (21/12/2026): el plan lo paga un adulto; el botón le manda el link por WhatsApp
 function esMenor(){ const e=parseInt(String(((RAW&&RAW.yo)||{}).edad||'').replace(/\D/g,''),10); return !!e&&e<18; }
 function planBoton(){
-  if(!esMenor()) return '<a class="btn pri mt" style="display:block;text-align:center;text-decoration:none" href="'+planLink()+'" target="_blank" rel="noopener">Activar plan Básico</a>';
-  const txt='Hola! Quiero seguir con Mi SC360, mi app de entrenamiento mental. El plan Básico sale 4 USD por mes. ¿Me lo activás acá? '+planLink();
-  return '<a class="btn pri mt" style="display:block;text-align:center;text-decoration:none" href="https://wa.me/?text='+encodeURIComponent(txt)+'" target="_blank" rel="noopener">Pedile a un adulto que lo active</a>'+
-    '<div style="font-size:12px;color:var(--tx2);text-align:center;margin-top:6px">Le llega por WhatsApp el link para pagarlo.</div>';
+  const m=esMenor();
+  return '<button class="btn pri mt" style="display:block;width:100%" onclick="suscribir()">'+(m?'Pedile a un adulto que lo active':'Activar plan Básico')+'</button>'+
+    (m?'<div style="font-size:12px;color:var(--tx2);text-align:center;margin-top:6px">Le llega por WhatsApp el link para pagarlo.</div>':'');
+}
+// Cobro automático (22/12/2026): se crea la suscripción en Mercado Pago con su perfil como referencia,
+// así el plan se activa y se renueva solo. Si el cobro automático no está disponible, queda el link de siempre.
+function suscribir(){
+  const m=esMenor(); let x=$('mo-sus'); if(x) x.remove();
+  x=document.createElement('div'); x.id='mo-sus'; x.style.cssText='position:fixed;inset:0;background:#000c;z-index:95;display:flex;align-items:flex-end;justify-content:center';
+  x.onclick=e=>{ if(e.target===x) x.remove(); };
+  x.innerHTML='<div style="width:100%;max-width:520px;background:#0f1a2e;border:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px 16px 26px">'+
+    '<div style="font-family:var(--cond);font-size:24px;font-weight:900">🔓 Plan Básico</div>'+
+    '<div style="font-size:13px;color:var(--tx2);margin:4px 0 14px">'+(m?'Escribí el email de Mercado Pago del adulto que lo va a pagar. Le mandás el link por WhatsApp.':'Se paga por mes con Mercado Pago y se cancela cuando quieras. Tu plan se activa solo apenas se acredita el pago.')+'</div>'+
+    '<label class="lg-l">'+(m?'Email de Mercado Pago del adulto':'Tu email de Mercado Pago')+'<input id="sus-mail" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="nombre@email.com"></label>'+
+    '<div id="sus-err" style="display:none;color:#f87171;font-size:13px;font-weight:600;margin-top:10px"></div>'+
+    '<button id="sus-btn" class="btn pri mt" style="width:100%" onclick="suscribirIr()">'+(m?'Armar el link de pago':'Ir a pagar con Mercado Pago →')+'</button>'+
+    '<button class="btn mt" style="width:100%;background:rgba(255,255,255,.06);color:var(--tx)" onclick="document.getElementById(\'mo-sus\').remove()">Cancelar</button></div>';
+  document.body.appendChild(x);
+}
+async function suscribirIr(){
+  const mail=($('sus-mail').value||'').trim(), m=esMenor(), err=t=>{ const e=$('sus-err'); e.textContent=t; e.style.display='block'; };
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return err('Revisá el email.');
+  const b=$('sus-btn'); b.disabled=true; b.textContent='Preparando…';
+  let url='';
+  if(!DEMO){ try{
+    const r=await fetch('/.netlify/functions/mi-suscribir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:TOKEN,pin:PIN_OK,email:mail})});
+    const j=await r.json().catch(()=>({})); if(r.ok&&j.url) url=j.url;
+  }catch(e){} }
+  b.disabled=false; b.textContent=m?'Armar el link de pago':'Ir a pagar con Mercado Pago →';
+  if(!url) url=planLink(); // si el cobro automático no está disponible, el link de siempre
+  if(m){ const txt='Hola! Quiero seguir con Mi SC360, mi app de entrenamiento mental. El plan Básico sale 4 USD por mes. ¿Me lo activás acá? '+url;
+    window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank'); $('mo-sus').remove(); return; }
+  location.href=url;
 }
 function planOferta(){
   return '<div style="margin-top:12px;padding:14px;border-radius:16px;background:rgba(245,197,66,.08);border:1px solid rgba(245,197,66,.45)">'+
@@ -653,6 +682,11 @@ function planOferta(){
     ''+planBoton()+''+
     '<button onclick="verPlanes()" style="display:block;margin:10px auto 0;background:none;border:none;color:var(--cy);font-weight:700;font-size:13px;cursor:pointer">Ver qué incluye cada plan</button></div>';
 }
+// Vuelta de Mercado Pago (?pago=ok)
+function avisoPago(){ if(QS.get('pago')!=='ok') return; const d=document.createElement('div');
+  d.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:99;padding:14px 16px;border-radius:14px;background:#0f2a1f;border:1px solid #22d38a;color:#e8eff8;font-size:14px;box-shadow:0 10px 30px #0008';
+  d.innerHTML='<b style="color:#22d38a">¡Gracias!</b> Tu plan Básico se activa solo en unos minutos, apenas Mercado Pago confirma el pago.';
+  document.body.appendChild(d); setTimeout(()=>d.remove(),9000); }
 function pintarPlanYo(){
   const el=$('yo-plan'); if(!el||!SEM) return;
   const p=SEM.plan; if(p==='completo'){ el.style.display='none'; return; }
