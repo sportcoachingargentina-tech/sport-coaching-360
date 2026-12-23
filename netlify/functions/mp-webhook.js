@@ -34,10 +34,24 @@ exports.handler = async (event) => {
     if (!r.ok) return { statusCode: 502, body: 'mp ' + r.status };
     pre = await r.json();
   } catch (e) { return { statusCode: 502, body: 'mp' }; }
-  const uid = String(pre && pre.external_reference || '');
+  const ref = String(pre && pre.external_reference || '');
+  const fecha = String(ap.date_created || ap.debit_date || '').slice(0, 10) || null;
+  // Débito mensual de un club (referencia "club:<id>")
+  if (/^club:/.test(ref)) {
+    const clubId = ref.slice(5);
+    if (!UUID.test(clubId)) return ok('suscripción ajena');
+    try {
+      const r = await fetch(SB_URL + '/rest/v1/rpc/sc_club_pago_auto', {
+        method: 'POST', headers: { apikey: SR, Authorization: 'Bearer ' + SR, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_club: clubId, p_monto: Number(ap.transaction_amount) || 0, p_moneda: String(ap.currency_id || 'ARS'), p_fecha: fecha, p_ref: 'MPauto:' + id })
+      });
+      if (!r.ok) return { statusCode: 502, body: 'base ' + r.status };
+    } catch (e) { return { statusCode: 502, body: 'base' }; }
+    return ok('registrado club');
+  }
+  const uid = ref;
   if (!UUID.test(uid)) return ok('suscripción ajena');
 
-  const fecha = String(ap.date_created || ap.debit_date || '').slice(0, 10) || null;
   try {
     const r = await fetch(SB_URL + '/rest/v1/rpc/sc_mi_pago_auto', {
       method: 'POST', headers: { apikey: SR, Authorization: 'Bearer ' + SR, 'Content-Type': 'application/json' },

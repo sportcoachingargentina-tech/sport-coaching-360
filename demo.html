@@ -6113,6 +6113,7 @@ async function loadD(){
     document.getElementById('dash-admin-view').style.display='block';
     document.getElementById('dash-club-view').style.display='none';
     dashMiInicio();
+    dashClubesPago();
   }
 
   const [gs,rs,pp,alertasRaw,usuarios,leads,ppNombresRaw,cogNombresRaw]=await Promise.all([
@@ -10664,6 +10665,8 @@ async function loadClubesCanal(){
             '<label>'+lab('ID GLOOUDS')+'<input id="cc-gid-'+id+'" placeholder="—" value="'+ccEsc(c.gloouds_id||'')+'" style="'+inp+';width:110px"></label>'+
             ('prueba_hasta' in c?'<label>'+lab('PRUEBA HASTA')+'<input id="cc-prueba-'+id+'" type="date" value="'+(c.prueba_hasta||'')+'" title="Vacío = cliente pago" style="'+inp+'"></label>'+
             '<label>'+lab('LINK DE PAGO')+'<input id="cc-pago-'+id+'" type="url" placeholder="https://mpago.la/…" value="'+ccEsc(c.pago_link||'')+'" style="'+inp+';width:190px"></label>':'')+
+            ('cuota_mensual' in c?'<label>'+lab('CUOTA MENSUAL ARS (débito)')+'<input id="cc-cuota-'+id+'" type="number" min="0" step="100" placeholder="Sin débito" value="'+(c.cuota_mensual!=null?Number(c.cuota_mensual):'')+'" title="Monto que se debita por mes con Mercado Pago. Vacío = sin débito automático" style="'+inp+';width:120px"></label>'+
+              '<span style="font-size:11px;font-weight:700;padding-bottom:8px;color:'+(c.pago_hasta?(c.pago_hasta>=pagoHoyISO()?'#22c55e':'#f87171'):'#7c8fae')+'">'+(c.pago_hasta?(c.pago_hasta>=pagoHoyISO()?'✓ Débito al día hasta ':'⚠ Pago pendiente desde ')+String(c.pago_hasta).split('-').reverse().join('/'):(c.cuota_mensual!=null?'Débito sin activar':''))+'</span>':'')+
             '<label style="display:flex;align-items:center;gap:5px;font-size:12px;color:#e8eff8;padding-bottom:6px"><input type="checkbox" id="cc-activo-'+id+'"'+(c.activo?' checked':'')+' style="accent-color:#22c55e"> Activo</label>'+
             '<button onclick="guardarClubCanal(\''+id+'\')" style="padding:7px 14px;background:#00c2ff;color:#04101f;border:none;border-radius:8px;font-size:12px;font-weight:800;cursor:pointer">Guardar</button>'+
             '<span id="cc-msg-'+id+'" style="font-size:11.5px"></span>'+
@@ -10689,12 +10692,14 @@ async function guardarClubCanal(id){
   if(desde>new Date(Date.now()+366*864e5).toISOString().slice(0,10)){ di('Revisá la fecha','#fca5a5'); return; }
   const tienePago='prueba_hasta' in club, pruebaHasta=String(v('prueba')||'').trim()||null, pagoLink=String(v('pago')||'').trim()||null;
   if(pagoLink&&!/^https:\/\/\S+$/.test(pagoLink)){ di('El link de pago tiene que empezar con https://','#fca5a5'); return; }
+  const tieneCuota='cuota_mensual' in club, cuotaTxt=String(v('cuota')||'').trim(), cuota=cuotaTxt===''?null:Number(cuotaTxt);
+  if(cuota!=null&&(!isFinite(cuota)||cuota<0)){ di('Cuota inválida','#fca5a5'); return; }
   di('Guardando…','#b4c2d4');
   const ok=r=>Array.isArray(r)||r===null||r===true;
   try{
     // 1) Datos del club
     const plan=v('plan')||club.plan||'pro';
-    const rc=await q('clubes?id=eq.'+id,{m:'PATCH',b:Object.assign({canal,tipo,activo,plan,gloouds_id:gid||null,canal_desde:canal!==club.canal?desde:(club.canal_desde||null)},tienePago?{prueba_hasta:pruebaHasta,pago_link:pagoLink}:{})});
+    const rc=await q('clubes?id=eq.'+id,{m:'PATCH',b:Object.assign({canal,tipo,activo,plan,gloouds_id:gid||null,canal_desde:canal!==club.canal?desde:(club.canal_desde||null)},tienePago?{prueba_hasta:pruebaHasta,pago_link:pagoLink}:{},tieneCuota?{cuota_mensual:cuota}:{})});
     if(!ok(rc)){ di('No se pudo guardar el club'+(rc&&rc.message?': '+rc.message:''),'#fca5a5'); return; }
     // Plan: el del club lo toman las divisiones nuevas; a las existentes se aplica solo si el admin confirma
     PLAN_GRUPOS=null;
@@ -22132,7 +22137,7 @@ async function exportarInvestigacion(btn){
 // VERSIÓN DEL PANEL (se actualiza en cada entrega)
 // Sirve para saber, mirando abajo del menú, si el navegador ya tiene lo último.
 // ═══════════════════════════════════════════════════════════════
-const SC360_VERSION='21/12/2026 · 3';
+const SC360_VERSION='23/12/2026 · 1';
 function mostrarVersion(){ document.querySelectorAll('.sc-version').forEach(e=>{ e.textContent='Versión '+SC360_VERSION; }); }
 document.addEventListener('DOMContentLoaded',mostrarVersion); setTimeout(mostrarVersion,0);
 // ── AVISO DE VERSIÓN NUEVA ───────────────────────────────────────────
@@ -23874,6 +23879,22 @@ async function dashPlanInicio(cods){
   box.innerHTML=h;
   pagoAviso(box);
 }
+// Débito de clubes en el Inicio del administrador (23/12/2026): quién está al día y quién no
+async function dashClubesPago(){
+  const vista=document.getElementById('dash-admin-view'); if(!vista||!planEsAdmin()||/demo/i.test(location.pathname)) return;
+  let cl=[]; try{ cl=await q('clubes?select=id,nombre,cuota_mensual,pago_hasta&cuota_mensual=not.is.null',{sinCache:true}); }catch(e){ return; }
+  if(!Array.isArray(cl)||!cl.length) return;
+  const hoy=pagoHoyISO(), ff=x=>String(x).slice(0,10).split('-').reverse().join('/');
+  const al=cl.filter(c=>c.pago_hasta&&c.pago_hasta>=hoy), pe=cl.filter(c=>c.pago_hasta&&c.pago_hasta<hoy), sa=cl.filter(c=>!c.pago_hasta);
+  let box=document.getElementById('dash-clubpago');
+  if(!box){ box=document.createElement('div'); box.id='dash-clubpago'; const mi=document.getElementById('dash-mi'); if(mi) mi.insertAdjacentElement('afterend',box); else vista.insertBefore(box,vista.firstChild); }
+  const fila=(c,col,t)=>'<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:3px 0"><span style="color:#e8eff8">'+ccEsc(c.nombre)+'</span><span style="color:'+col+';font-weight:700;white-space:nowrap">'+t+'</span></div>';
+  box.innerHTML='<div style="margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#0d1b3e;border:1px solid #1a3a6e">'+
+    '<div style="font-size:12px;font-weight:800;color:#93c5fd;letter-spacing:0.06em;margin-bottom:6px">💳 DÉBITO DE CLUBES · '+al.length+' al día'+(pe.length?' · <span style="color:#f87171">'+pe.length+' pendiente'+(pe.length===1?'':'s')+'</span>':'')+(sa.length?' · '+sa.length+' sin activar':'')+'</div>'+
+    pe.map(c=>fila(c,'#f87171','pendiente desde '+ff(c.pago_hasta))).join('')+
+    sa.map(c=>fila(c,'#7c8fae','sin activar · $'+Number(c.cuota_mensual).toLocaleString('es-AR'))).join('')+
+    al.map(c=>fila(c,'#22c55e','al día hasta '+ff(c.pago_hasta))).join('')+'</div>';
+}
 // Mi SC360 en el Inicio (21/12/2026): solo el administrador ve el resumen del producto individual
 async function dashMiInicio(){
   const vista=document.getElementById('dash-admin-view'); if(!vista) return;
@@ -23909,22 +23930,71 @@ async function dashMiInicio(){
 function pagoHoyISO(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 async function pagoAviso(box){
   if(!box||planEsAdmin()) return;
-  let cl; try{ cl=await q('clubes?select=id,nombre,prueba_hasta,pago_link&prueba_hasta=not.is.null'); }catch(e){ return; }
+  if(new URLSearchParams(location.search).get('pago')==='ok'){
+    const g=document.createElement('div'); g.style.cssText='margin-top:8px;background:#22c55e14;border:1px solid #22c55e66;border-radius:12px;padding:8px 12px;font-size:12.5px;color:#e8eff8';
+    g.innerHTML='<b style="color:#22c55e">¡Gracias!</b> El débito automático queda activo apenas Mercado Pago confirma el primer pago (unos minutos).'; box.appendChild(g);
+  }
+  let cl; try{ cl=await q('clubes?select=id,nombre,pais,prueba_hasta,pago_link,cuota_mensual,pago_hasta',{sinCache:true}); }catch(e){ return; }
   if(!Array.isArray(cl)||!cl.length) return;
-  const c=cl.slice().sort((a,b)=>String(a.prueba_hasta).localeCompare(String(b.prueba_hasta)))[0];
-  const hoy=pagoHoyISO(), venc=String(c.prueba_hasta).slice(0,10), fecha=venc.split('-').reverse().slice(0,2).join('/');
+  const hoy=pagoHoyISO(), ff=x=>String(x).slice(0,10).split('-').reverse().join('/');
+  const ar=c=>!c.pais||/^argentina$/i.test(String(c.pais).trim());
+  // Débito automático (23/12/2026): club con cuota cargada
+  const deb=cl.find(c=>c.cuota_mensual!=null&&Number(c.cuota_mensual)>0&&ar(c)&&(!c.pago_hasta||String(c.pago_hasta)<hoy));
+  if(deb){
+    const pend=!!deb.pago_hasta, col=pend?'#f87171':'#00c2ff';
+    const txt=pend?'Pago pendiente desde el '+ff(deb.pago_hasta):'Activá el débito automático · $'+Number(deb.cuota_mensual).toLocaleString('es-AR')+' por mes';
+    const d=document.createElement('div'); d.id='pago-aviso';
+    d.style.cssText='margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:'+col+'14;border:1px solid '+col+'66;border-radius:12px;padding:8px 12px';
+    d.innerHTML='<span style="font-size:12.5px;font-weight:700;color:'+col+'">💳 '+txt+'</span>'+
+      '<button onclick="clubDebito(\''+deb.id+'\')" style="font-size:12px;font-weight:800;padding:6px 14px;border-radius:20px;color:#04101f;background:#22c55e;border:none;cursor:pointer">'+(pend?'Revisar pago':'Activar débito')+'</button>'+
+      '<span style="flex-basis:100%;font-size:10.5px;color:#7c8fae">Se debita solo cada mes con Mercado Pago y se puede cancelar cuando quieran.</span>';
+    const viejo=document.getElementById('pago-aviso'); if(viejo) viejo.remove(); box.appendChild(d); return;
+  }
+  // Prueba gratis (19/12/2026)
+  const pr=cl.filter(c=>c.prueba_hasta&&!(c.cuota_mensual>0&&c.pago_hasta&&String(c.pago_hasta)>=hoy));
+  if(!pr.length) return;
+  const c=pr.slice().sort((a,b)=>String(a.prueba_hasta).localeCompare(String(b.prueba_hasta)))[0];
+  const venc=String(c.prueba_hasta).slice(0,10), fecha=venc.split('-').reverse().slice(0,2).join('/');
   const dias=Math.round((new Date(venc+'T12:00:00')-new Date(hoy+'T12:00:00'))/864e5);
   const vencida=dias<0, col=vencida?'#f87171':dias<=7?'#fbbf24':'#00c2ff';
   const txt=vencida?'Tu prueba terminó el '+fecha:dias===0?'Tu prueba vence hoy':'Tu prueba vence el '+fecha+' · '+(dias===1?'queda 1 día':'quedan '+dias+' días');
+  const conCuota=c.cuota_mensual>0&&ar(c);
   const conLink=/^https:\/\/\S+$/.test(c.pago_link||'');
   const link=conLink?c.pago_link:'https://wa.me/5492612502454?text='+encodeURIComponent('Hola! Somos '+(c.nombre||'')+' y queremos activar el plan de Sport Coaching 360.');
   const d=document.createElement('div'); d.id='pago-aviso';
   d.style.cssText='margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:'+col+'14;border:1px solid '+col+'66;border-radius:12px;padding:8px 12px';
   d.innerHTML='<span style="font-size:12.5px;font-weight:700;color:'+col+'">⏳ '+txt+'</span>'+
-    '<a href="'+ccEsc(link)+'" target="_blank" rel="noopener" style="display:inline-block;font-size:12px;font-weight:800;padding:6px 14px;border-radius:20px;color:#04101f;background:#22c55e;text-decoration:none;white-space:nowrap">'+(conLink?'💳 Activar plan':'💬 Consultar para activar')+'</a>'+
-    (conLink?'<span style="flex-basis:100%;font-size:10.5px;color:#7c8fae">Suscripción mensual con tarjeta: se debita sola cada mes y la podés cancelar cuando quieras.</span>':'');
+    (conCuota?'<button onclick="clubDebito(\''+c.id+'\')" style="font-size:12px;font-weight:800;padding:6px 14px;border-radius:20px;color:#04101f;background:#22c55e;border:none;cursor:pointer">💳 Activar plan</button>'
+      :'<a href="'+ccEsc(link)+'" target="_blank" rel="noopener" style="display:inline-block;font-size:12px;font-weight:800;padding:6px 14px;border-radius:20px;color:#04101f;background:#22c55e;text-decoration:none;white-space:nowrap">'+(conLink?'💳 Activar plan':'💬 Consultar plan')+'</a>')+
+    (conLink||conCuota?'<span style="flex-basis:100%;font-size:10.5px;color:#7c8fae">Suscripción mensual con tarjeta: se debita sola cada mes y la podés cancelar cuando quieras.</span>':'');
   const viejo=document.getElementById('pago-aviso'); if(viejo) viejo.remove();
   box.appendChild(d);
+}
+function clubDebito(id){
+  let m=document.getElementById('mo-debito'); if(m) m.remove();
+  m=document.createElement('div'); m.id='mo-debito'; m.style.cssText='position:fixed;inset:0;background:#000b;z-index:400;display:flex;align-items:center;justify-content:center;padding:16px';
+  m.onclick=e=>{ if(e.target===m) m.remove(); };
+  m.innerHTML='<div style="background:#0d1b3e;border:1px solid #1a3a6e;border-radius:14px;width:min(420px,100%);padding:18px">'+
+    '<b style="font-size:16px;color:#fff">💳 Débito automático</b>'+
+    '<div style="font-size:12.5px;color:#b4c2d4;margin:6px 0 12px;line-height:1.5">Escribí el email de la cuenta de Mercado Pago con la que va a pagar el club. Vas a ir a Mercado Pago para confirmar la tarjeta; después se debita solo cada mes.</div>'+
+    '<input id="deb-mail" type="email" placeholder="email@club.com" style="width:100%;padding:10px;border-radius:9px;border:1px solid #1a3a6e;background:#060d1a;color:#e8eff8;font-size:14px">'+
+    '<div id="deb-err" style="display:none;color:#fca5a5;font-size:12px;margin-top:8px"></div>'+
+    '<button id="deb-btn" onclick="clubDebitoIr(\''+id+'\')" style="margin-top:12px;width:100%;padding:11px;border:none;border-radius:10px;background:#22c55e;color:#04101f;font-weight:800;font-size:14px;cursor:pointer">Ir a Mercado Pago →</button>'+
+    '<button onclick="document.getElementById(\'mo-debito\').remove()" style="margin-top:8px;width:100%;padding:9px;border:1px solid #1a3a6e;border-radius:10px;background:none;color:#94a3b8;font-size:13px;cursor:pointer">Cancelar</button></div>';
+  document.body.appendChild(m);
+}
+async function clubDebitoIr(id){
+  const mail=(document.getElementById('deb-mail').value||'').trim(), er=document.getElementById('deb-err'), b=document.getElementById('deb-btn');
+  const err=t=>{ er.textContent=t; er.style.display='block'; };
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return err('Revisá el email.');
+  b.disabled=true; b.textContent='Preparando…';
+  try{
+    const r=await fetch('/.netlify/functions/club-suscribir',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(USER_ACCESS_TOKEN||'')},body:JSON.stringify({club:id,email:mail})});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok&&j.url){ location.href=j.url; return; }
+    err(j.error==='Sesión vencida'?'Tu sesión venció: volvé a entrar al panel.':'No se pudo preparar el débito. Escribinos por WhatsApp al 261 250-2454.');
+  }catch(e){ err('Sin conexión. Probá de nuevo.'); }
+  b.disabled=false; b.textContent='Ir a Mercado Pago →';
 }
 // ═══════════════════════════════════════════════════════════════
 // 02 · ¿QUÉ ESTÁ PASANDO? (Etapa 2 del rediseño, 05/11/2026)
