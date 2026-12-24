@@ -544,6 +544,38 @@ async function crearPartido(){
   err((r&&M[r.motivo])||'No se pudo cargar. Revisá tu conexión y probá de nuevo.');
   if(r&&r.motivo==='plan') setTimeout(verPlanes,1200);
 }
+// ── Compartir mi test con mi club (24/12/2026): el jugador decide; el club recibe su test sin repetirlo ──
+function compartirClub(){
+  let m=$('mo-comp'); if(m) m.remove(); const menor=esMenor();
+  m=document.createElement('div'); m.id='mo-comp'; m.style.cssText='position:fixed;inset:0;background:#000c;z-index:95;display:flex;align-items:flex-end;justify-content:center';
+  m.onclick=e=>{ if(e.target===m) m.remove(); };
+  m.innerHTML='<div style="width:100%;max-width:520px;background:#0f1a2e;border:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px 16px 26px">'+
+    '<div style="font-family:var(--cond);font-size:24px;font-weight:900">🏟 Compartir mi test con mi club</div>'+
+    '<div style="font-size:13px;color:var(--tx2);margin:6px 0 12px;line-height:1.5">Si tu club usa SC360, pegá el link o el código de tu división y no tenés que repetir el test.</div>'+
+    '<div style="font-size:12.5px;line-height:1.55;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px">'+
+      '<b>Tu club va a ver:</b> tu perfil y los resultados de este test, con su fecha.<br><b>No va a ver:</b> tus Post Partido, ejercicios ni nada que hagas por tu cuenta.</div>'+
+    '<label class="lg-l">Link o código de tu división<input id="comp-cod" maxlength="200" placeholder="Ej: app.sportcoachingpro.com/?grupo=ABC1234"></label>'+
+    (menor?'<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:13px;line-height:1.4"><input type="checkbox" id="comp-adulto" style="margin-top:3px;accent-color:#22d38a"> Mi mamá, papá o tutor está de acuerdo con que comparta mi test con el club.</label>':'')+
+    '<div id="comp-err" style="display:none;color:#f87171;font-size:13px;font-weight:600;margin-top:10px"></div>'+
+    '<div id="comp-ok" style="display:none;color:#22d38a;font-size:14px;font-weight:700;margin-top:10px"></div>'+
+    '<button id="comp-btn" class="btn pri mt" style="width:100%" onclick="compartirClubIr()">Compartir mi test</button>'+
+    '<button class="btn mt" style="width:100%;background:rgba(255,255,255,.06);color:var(--tx)" onclick="document.getElementById(\'mo-comp\').remove()">Cerrar</button></div>';
+  document.body.appendChild(m);
+}
+async function compartirClubIr(){
+  const raw=($('comp-cod').value||'').trim(), err=t=>{ const e=$('comp-err'); e.textContent=t; e.style.display='block'; $('comp-ok').style.display='none'; };
+  const mm=raw.match(/grupo=([A-Za-z0-9]+)/), cod=(mm?mm[1]:raw.replace(/[^A-Za-z0-9]/g,'')).toUpperCase();
+  if(cod.length<4) return err('Pegá el link que te pasó tu club o el código de tu división.');
+  const ad=$('comp-adulto'); if(ad&&!ad.checked) return err('Para compartirlo, un adulto responsable tiene que estar de acuerdo.');
+  const b=$('comp-btn'); b.disabled=true; b.textContent='Compartiendo…';
+  const r=DEMO?{ok:true,club:'Club Demo',grupo:'Cuarta'}:await rpc('sc_mi_compartir_club',{p_token:TOKEN,p_pin:PIN_OK,p_codigo:cod,p_adulto:!!(ad&&ad.checked)});
+  b.disabled=false; b.textContent='Compartir mi test';
+  if(r&&r.ok){ $('comp-err').style.display='none'; const o=$('comp-ok'); o.textContent='✓ Listo: '+(r.club||'tu club')+(r.grupo?' · '+r.grupo:'')+' ya tiene tu test.'; o.style.display='block'; b.style.display='none'; return; }
+  const M={codigo:'No encontramos esa división. Revisá el link o pedíselo a tu club.',viejo:'Tu test tiene más de 8 semanas: hacelo de nuevo con el link de tu club.',
+    ya_tiene:'Tu club ya tiene un test tuyo reciente.',cupo:'Tu división está completa. Avisale a tu club.',adulto:'Para compartirlo, un adulto responsable tiene que estar de acuerdo.',
+    consentimiento:'Falta la autorización de un adulto: pedile a tu club el link y hacé el test desde ahí.',grupo:'Esta opción es para quienes hicieron el test por su cuenta.'};
+  err((r&&M[r.motivo])||'No se pudo compartir. Revisá tu conexión y probá de nuevo.');
+}
 function pintarCompleto(){
   const el=$('completo'); if(!el||!SEM||SEM.plan==='completo'){ if(el) el.style.display='none'; return; }
   const lock=SEM.plan==='gratis', y=RAW.yo||{}, n=SEM.nutri;
@@ -553,7 +585,8 @@ function pintarCompleto(){
     ['⚽','rgba(34,211,138,.14)','Cargar mi partido','Después de jugar · 3 minutos','cargarPartido()'],
     ['📈','rgba(34,211,138,.14)','Mi evolución','Cómo cambiaste test a test',"document.querySelector('[data-t=t-dest]').click()"],
     ['🥗','rgba(245,197,66,.14)',n&&n.pct!=null?'Mi nutrición':'Test de nutrición deportiva',nutTxt,"location.href='/nutricion.html?n="+encodeURIComponent(y.nombre||'')+"&c="+encodeURIComponent(y.club||'')+"&mi="+encodeURIComponent(TOKEN)+"'"]];
-  el.innerHTML='<div class="sec-t">Lo completo'+(lock?' · plan Básico':'')+'</div>'+it.map(x=>'<div class="item" style="cursor:pointer" onclick="'+(lock?'verPlanes()':x[4])+'"><div class="ic" style="background:'+x[1]+'">'+x[0]+'</div><div><b>'+esc(x[2])+'</b><small>'+esc(x[3])+'</small></div><span class="go">'+(lock?'🔒':'Ver →')+'</span></div>').join('');
+  if(y.grupo_codigo==='M0BDCSD') it.push(['🏟','rgba(167,139,250,.16)','Compartir mi test con mi club','Si tu club usa SC360, no lo repetís','compartirClub()',true]);
+  el.innerHTML='<div class="sec-t">Lo completo'+(lock?' · plan Básico':'')+'</div>'+it.map(x=>'<div class="item" style="cursor:pointer" onclick="'+(lock&&!x[5]?'verPlanes()':x[4])+'"><div class="ic" style="background:'+x[1]+'">'+x[0]+'</div><div><b>'+esc(x[2])+'</b><small>'+esc(x[3])+'</small></div><span class="go">'+(lock&&!x[5]?'🔒':'Ver →')+'</span></div>').join('');
   el.style.display='block';
 }
 // ── Píldora mental de la semana (19/12/2026) ──
