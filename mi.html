@@ -97,6 +97,7 @@ button{font-family:inherit}
 .evo-h b{font-family:var(--cond);font-size:20px;font-weight:800}
 .evo-h span{font-size:13px;color:var(--gr);font-weight:800}
 .prog{height:8px;border-radius:5px;background:#16233f;overflow:hidden;margin-top:10px}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pchip{padding:9px 12px;border-radius:999px;border:1px solid #24406f;background:#0b1730;color:#c4d0e3;font-size:13.5px;font-weight:700;cursor:pointer}.pchip.on{background:#00c2ff;color:#04101f;border-color:#00c2ff}.pchips.cinco .pchip{flex:1;font-size:22px;padding:8px 0}
 .prog i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#00c2ff,#22d38a)}
 
 /* Yo */
@@ -235,7 +236,7 @@ button{font-family:inherit}
     </div>
     <div class="sec-t">Ejercicios</div>
     <div id="ejer"></div>
-    <div class="sec-t">Mi objetivo</div>
+    <div class="sec-t">Mis objetivos</div>
     <div id="obj"></div>
   </section>
 
@@ -372,6 +373,9 @@ function armar(R){
   (R.cog||[]).forEach((c,i)=>{ if(c.tipo==='reaccion_simple'||!EJ_L[c.tipo]) return;
     const a=cogTxt(c.tipo,c.ult), b=c.ant?cogTxt(c.tipo,c.ant):null, x=b&&a&&b.m>a.m?b:a; if(!x) return;
     dest.push({c:['s2','s3','s1','s4'][i%4],k:EJ_L[c.tipo][1].toUpperCase(),big:(x.pre||'')+x.v,u:x.u,t:x.yo||x.s}); });
+  if(R.proc){ const B=mejores(), lim=fISO(new Date(Date.now()-30*864e5));
+    Object.keys(B).forEach(k=>{ if(k==='cmj'&&fisPor.cmj) return; const b=B[k]; if(b.record) dest.push({c:'s3',k:'NUEVO RÉCORD',big:fmtMarca(k,b.ult.v),u:' '+MARCAS[k][1],t:MARCAS[k][0]+(MARCAS[k][2]==='kg'?' (máx. estimado)':'')+', mi mejor marca'}); });
+    (R.proc.obj||[]).filter(o=>o.estado==='cumplido'&&String(o.cumplido_en||'').slice(0,10)>=lim).forEach(o=>{ const x=objTxt(o); dest.push({c:'s2',k:'OBJETIVO CUMPLIDO',big:x.big,u:x.u,t:'Cumplí mi objetivo: '+x.t}); }); }
   let crec=[];
   if(ant&&ant.dims) crec=Object.keys(dims).filter(k=>DIM_L[k]&&ant.dims[k]!=null&&dims[k]-ant.dims[k]>0.15).sort((a,b)=>(dims[b]-ant.dims[b])-(dims[a]-ant.dims[a])).slice(0,2).map(k=>DIM_L[k]);
   const pend=[];
@@ -454,7 +458,7 @@ const kSem=f=>{ const d=lunesDe(f); return d.getFullYear()+'-'+(d.getMonth()+1)+
 async function cargarSemana(){
   const S=DEMO?DEMO_SEM:await rpc('sc_mi_semana',{p_token:TOKEN,p_pin:PIN_OK});
   if(!S||S.__error||!S.ok){ $('pend-box').style.display=''; mostrarInstalar(); return; }   // sin semana: queda la lista de siempre
-  SEM=S; RAW.hab=S.hab||RAW.hab; RAW._gym=/gimnasio/i.test(S.deporte||''); pintarSemana();
+  SEM=S; RAW.hab=S.hab||RAW.hab; RAW._gym=/gimnasio/i.test(S.deporte||''); await cargarProceso(); pintarSemana();
 }
 function calcSemana(){
   const por={}; (SEM.act||[]).forEach(a=>{ const k=kSem(a.f), g=(por[k]=por[k]||{}); g[a.t]=(g[a.t]||0)+1; });
@@ -522,10 +526,10 @@ function cargarPartido(){
   m=document.createElement('div'); m.id='mo-pp'; m.style.cssText='position:fixed;inset:0;background:#000c;z-index:90;display:flex;align-items:flex-end;justify-content:center';
   m.onclick=e=>{ if(e.target===m) m.remove(); };
   m.innerHTML='<div style="width:100%;max-width:520px;background:#0f1a2e;border:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px 16px 26px">'+
-    '<div style="font-family:var(--cond);font-size:24px;font-weight:900">⚽ Cargar mi partido</div>'+
-    '<div style="font-size:13px;color:var(--tx2);margin:4px 0 14px">Después de jugar, contestá el Post Partido: 3 minutos para ver cómo jugaste en la cabeza.</div>'+
+    '<div style="font-family:var(--cond);font-size:24px;font-weight:900">🏆 Cargar mi competencia</div>'+
+    '<div style="font-size:13px;color:var(--tx2);margin:4px 0 14px">Después de competir, contestá el Post Partido: 3 minutos para ver cómo competiste en la cabeza.</div>'+
     '<label class="lg-l">Rival o competencia<input id="pp-rival" maxlength="60" placeholder="Ej: Club Atlético Sur"></label>'+
-    '<label class="lg-l" style="margin-top:12px">¿Cuándo jugaste?<select id="pp-dia" style="display:block;width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1px solid #24406f;background:#0b1730;color:#fff;font-size:16px">'+dias.map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('')+'</select></label>'+
+    '<label class="lg-l" style="margin-top:12px">¿Cuándo competiste?<select id="pp-dia" style="display:block;width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1px solid #24406f;background:#0b1730;color:#fff;font-size:16px">'+dias.map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('')+'</select></label>'+
     '<div id="pp-err" style="display:none;color:#f87171;font-size:13px;font-weight:600;margin-top:10px"></div>'+
     '<button id="pp-btn" class="btn pri mt" style="width:100%" onclick="crearPartido()">Empezar el Post Partido →</button>'+
     '<button class="btn mt" style="width:100%;background:rgba(255,255,255,.06);color:var(--tx)" onclick="document.getElementById(\'mo-pp\').remove()">Cancelar</button></div>';
@@ -533,7 +537,7 @@ function cargarPartido(){
 }
 async function crearPartido(){
   const rival=$('pp-rival').value.trim(), d=parseInt($('pp-dia').value,10)||0, err=t=>{ const e=$('pp-err'); e.textContent=t; e.style.display='block'; };
-  if(!rival) return err('Escribí contra quién jugaste.');
+  if(!rival) return err('Escribí contra quién o en qué competiste.');
   const f=new Date(Date.now()-d*864e5), fecha=f.getFullYear()+'-'+String(f.getMonth()+1).padStart(2,'0')+'-'+String(f.getDate()).padStart(2,'0');
   if(DEMO){ alert('Demo: acá empezaría el Post Partido vs '+rival+'.'); $('mo-pp').remove(); return; }
   const b=$('pp-btn'); b.disabled=true; b.textContent='Preparando…';
@@ -544,6 +548,253 @@ async function crearPartido(){
   err((r&&M[r.motivo])||'No se pudo cargar. Revisá tu conexión y probá de nuevo.');
   if(r&&r.motivo==='plan') setTimeout(verPlanes,1200);
 }
+// ── Mi proceso (26/12/2026): competencia o entrenamiento, mis marcas y objetivos de realización ──
+// Siempre mental: cada entrenamiento deja una nota mental (energía, foco y control), que se lee junto
+// a la carga, las marcas físicas y los objetivos cumplidos. Privado del deportista. Plan Básico.
+let PROC=null;
+const ENT_T={deporte:['⚽','Mi deporte'],fuerza:['🏋️','Fuerza'],cardio:['🏃','Cardio'],funcional:['🔥','Funcional'],clase:['🧘','Clase'],otro:['✨','Otro']};
+const MARCAS={sentadilla:['Sentadilla','kg','kg'],banca:['Press de banca','kg','kg'],muerto:['Peso muerto','kg','kg'],dominadas:['Dominadas seguidas','reps','n'],
+  flexiones:['Flexiones en 1 minuto','reps','n'],plancha:['Plancha','seg','n'],cmj:['Salto vertical','cm','n'],km1:['Correr 1 km','min','t'],km5:['Correr 5 km','min','t']};
+const ENT_Q=[['en','⚡ Energía','¿Con cuánta energía llegaste?'],['fo','🎯 Foco','¿Cuánto estuviste en lo que hacías?'],['co','🧊 Control','Cuando costó, ¿cómo lo manejaste?']];
+const ENT_TIP={en:['Cuidá tu energía','Llegaste con poca energía. Antes de entrenar revisá tres cosas: cómo dormiste, qué comiste y cuánta agua tomaste.'],
+  fo:['Una cosa por vez','Tu foco se fue. En el próximo entrenamiento elegí una sola cosa para pensar en cada serie o jugada, y volvé a ella cada vez que te distraigas.'],
+  co:['Pasó, terminó, siguiente','Cuando costó, te costó manejarlo. Nombrá lo que pasó sin juzgarte, respirá una vez profundo y enfocate solo en lo próximo.']};
+const mmss=s=>{ s=Math.round(Number(s)||0); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+const marcaEst=m=>MARCAS[m.prueba]&&MARCAS[m.prueba][2]==='kg'&&(m.reps||1)>1?Math.round(m.valor*(1+m.reps/30)*10)/10:Number(m.valor);
+const fmtMarca=(k,v)=>!MARCAS[k]?String(v):MARCAS[k][2]==='t'?mmss(v):String(Math.round(v*10)/10).replace('.',',');
+const notaEnt=e=>(e.en+e.fo+e.co)/1.5;
+const fISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function modal(id,html){ let m=$(id); if(m) m.remove(); m=document.createElement('div'); m.id=id;
+  m.style.cssText='position:fixed;inset:0;background:#000c;z-index:95;display:flex;align-items:flex-end;justify-content:center';
+  m.onclick=e=>{ if(e.target===m) m.remove(); };
+  m.innerHTML='<div style="width:100%;max-width:520px;max-height:92vh;overflow:auto;background:#0f1a2e;border:1px solid var(--line);border-radius:22px 22px 0 0;padding:20px 16px 26px">'+html+
+    '<button class="btn mt" style="width:100%;background:rgba(255,255,255,.06);color:var(--tx)" onclick="document.getElementById(\''+id+'\').remove()">Cerrar</button></div>';
+  document.body.appendChild(m); return m; }
+const mT=(t,s)=>'<div style="font-family:var(--cond);font-size:24px;font-weight:900">'+t+'</div>'+(s?'<div style="font-size:13px;color:var(--tx2);margin:4px 0 14px;line-height:1.5">'+s+'</div>':'');
+const mErr=id=>'<div id="'+id+'" style="display:none;color:#f87171;font-size:13px;font-weight:600;margin-top:10px"></div>';
+const chipB=(grp,val,txt,on)=>'<button type="button" class="pchip'+(on?' on':'')+'" data-g="'+grp+'" data-v="'+val+'" onclick="pchip(this)">'+txt+'</button>';
+function pchip(b){ document.querySelectorAll('.pchip[data-g="'+b.dataset.g+'"]').forEach(x=>x.classList.toggle('on',x===b)); const f=window['pchip_'+b.dataset.g]; if(f) f(b.dataset.v); }
+const pval=g=>{ const b=document.querySelector('.pchip.on[data-g="'+g+'"]'); return b?b.dataset.v:null; };
+function sinPlan(){ return !SEM||SEM.plan==='gratis'; }
+
+async function cargarProceso(){
+  if(!SEM||SEM.plan==='completo') return;
+  const P=DEMO?DEMO_PROC():await rpc('sc_mi_proceso',{p_token:TOKEN,p_pin:PIN_OK});
+  PROC=P&&P.ok?P:null; RAW.proc=PROC;
+}
+async function recargarProceso(){ await cargarProceso(); pintarSemana(); }
+
+// 1) Cargar mi competencia o entrenamiento
+function cargarSesion(){
+  if(sinPlan()){ verPlanes(); return; }
+  modal('mo-ses',mT('Cargar mi competencia o entrenamiento','Tu cabeza también se mide cuando entrenás. Elegí qué hiciste:')+
+    '<div class="item" onclick="document.getElementById(\'mo-ses\').remove();cargarPartido()"><div class="ic" style="background:rgba(245,197,66,.14)">🏆</div><div><b>Competí</b><small>Partido, torneo o carrera · Post Partido de 3 minutos</small></div><span class="go">→</span></div>'+
+    '<div class="item" onclick="document.getElementById(\'mo-ses\').remove();cargarEntreno()"><div class="ic" style="background:rgba(34,211,138,.14)">💪</div><div><b>Entrené</b><small>Cancha, gimnasio, pista o clase · 1 minuto</small></div><span class="go">→</span></div>');
+}
+function cargarEntreno(){
+  if(sinPlan()){ verPlanes(); return; }
+  const def=RAW._gym?'fuerza':'deporte', dias=['Hoy','Ayer','Hace 2 días','Hace 3 días'];
+  modal('mo-ent',mT('💪 Cargar mi entrenamiento','Un minuto. Lo importante: cómo estuvo tu cabeza.')+
+    '<div class="lg-l">¿Qué entrenaste?</div><div class="pchips">'+Object.keys(ENT_T).map(k=>chipB('tipo',k,ENT_T[k][0]+' '+ENT_T[k][1],k===def)).join('')+'</div>'+
+    '<div class="lg-l" style="margin-top:12px">¿Cuándo?</div><div class="pchips">'+dias.map((d,i)=>chipB('dia',i,d,i===0)).join('')+'</div>'+
+    '<div class="lg-l" style="margin-top:12px">¿Cuántos minutos?</div><div class="pchips">'+[30,45,60,75,90,120].map(n=>chipB('min',n,n+' min',n===60)).join('')+'</div>'+
+    '<div class="lg-l" style="margin-top:12px">¿Qué tan duro fue? <b id="esf-v" style="color:#fff">6</b>/10</div><input id="esf" type="range" min="1" max="10" value="6" oninput="document.getElementById(\'esf-v\').textContent=this.value" style="width:100%;accent-color:#22d38a;margin-top:6px">'+
+    '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--tx2)"><span>Suave</span><span>Al máximo</span></div>'+
+    ENT_Q.map(q=>'<div class="lg-l" style="margin-top:14px">'+q[1]+' · <span style="font-weight:600">'+q[2]+'</span></div><div class="pchips cinco">'+['😩','😕','😐','🙂','🔥'].map((e,i)=>chipB(q[0],i+1,e,false)).join('')+'</div>').join('')+
+    mErr('ent-err')+'<button id="ent-btn" class="btn pri mt" style="width:100%" onclick="guardarEntreno()">Guardar mi entrenamiento</button>');
+}
+async function guardarEntreno(){
+  const err=t=>{ const e=$('ent-err'); e.textContent=t; e.style.display='block'; };
+  const v={tipo:pval('tipo'),dia:+pval('dia')||0,min:+pval('min'),esf:+$('esf').value,en:+pval('en'),fo:+pval('fo'),co:+pval('co')};
+  if(!v.en||!v.fo||!v.co) return err('Contestá las tres preguntas de la cabeza: energía, foco y control.');
+  const fecha=fISO(new Date(Date.now()-v.dia*864e5)), b=$('ent-btn'); b.disabled=true; b.textContent='Guardando…';
+  const r=DEMO?{ok:true}:await rpc('sc_mi_entreno_crear',{p_token:TOKEN,p_pin:PIN_OK,p_fecha:fecha,p_tipo:v.tipo,p_minutos:v.min,p_esfuerzo:v.esf,p_energia:v.en,p_foco:v.fo,p_control:v.co});
+  b.disabled=false; b.textContent='Guardar mi entrenamiento';
+  if(!r||!r.ok){ const M={plan:'Cargar entrenamientos es del plan Básico.',limite:'Ya cargaste 4 entrenamientos hoy.',fecha:'Elegí una fecha de esta semana.',datos:'Revisá los datos.'};
+    return err((r&&M[r.motivo])||'No se pudo guardar. Revisá tu conexión y probá de nuevo.'); }
+  if(DEMO&&PROC) PROC.ent.push({f:fecha,tipo:v.tipo,min:v.min,esf:v.esf,en:v.en,fo:v.fo,co:v.co});
+  const nota=notaEnt(v), baja=ENT_Q.map(q=>q[0]).sort((a,b)=>v[a]-v[b])[0], tip=v[baja]<=3?ENT_TIP[baja]:null;
+  modal('mo-ent',mT('✅ Entrenamiento guardado','')+
+    '<div style="text-align:center;margin:6px 0 10px"><div style="font-size:12px;color:var(--tx2);letter-spacing:.12em;font-weight:800">NOTA MENTAL DEL ENTRENAMIENTO</div>'+
+    '<div style="font-family:var(--cond);font-size:64px;font-weight:900;line-height:1;color:'+(nota>=8?'#22d38a':nota>=6.5?'#00c2ff':'#f5c542')+'">'+nota.toFixed(1).replace('.',',')+'<small style="font-size:22px;color:var(--tx2)">/10</small></div>'+
+    '<div style="font-size:12.5px;color:var(--tx2);margin-top:4px">'+v.min+' minutos · esfuerzo '+v.esf+'/10</div></div>'+
+    (tip?'<div class="yo-card" style="border-color:rgba(245,197,66,.4)"><div class="lbl" style="color:var(--go)">PARA EL PRÓXIMO</div><h3 style="font-size:21px">'+tip[0]+'</h3><p>'+tip[1]+'</p></div>'
+        :'<div class="yo-card" style="border-color:rgba(34,211,138,.4)"><div class="lbl" style="color:var(--gr)">BIEN AHÍ</div><p>Entrenaste con la cabeza presente. Así se construye la constancia.</p></div>'));
+  if(!DEMO) recargarProceso(); else pintarSemana();
+}
+
+// 2) Mis marcas: las que carga el deportista y las del club
+function mejores(){
+  const por={}; ((PROC&&PROC.marcas)||[]).forEach(m=>{ (por[m.prueba]=por[m.prueba]||[]).push({v:marcaEst(m),f:m.fecha}); });
+  ((RAW&&RAW.fisico)||[]).forEach(x=>{ if(x.prueba==='cmj') (por.cmj=por.cmj||[]).push({v:Number(x.valor),f:x.fecha}); });
+  const out={}; Object.keys(por).forEach(k=>{ const L=por[k].sort((a,b)=>String(a.f).localeCompare(String(b.f))), menos=MARCAS[k]&&MARCAS[k][2]==='t';
+    const best=L.reduce((a,c)=>(menos?c.v<a.v:c.v>a.v)?c:a), prev=L.slice(0,-1), ult=L[L.length-1];
+    const bestPrev=prev.length?prev.reduce((a,c)=>(menos?c.v<a.v:c.v>a.v)?c:a):null;
+    out[k]={best,ult,n:L.length,record:!!bestPrev&&best===ult&&(menos?ult.v<bestPrev.v:ult.v>bestPrev.v),L}; });
+  return out;
+}
+function verMarcas(){
+  if(sinPlan()){ verPlanes(); return; }
+  const B=mejores(), ks=Object.keys(MARCAS).filter(k=>B[k]);
+  modal('mo-mar',mT('🏋️ Mis marcas','Cargá tus pruebas físicas y mirá cómo evolucionan junto a tu cabeza.')+
+    (ks.length?'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">'+ks.map(k=>'<div style="background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px"><div style="font-size:11.5px;color:var(--tx2)">'+esc(MARCAS[k][0])+(MARCAS[k][2]==='kg'?' · máx.':'')+'</div><div style="font-family:var(--cond);font-weight:900;font-size:24px">'+fmtMarca(k,B[k].best.v)+' <small style="font-size:13px;color:var(--tx2)">'+MARCAS[k][1]+'</small></div>'+(B[k].record?'<div style="font-size:11px;color:#22d38a;font-weight:800">▲ récord personal</div>':'<div style="font-size:11px;color:var(--tx2)">'+B[k].n+' registro'+(B[k].n>1?'s':'')+'</div>')+'</div>').join('')+'</div>':'')+
+    '<div class="sec-t" style="margin-top:6px">Cargar una marca</div>'+
+    '<label class="lg-l">Prueba<select id="mar-p" onchange="marForm()" style="display:block;width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1px solid #24406f;background:#0b1730;color:#fff;font-size:16px">'+
+      Object.keys(MARCAS).map(k=>'<option value="'+k+'">'+MARCAS[k][0]+'</option>').join('')+'</select></label>'+
+    '<div id="mar-campos" style="margin-top:12px"></div>'+
+    '<label class="lg-l" style="margin-top:12px">Fecha<input id="mar-f" type="date" max="'+fISO(new Date())+'" value="'+fISO(new Date())+'"></label>'+
+    mErr('mar-err')+'<div id="mar-ok" style="display:none;color:#22d38a;font-size:14px;font-weight:800;margin-top:10px"></div>'+
+    '<button id="mar-btn" class="btn pri mt" style="width:100%" onclick="guardarMarca()">Guardar marca</button>');
+  if(RAW._gym===false) $('mar-p').value='cmj'; marForm();
+}
+function marForm(){ const k=$('mar-p').value, t=MARCAS[k][2], inp=(id,ph,lbl)=>'<label class="lg-l" style="flex:1">'+lbl+'<input id="'+id+'" inputmode="decimal" placeholder="'+ph+'"></label>';
+  $('mar-campos').innerHTML='<div style="display:flex;gap:10px">'+(t==='kg'?inp('mar-v','Ej: 80','Peso (kg)')+inp('mar-r','Ej: 5','Repeticiones'):t==='t'?inp('mar-m','Ej: 4','Minutos')+inp('mar-s','Ej: 30','Segundos'):inp('mar-v','',MARCAS[k][1]==='reps'?'Repeticiones':MARCAS[k][1]==='seg'?'Segundos':'Centímetros'))+'</div>'+
+    (t==='kg'?'<div style="font-size:11.5px;color:var(--tx2);margin-top:6px">No hace falta levantar al máximo: con peso y repeticiones calculamos tu máximo estimado.</div>':''); }
+async function guardarMarca(){
+  const err=t=>{ const e=$('mar-err'); e.textContent=t; e.style.display='block'; $('mar-ok').style.display='none'; }, k=$('mar-p').value, t=MARCAS[k][2];
+  const num=id=>parseFloat(String(($(id)||{}).value||'').replace(',','.'));
+  let v, reps=null;
+  if(t==='t'){ const m=num('mar-m')||0, s=num('mar-s')||0; v=m*60+s; } else v=num('mar-v');
+  if(t==='kg'){ reps=Math.round(num('mar-r')||1); if(reps<1||reps>30) return err('Las repeticiones van de 1 a 30.'); }
+  if(!(v>0)) return err('Escribí tu marca.');
+  const f=$('mar-f').value, b=$('mar-btn'); b.disabled=true; b.textContent='Guardando…';
+  const antes=mejores()[k];
+  const r=DEMO?{ok:true}:await rpc('sc_mi_marca_crear',{p_token:TOKEN,p_pin:PIN_OK,p_prueba:k,p_valor:v,p_reps:reps,p_fecha:f});
+  b.disabled=false; b.textContent='Guardar marca';
+  if(!r||!r.ok){ const M={plan:'Cargar marcas es del plan Básico.',limite:'Ya cargaste muchas marcas hoy. Probá mañana.',fecha:'Elegí una fecha del último mes.',datos:'Revisá el valor.'};
+    return err((r&&M[r.motivo])||'No se pudo guardar. Revisá tu conexión y probá de nuevo.'); }
+  if(DEMO&&PROC) PROC.marcas.push({prueba:k,valor:v,reps,fecha:f});
+  const est=marcaEst({prueba:k,valor:v,reps}), menos=t==='t', rec=antes&&(menos?est<antes.best.v:est>antes.best.v);
+  if(!DEMO) await cargarProceso();
+  verMarcas(); const o=$('mar-ok'); o.style.display='block';
+  o.textContent=(rec?'▲ ¡Récord personal! ':'✓ Guardada: ')+MARCAS[k][0]+' '+fmtMarca(k,est)+' '+MARCAS[k][1]+(t==='kg'&&reps>1?' (máximo estimado)':'');
+  pintarSemana();
+}
+
+// 3) Objetivos de realización: con lo que ya mide la app
+const OBJ_T={constancia:['🔁','Constancia','Entrenar o competir',[8,12,16,20],'veces'],cabeza:['🧠','Cabeza','Hacer ejercicios mentales',[4,6,8,12],'ejercicios'],
+  mental:['🎯','Nota mental','Promedio de nota mental en mis entrenamientos y competencias',[7,7.5,8,8.5],'/10'],marca:['🏋️','Marca física','Llegar a una marca',[],'']};
+function objTxt(o){ const T=OBJ_T[o.tipo]; if(!T) return {t:'',big:'',u:''};
+  if(o.tipo==='marca') return {t:(MARCAS[o.prueba]||[o.prueba])[0]+': llegar a '+fmtMarca(o.prueba,o.meta)+' '+((MARCAS[o.prueba]||[])[1]||''),big:fmtMarca(o.prueba,o.meta),u:' '+((MARCAS[o.prueba]||[])[1]||'')};
+  if(o.tipo==='mental') return {t:'Nota mental promedio de '+String(o.meta).replace('.',',')+'/10',big:String(o.meta).replace('.',','),u:'/10'};
+  return {t:T[2]+' '+o.meta+' '+T[4],big:String(o.meta),u:' '+T[4]}; }
+function objPct(o){ if(o.prog==null) return 0;
+  if(o.tipo==='marca'){ const menos=MARCAS[o.prueba]&&MARCAS[o.prueba][2]==='t', b=o.base!=null?Number(o.base):null;
+    if(b==null||b===Number(o.meta)) return Math.min(100,Math.round((menos?o.meta/o.prog:o.prog/o.meta)*100));
+    return Math.max(0,Math.min(100,Math.round(((o.prog-b)/(o.meta-b))*100))); }
+  return Math.min(100,Math.round(o.prog/o.meta*100)); }
+function pintarObjetivos(){
+  const el=$('obj'); if(!el||!PROC) return;
+  const act=(PROC.obj||[]).filter(o=>o.estado==='activo'), hechos=(PROC.obj||[]).filter(o=>o.estado==='cumplido');
+  const club=D.obj.length?el.innerHTML:'';
+  const card=o=>{ const T=OBJ_T[o.tipo], x=objTxt(o), p=objPct(o), dias=Math.max(0,Math.ceil((new Date(o.hasta+'T23:59:59')-new Date())/864e5));
+    const progTxt=o.prog==null?'Todavía sin registros':o.tipo==='marca'?'Tu mejor: '+fmtMarca(o.prueba,o.prog)+' '+MARCAS[o.prueba][1]:o.tipo==='mental'?'Vas '+String(o.prog).replace('.',',')+'/10'+(o.n<3?' · necesitás 3 sesiones':''):o.prog+' de '+o.meta;
+    return '<div class="evo" style="margin-bottom:8px"><div class="evo-h"><b style="font-size:17px">'+T[0]+' '+esc(x.t)+'</b></div>'+
+      '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--tx2);margin-top:6px"><span>'+esc(progTxt)+'</span><span>'+(dias?'quedan '+dias+' días':'último día')+'</span></div>'+
+      '<div class="prog"><i style="width:'+Math.max(3,p)+'%"></i></div><button onclick="bajaObjetivo(\''+o.id+'\')" style="background:none;border:none;color:var(--tx2);font-size:11.5px;margin-top:8px;cursor:pointer;padding:0">Quitar</button></div>'; };
+  el.innerHTML=club+act.map(card).join('')+
+    (hechos.length?'<div class="item" style="cursor:default"><div class="ic" style="background:rgba(34,211,138,.14)">🏅</div><div><b>'+hechos.length+' objetivo'+(hechos.length>1?'s':'')+' cumplido'+(hechos.length>1?'s':'')+'</b><small>'+esc(hechos.slice(-2).map(o=>objTxt(o).t).join(' · '))+'</small></div></div>':'')+
+    (act.length<3?'<button class="btn sec mt" onclick="nuevoObjetivo()">＋ '+(act.length?'Sumar otro objetivo':'Ponerme un objetivo')+'</button>':'')+
+    (!act.length&&!club&&!hechos.length?'<div style="font-size:12.5px;color:var(--tx2);margin-top:8px;text-align:center">Elegí qué querés lograr en las próximas semanas: constancia, cabeza, nota mental o una marca.</div>':'');
+}
+function nuevoObjetivo(){
+  if(sinPlan()){ verPlanes(); return; }
+  modal('mo-obj',mT('🎯 Mi objetivo','¿Qué querés lograr? Lo medimos solo con lo que cargás en la app.')+
+    '<div class="pchips">'+Object.keys(OBJ_T).map((k,i)=>chipB('otipo',k,OBJ_T[k][0]+' '+OBJ_T[k][1],i===0)).join('')+'</div>'+
+    '<div id="obj-campos" style="margin-top:12px"></div>'+
+    '<div class="lg-l" style="margin-top:12px">¿En cuánto tiempo?</div><div class="pchips">'+[2,4,8].map(n=>chipB('osem',n,n+' semanas',n===4)).join('')+'</div>'+
+    mErr('obj-err')+'<button id="obj-btn" class="btn pri mt" style="width:100%" onclick="guardarObjetivo()">Guardar objetivo</button>');
+  pchip_otipo('constancia');
+}
+function pchip_otipo(k){ const T=OBJ_T[k], c=$('obj-campos'); if(!c) return;
+  if(k!=='marca'){ c.innerHTML='<div class="lg-l">'+T[2]+'</div><div class="pchips">'+T[3].map((n,i)=>chipB('ometa',n,String(n).replace('.',',')+(k==='mental'?'':' '+T[4]),i===1)).join('')+'</div>'+
+    (k==='mental'?'<div style="font-size:11.5px;color:var(--tx2);margin-top:6px">Sale de tus entrenamientos (energía, foco y control) y tus Post Partido. Cuenta con 3 sesiones o más.</div>':''); return; }
+  const B=mejores();
+  c.innerHTML='<label class="lg-l">Prueba<select id="obj-p" onchange="objMarcaHint()" style="display:block;width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1px solid #24406f;background:#0b1730;color:#fff;font-size:16px">'+
+    Object.keys(MARCAS).map(p=>'<option value="'+p+'"'+(B[p]?'':'')+'>'+MARCAS[p][0]+(B[p]?' · hoy '+fmtMarca(p,B[p].best.v)+' '+MARCAS[p][1]:'')+'</option>').join('')+'</select></label>'+
+    '<label class="lg-l" style="margin-top:12px"><span id="obj-mlbl">Quiero llegar a</span><input id="obj-v" inputmode="decimal"></label><div id="obj-hint" style="font-size:11.5px;color:var(--tx2);margin-top:6px"></div>';
+  const first=Object.keys(MARCAS).find(p=>B[p]); if(first) $('obj-p').value=first; objMarcaHint(); }
+function objMarcaHint(){ const p=$('obj-p').value, B=mejores()[p], t=MARCAS[p][2];
+  $('obj-mlbl').textContent='Quiero llegar a ('+(t==='t'?'minutos:segundos':MARCAS[p][1]+(t==='kg'?' de máximo':''))+')';
+  $('obj-v').placeholder=t==='t'?'Ej: 4:30':'Ej: '+(B?Math.round(B.best.v*1.05):'');
+  $('obj-hint').textContent=B?'Tu mejor marca hoy: '+fmtMarca(p,B.best.v)+' '+MARCAS[p][1]:'Todavía no cargaste esta prueba: cargala en Mis marcas para ver tu avance.'; }
+async function guardarObjetivo(){
+  const err=t=>{ const e=$('obj-err'); e.textContent=t; e.style.display='block'; }, k=pval('otipo'), sem=+pval('osem');
+  let meta, prueba=null;
+  if(k==='marca'){ prueba=$('obj-p').value; const raw=String($('obj-v').value||'').trim().replace(',','.');
+    if(MARCAS[prueba][2]==='t'){ const m=raw.split(':'); meta=m.length>1?(+m[0])*60+(+m[1]):parseFloat(raw)*60; } else meta=parseFloat(raw);
+    if(!(meta>0)) return err('Escribí la marca a la que querés llegar.'); }
+  else meta=+pval('ometa');
+  const b=$('obj-btn'); b.disabled=true; b.textContent='Guardando…';
+  const r=DEMO?{ok:true}:await rpc('sc_mi_objetivo_crear',{p_token:TOKEN,p_pin:PIN_OK,p_tipo:k,p_meta:meta,p_prueba:prueba,p_semanas:sem});
+  b.disabled=false; b.textContent='Guardar objetivo';
+  if(!r||!r.ok){ const M={plan:'Los objetivos son del plan Básico.',limite:'Podés tener hasta 3 objetivos a la vez.',datos:'Revisá los datos.'};
+    return err((r&&M[r.motivo])||'No se pudo guardar. Revisá tu conexión y probá de nuevo.'); }
+  if(DEMO&&PROC){ const B=mejores()[prueba]; PROC.obj.push({id:'d'+Date.now(),tipo:k,meta,prueba,base:B?B.best.v:null,hasta:fISO(new Date(Date.now()+sem*6048e5)),estado:'activo',prog:k==='marca'?(B?B.best.v:null):0,n:0}); }
+  $('mo-obj').remove(); if(!DEMO) await cargarProceso(); pintarSemana();
+  document.querySelector('[data-t=t-ent]').click(); setTimeout(()=>$('obj').scrollIntoView({behavior:'smooth',block:'center'}),200);
+}
+async function bajaObjetivo(id){
+  if(!confirm('¿Quitar este objetivo?')) return;
+  if(DEMO){ PROC.obj=PROC.obj.filter(o=>o.id!==id); pintarSemana(); return; }
+  await rpc('sc_mi_objetivo_baja',{p_token:TOKEN,p_pin:PIN_OK,p_id:id}); recargarProceso();
+}
+
+// 4) Mi proceso: la cabeza en el centro, con la carga, las marcas y los objetivos alrededor
+function sesiones(){ const S=[];
+  ((PROC&&PROC.ent)||[]).forEach(e=>S.push({f:String(e.f).slice(0,10),nota:notaEnt(e),carga:e.min*e.esf,tipo:'ent',e}));
+  ((PROC&&PROC.comp)||[]).forEach(c=>S.push({f:String(c.f).slice(0,10),nota:c.pct/10,carga:0,tipo:'comp'}));
+  return S.sort((a,b)=>a.f.localeCompare(b.f)); }
+function pintarProceso(){
+  const el=$('evo'); if(!el||!PROC) return;
+  const S=sesiones(), hoy=new Date(); hoy.setHours(0,0,0,0);
+  const desde=n=>fISO(new Date(hoy.getTime()-n*864e5));
+  const ult=S.filter(s=>s.f>desde(28)), prev=S.filter(s=>s.f>desde(56)&&s.f<=desde(28));
+  const avg=L=>L.length?L.reduce((a,s)=>a+s.nota,0)/L.length:null, nA=avg(ult), nP=avg(prev);
+  const B=mejores(), mejoradas=Object.keys(B).filter(k=>{ const b=B[k], menos=MARCAS[k]&&MARCAS[k][2]==='t', viejas=b.L.filter(x=>String(x.f)<=desde(28)), nuevas=b.L.filter(x=>String(x.f)>desde(28));
+    if(!viejas.length||!nuevas.length) return false; const bv=viejas.reduce((a,c)=>menos?Math.min(a,c.v):Math.max(a,c.v),menos?1e9:-1e9);
+    return nuevas.some(x=>menos?x.v<bv:x.v>bv); }).length;
+  const cumplidos=(PROC.obj||[]).filter(o=>o.estado==='cumplido').length, activos=(PROC.obj||[]).filter(o=>o.estado==='activo').length;
+  // 8 semanas: carga (barras) y nota mental (línea)
+  const W=[]; for(let i=7;i>=0;i--){ const a=lunesDe(new Date(hoy.getTime()-i*6048e5)), b=new Date(a.getTime()+6048e5), L=S.filter(s=>{ const d=new Date(s.f+'T12:00:00'); return d>=a&&d<b; });
+    W.push({carga:L.reduce((x,s)=>x+s.carga,0),nota:avg(L),n:L.length}); }
+  const mxC=Math.max(1,...W.map(w=>w.carga)), CW=300, CH=90, bw=CW/8;
+  const pts=W.map((w,i)=>w.nota==null?null:[i*bw+bw/2, CH-8-(w.nota/10)*(CH-20)]);
+  const linea=pts.filter(Boolean).map(p=>p.join(',')).join(' ');
+  const grafico=S.length?'<svg viewBox="0 0 '+CW+' '+(CH+14)+'" style="width:100%;height:auto;margin-top:10px">'+
+    W.map((w,i)=>'<rect x="'+(i*bw+bw*.2)+'" y="'+(CH-(w.carga/mxC)*(CH-24))+'" width="'+(bw*.6)+'" height="'+((w.carga/mxC)*(CH-24))+'" rx="3" fill="rgba(167,139,250,.35)"/>').join('')+
+    (linea?'<polyline points="'+linea+'" fill="none" stroke="#00c2ff" stroke-width="2.5" stroke-linejoin="round"/>':'')+
+    pts.map(p=>p?'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="3.5" fill="#00c2ff"/>':'').join('')+
+    W.map((w,i)=>'<text x="'+(i*bw+bw/2)+'" y="'+(CH+12)+'" text-anchor="middle" font-size="9" fill="#7f8fab">'+(i===7?'esta':'-'+(7-i))+'</text>').join('')+'</svg>'+
+    '<div style="display:flex;gap:14px;font-size:11px;color:var(--tx2);margin-top:2px"><span><b style="color:#00c2ff">━</b> nota mental</span><span><b style="color:#a78bfa">▮</b> carga de entrenamiento</span></div>':'';
+  // Lectura: primero la cabeza
+  const ent28=((PROC.ent)||[]).filter(e=>String(e.f)>desde(28)), prom=k=>ent28.length?ent28.reduce((a,e)=>a+e[k],0)/ent28.length:null;
+  const cargaSem=W[7].carga, cargaPrev=(W[4].carga+W[5].carga+W[6].carga)/3;
+  let lect;
+  if(!S.length) lect='Cargá tus entrenamientos y competencias: así vemos cómo acompaña tu cabeza a lo que hacés con el cuerpo.';
+  else if(cargaPrev>0&&cargaSem>cargaPrev*1.5&&nA!=null&&nP!=null&&nA<nP) lect='Subiste mucho la carga y tu cabeza viene más cansada. Esta semana priorizá descanso y sueño: llegar fresco también es entrenar.';
+  else if(ent28.length>=2){ const k=['en','fo','co'].sort((a,b)=>prom(a)-prom(b))[0];
+    lect=(nA!=null&&nP!=null&&nA>nP?'Tu nota mental viene subiendo. ':'')+(prom(k)<3.5?'Tu punto a cuidar: '+{en:'la energía con la que llegás',fo:'el foco durante el entrenamiento',co:'el control cuando cuesta'}[k]+'. '+ENT_TIP[k][1]:'Entrenás con la cabeza presente: sostenelo.')+(mejoradas?' Y mejoraste '+mejoradas+' marca'+(mejoradas>1?'s':'')+'.':''); }
+  else lect='Vas sumando registros. Con algunos entrenamientos más te mostramos qué te ayuda a rendir mejor.';
+  const tile=(ic,v,l,s)=>'<div style="background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px"><div style="font-size:11.5px;color:var(--tx2)">'+ic+' '+l+'</div><div style="font-family:var(--cond);font-weight:900;font-size:24px">'+v+'</div>'+(s?'<div style="font-size:11px;color:'+(s.charAt(0)==='▲'?'#22d38a':'var(--tx2)')+';font-weight:700">'+s+'</div>':'')+'</div>';
+  const html='<div class="evo-h"><b>Mi proceso</b><span style="color:var(--tx2);font-weight:700">últimas 4 semanas</span></div>'+
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'+
+      tile('🧠',nA!=null?nA.toFixed(1).replace('.',',')+'<small style="font-size:13px;color:var(--tx2)">/10</small>':'—','Nota mental',nA!=null&&nP!=null?(nA>=nP?'▲ +':'▼ ')+Math.abs(nA-nP).toFixed(1).replace('.',',')+' vs. 4 semanas antes':'')+
+      tile('🔁',String(ult.length),'Entrenamientos y competencias',ult.length?(ult.length/4).toFixed(1).replace('.',',')+' por semana':'')+
+      tile('🎯',String(cumplidos),'Objetivos cumplidos',activos?activos+' en marcha':'')+
+      tile('🏋️',String(mejoradas),'Marcas mejoradas',Object.keys(B).length?Object.keys(B).length+' pruebas cargadas':'')+'</div>'+
+    grafico+'<div style="font-size:13px;color:#c4d0e3;line-height:1.55;margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(0,194,255,.06);border:1px solid rgba(0,194,255,.2)">'+esc(lect)+'</div>'+
+    '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn sec" style="padding:10px;font-size:13px" onclick="cargarSesion()">＋ Cargar sesión</button><button class="btn sec" style="padding:10px;font-size:13px" onclick="verMarcas()">🏋️ Mis marcas</button></div>';
+  const box=document.createElement('div'); box.id='proc'; box.style.cssText='padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--line)'; box.innerHTML=html;
+  const v=$('proc'); if(v) v.remove(); el.insertAdjacentElement('afterbegin',box);
+}
+function DEMO_PROC(){ const d=n=>fISO(new Date(Date.now()-n*864e5)), E=[];
+  [52,49,45,42,38,35,31,28,24,21,17,14,10,7,3,1].forEach((n,i)=>E.push({f:d(n),tipo:i%3?'fuerza':'deporte',min:[60,45,75,60][i%4],esf:5+(i%4),en:3+(i%3===0?0:1),fo:i<8?3:4+(i%2),co:i<6?3:4}));
+  return {ok:true,plan:'basico',ent:E,comp:[{f:d(26),pct:74},{f:d(12),pct:81},{f:d(5),pct:84}],
+    marcas:[{prueba:'sentadilla',valor:75,reps:5,fecha:d(40)},{prueba:'sentadilla',valor:80,reps:5,fecha:d(6)},{prueba:'km5',valor:1650,reps:null,fecha:d(35)},{prueba:'km5',valor:1590,reps:null,fecha:d(4)},{prueba:'dominadas',valor:8,reps:null,fecha:d(20)}],
+    obj:[{id:'o1',tipo:'constancia',meta:12,prog:9,desde:d(20),hasta:d(-8),estado:'activo'},{id:'o2',tipo:'marca',prueba:'sentadilla',meta:100,base:85,prog:93.3,desde:d(20),hasta:d(-36),estado:'activo'},
+         {id:'o3',tipo:'cabeza',meta:6,prog:6,estado:'cumplido',cumplido_en:d(9)}]}; }
+
 // ── Compartir mi test con mi club (24/12/2026): el jugador decide; el club recibe su test sin repetirlo ──
 function compartirClub(){
   let m=$('mo-comp'); if(m) m.remove(); const menor=esMenor();
@@ -582,8 +833,10 @@ function pintarCompleto(){
   const nutTxt=n&&n.pct!=null?'Tu disponibilidad nutricional: '+n.pct+'%'+(n.nivel?' · '+n.nivel:''):'8 minutos · hidratación, energía y hábitos';
   const it=[
     ['📄','rgba(0,194,255,.14)','Mi diagnóstico completo','El perfil del deportista con todas las dimensiones',"window.open('/informe.html?id="+encodeURIComponent(y.id||'')+"','_blank')"],
-    ['⚽','rgba(34,211,138,.14)','Cargar mi partido','Después de jugar · 3 minutos','cargarPartido()'],
-    ['📈','rgba(34,211,138,.14)','Mi evolución','Cómo cambiaste test a test',"document.querySelector('[data-t=t-dest]').click()"],
+    ['🏆','rgba(34,211,138,.14)','Cargar mi competencia o entrenamiento','Después de competir o entrenar · 1 a 3 minutos','cargarSesion()'],
+    ['🏋️','rgba(167,139,250,.16)','Mis marcas','Tus pruebas físicas y tus récords','verMarcas()'],
+    ['🎯','rgba(245,197,66,.14)','Mis objetivos','Constancia, cabeza, nota mental o una marca',"document.querySelector('[data-t=t-ent]').click();setTimeout(()=>document.getElementById('obj').scrollIntoView({behavior:'smooth',block:'center'}),200)"],
+    ['📈','rgba(0,194,255,.14)','Mi proceso','Tu cabeza, tu carga, tus marcas y tus objetivos',"document.querySelector('[data-t=t-dest]').click()"],
     ['🥗','rgba(245,197,66,.14)',n&&n.pct!=null?'Mi nutrición':'Test de nutrición deportiva',nutTxt,"location.href='/nutricion.html?n="+encodeURIComponent(y.nombre||'')+"&c="+encodeURIComponent(y.club||'')+"&mi="+encodeURIComponent(TOKEN)+"'"]];
   if(y.grupo_codigo==='M0BDCSD') it.push(['🏟','rgba(167,139,250,.16)','Compartir mi test con mi club','Si tu club usa SC360, no lo repetís','compartirClub()',true]);
   el.innerHTML='<div class="sec-t">Lo completo'+(lock?' · plan Básico':'')+'</div>'+it.map(x=>'<div class="item" style="cursor:pointer" onclick="'+(lock&&!x[5]?'verPlanes()':x[4])+'"><div class="ic" style="background:'+x[1]+'">'+x[0]+'</div><div><b>'+esc(x[2])+'</b><small>'+esc(x[3])+'</small></div><span class="go">'+(lock&&!x[5]?'🔒':'Ver →')+'</span></div>').join('');
@@ -636,7 +889,7 @@ function pintarSemana(){
     (W.gratis&&!W.bloq?'<button onclick="verPlanes()" style="display:block;margin:12px auto 0;background:none;border:none;color:var(--go);font-weight:800;font-size:13px;cursor:pointer">⭐ Ver qué incluye cada plan</button>':'')+
     '<div class="sem-pie"><button onclick="recordatorio()">📅 Recordatorio semanal</button>'+(W.ind?'<button onclick="document.querySelector(\'[data-t=t-yo]\').click()">🤝 Llevalo a tu '+(RAW._gym?'gimnasio':'equipo')+'</button>':'')+'</div>';
   $('sem').style.display='block'; $('pend-box').style.display='none';
-  pintarPlanYo(); avisoPago(); mostrarInstalar(); pintarPerfil(); pintarPildora(); pintarCompleto();
+  pintarPlanYo(); avisoPago(); mostrarInstalar(); pintarPerfil(); pintarPildora(); pintarCompleto(); pintarProceso(); pintarObjetivos();
   const eq=$('yo-equipo'); if(eq){ eq.style.display=W.ind?'flex':'none'; const gym=!!RAW._gym;
     eq.querySelector('b').textContent=gym?'Llevalo a tu gimnasio':'Llevalo a tu equipo'; eq.querySelector('small').textContent=gym?'Contale a tu profe o a tu gimnasio':'Contale a tu entrenador o a tu club';
     eq.href='https://wa.me/?text='+encodeURIComponent(gym
@@ -648,7 +901,7 @@ function planLink(){ const y=RAW.yo||{}; return /^https:\/\/\S+$/.test(SEM&&SEM.
 // Qué incluye cada plan (19/12/2026): para que el usuario elija sabiendo de qué se trata
 const PLANES=[
   {k:'gratis',n:'Gratis',p:'0',u:'',c:'#93a4c0',it:['Test de Disponibilidad Competitiva y tu resultado','Mi perfil mental: tu forma, fortalezas y estilo','Tu carta y tus logros para compartir','7 días del plan Básico de regalo']},
-  {k:'basico',n:'Básico',p:'4',u:'por mes · precio de lanzamiento',c:'#f5c542',it:['Todo lo del plan Gratis','Tu diagnóstico mental completo: el perfil del deportista con todas las dimensiones','Tu evolución test a test','Tu píldora mental de la semana, de Eduardo Meljin','Test de nutrición deportiva','2 ejercicios cognitivos nuevos cada semana (8 distintos)','"Cómo llegás": tu ánimo, energía y sueño en 30 segundos','Post Partido: cargá cada partido y mirá cómo jugaste en la cabeza','Mi semana con racha y recordatorio','Reevaluación a las 8 semanas con tu % de mejora']},
+  {k:'basico',n:'Básico',p:'4',u:'por mes · precio de lanzamiento',c:'#f5c542',it:['Todo lo del plan Gratis','Tu diagnóstico mental completo: el perfil del deportista con todas las dimensiones','Tu evolución test a test','Tu píldora mental de la semana, de Eduardo Meljin','Test de nutrición deportiva','2 ejercicios cognitivos nuevos cada semana (8 distintos)','"Cómo llegás": tu ánimo, energía y sueño en 30 segundos','Cargá cada competencia o entrenamiento y mirá cómo estuvo tu cabeza','Mis marcas físicas y mis objetivos, en un solo proceso','Mi semana con racha y recordatorio','Reevaluación a las 8 semanas con tu % de mejora']},
   // Pro: fuera de la pantalla por ahora (22/12/2026); se vende solo el Básico
   ];
 function verPlanes(){
